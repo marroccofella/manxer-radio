@@ -43,18 +43,22 @@ async function testPlayer() {
     const manifest = await (await page.request.get(new URL('./radio/manifest.json', url).href)).json();
     let trackStart = manifest.epoch;
     const music = [];
+    let spokenBulletin;
     for (const track of manifest.tracks) {
-      if (track.kind === 'music') {
-        await page.clock.setFixedTime(new Date((trackStart + 7) * 1000));
+      const checkSpeech = !spokenBulletin && track.kind !== 'music' && track.citations?.length;
+      if (track.kind === 'music' || checkSpeech) {
+        await page.clock.setFixedTime(new Date((trackStart + Math.min(7, track.duration / 2)) * 1000));
         await listen.click();
         await page.waitForFunction(title => document.querySelector('#current').textContent === title, track.title);
         await page.waitForFunction(audibleSpectrum, null, {timeout:60000});
         await stop.click();
-        music.push(track.title);
+        if (checkSpeech) spokenBulletin = track.title;
+        else music.push(track.title);
       }
       trackStart += track.duration;
     }
     assert.ok(music.length >= 3, 'Expected a concert from each requested decade');
+    assert.ok(spokenBulletin, 'Expected a spoken news report');
     assert.deepEqual(errors, []);
     const companion = await browser.newPage({...devices['Pixel 7']});
     const companionResponse = await companion.goto(new URL('./classic-gold.html#chapter=3', url).href);
@@ -69,13 +73,16 @@ async function testPlayer() {
       await frameVideo.waitFor({state:'attached',timeout:15000});
       embeddedPlayback = await frameVideo.evaluate(async video => {
         const before = video.currentTime;
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        return !video.paused && video.currentTime > before;
+        for (let attempt = 0; attempt < 15; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          if (!video.paused && video.currentTime > before) return true;
+        }
+        return false;
       });
     } catch {}
     console.log('Official recording advancing:', embeddedPlayback, await companion.locator('#status').innerText());
     console.log(JSON.stringify({url:url.href, mobile:'Pixel 7 emulation', station:title,
-      audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true, concertChecks:music}));
+      audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true, spokenBulletin, concertChecks:music}));
   } finally {
     await browser.close();
   }
