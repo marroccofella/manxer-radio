@@ -2,6 +2,12 @@
 const {chromium, devices} = require('playwright');
 const assert = require('node:assert/strict');
 
+function audibleSpectrum() {
+  const canvas = document.querySelector('#spectrum');
+  const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+  return pixels.some((value, index) => index % 4 === 3 && value > 0);
+}
+
 async function testPlayer() {
   const url = new URL(process.env.MANXER_PUBLIC_URL);
   assert.equal(url.protocol, 'https:');
@@ -23,19 +29,35 @@ async function testPlayer() {
     const stop = page.getByRole('button', {name: /^stop listening$/i});
     await stop.waitFor();
     // Bars are drawn only from Web Audio's measured frequency bins.
-    await page.waitForFunction(() => {
-      const canvas = document.querySelector('#spectrum');
-      const pixels = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-      return pixels.some((value, index) => index % 4 === 3 && value > 0);
-    }, null, {timeout: 60000});
+    await page.waitForFunction(audibleSpectrum, null, {timeout: 60000});
     assert.ok(downloaded.size, 'No successful audio response observed');
     const title = await page.locator('#current').innerText();
     await page.screenshot({path:'manxer-public-playback.png', fullPage:true});
     await stop.click();
     await listen.waitFor();
+    await page.locator('#source-desk summary').click();
+    await page.locator('#source-list a').first().waitFor();
+    console.log('Public source index:',await page.locator('#source-count').innerText());
+    // The first test used real time. Now exercise each concert through the public player
+    // with its clock set inside that performance, without changing the broadcast for listeners.
+    const manifest = await (await page.request.get(new URL('./radio/manifest.json', url).href)).json();
+    let trackStart = manifest.epoch;
+    const music = [];
+    for (const track of manifest.tracks) {
+      if (track.kind === 'music') {
+        await page.clock.setFixedTime(new Date((trackStart + 7) * 1000));
+        await listen.click();
+        await page.waitForFunction(title => document.querySelector('#current').textContent === title, track.title);
+        await page.waitForFunction(audibleSpectrum, null, {timeout:60000});
+        await stop.click();
+        music.push(track.title);
+      }
+      trackStart += track.duration;
+    }
+    assert.ok(music.length >= 3, 'Expected a concert from each requested decade');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({url:url.href, mobile:'Pixel 7 emulation', station:title,
-      audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true}));
+      audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true, concertChecks:music}));
   } finally {
     await browser.close();
   }
