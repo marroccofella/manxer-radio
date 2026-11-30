@@ -1,0 +1,63 @@
+name: Publish radio
+run-name: Radio ${{ inputs.edition }}
+on:
+  workflow_dispatch:
+    inputs:
+      edition: {description: 'Edition bundle', required: true, type: string}
+      probe: {description: 'Run remote listening test', default: false, type: boolean}
+permissions:
+  contents: read
+concurrency:
+  group: public-radio
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assemble approved edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EDITION: ${{ inputs.edition }}
+        run: |
+          set -euo pipefail
+          [[ "$EDITION" =~ ^edition-[a-f0-9]{64}\.zip$ ]]
+          gh release download station-media --repo "$GITHUB_REPOSITORY" --pattern "$EDITION"
+          echo "${EDITION:8:64}  $EDITION" | sha256sum --check --status
+          mkdir -p site/radio/audio site/radio/music
+          unzip -q "$EDITION" -d site
+          jq -r '.tracks[] | select((.audioUrl // "") == "") | .id' site/radio/manifest.json > ids
+          sort -u ids | while read -r id; do
+            [[ "$id" =~ ^[a-f0-9]{64}$ ]]
+            gh release download station-media --repo "$GITHUB_REPOSITORY" --pattern "$id.wav" --dir site/radio/audio
+          done
+          jq -r '.tracks[] | .audioUrl // empty | select(startswith("./radio/music/"))' site/radio/manifest.json | sort -u | while read -r url; do
+            name="${url##*/}"
+            [[ "$name" =~ ^[a-f0-9]{64}\.mp3$ ]]
+            gh release download station-media --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir site/radio/music
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: site
+  listen:
+    if: ${{ inputs.probe }}
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: node radio_public_probe.cjs
+        env:
+          MANXER_PUBLIC_URL: https://marroccofella.github.io/manxer-radio/
