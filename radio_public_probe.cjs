@@ -11,7 +11,7 @@ function audibleSpectrum() {
 async function testPlayer() {
   const url = new URL(process.env.MANXER_PUBLIC_URL);
   assert.equal(url.protocol, 'https:');
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({channel:'chrome', headless:true});
   try {
     const page = await browser.newPage({...devices['Pixel 7']});
     const errors = [];
@@ -56,6 +56,24 @@ async function testPlayer() {
     }
     assert.ok(music.length >= 3, 'Expected a concert from each requested decade');
     assert.deepEqual(errors, []);
+    const companion = await browser.newPage({...devices['Pixel 7']});
+    const companionResponse = await companion.goto(new URL('./classic-gold.html#chapter=3', url).href);
+    assert.equal(companionResponse.status(), 200);
+    assert.equal(await companion.locator('#queue li').count(), 8);
+    assert.match(await companion.locator('#desk-title').innerText(), /85 records/);
+    await companion.locator('#toggle').click();
+    await companion.locator('#skip').click();
+    let embeddedPlayback = false;
+    try {
+      const frameVideo = companion.frameLocator('iframe[src*="youtube"]').locator('video');
+      await frameVideo.waitFor({state:'attached',timeout:15000});
+      embeddedPlayback = await frameVideo.evaluate(async video => {
+        const before = video.currentTime;
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        return !video.paused && video.currentTime > before;
+      });
+    } catch {}
+    console.log('Official recording advancing:', embeddedPlayback, await companion.locator('#status').innerText());
     console.log(JSON.stringify({url:url.href, mobile:'Pixel 7 emulation', station:title,
       audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true, concertChecks:music}));
   } finally {
