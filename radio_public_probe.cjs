@@ -37,6 +37,7 @@ async function verify(){
     }
     assert.ok(maxPosition>=song.duration-4 && samples>song.duration/2,'Complete original recording was not observed');
     await p.waitForFunction(id=>status?.current?.id===id,news.id);
+    await p.waitForFunction(async id=>playback && buffers.has(id) && playback.buffer===await buffers.get(id),news.id);
     await p.waitForFunction(signal);
     console.log('Full recording and return to news:',song.title,samples,maxPosition,news.title);
     await p.screenshot({path:'manxer-public-playback.png'});
