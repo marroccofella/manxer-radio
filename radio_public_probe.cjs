@@ -27,9 +27,13 @@ async function verify(){
     await p.waitForFunction(id=>status?.current?.id===id,song.id,{timeout:(intro.duration+15)*1000});
     const wall=Date.now();let samples=0,previous=-1,maxPosition=0;
     while(Date.now()-wall<(song.duration+35)*1000){
-      const state=await p.evaluate(()=>({id:status?.current?.id,held,details:studioStatus.textContent,
-        pos:studioPlayer?.getCurrentTime?.()??musicPlayer?.currentTime??0,
-        playing:studioPlayer?.getPlayerState?.()===1||Boolean(musicPlayer&&!musicPlayer.paused)}));
+      const state=await p.evaluate(async ()=>{
+        const backup=backupPlayer ? await backupPlayer.getState() : null;
+        return {id:status?.current?.id,held,details:studioStatus.textContent,
+          pos:backup?.videoTime??studioPlayer?.getCurrentTime?.()??musicPlayer?.currentTime??0,
+          playing:backup ? backup.videoId==='x5i46ig' && !backup.playerIsPlayingAd && !backup.playerIsMuted && backup.playerVolume>0 && backup.playerIsPlaying :
+            studioPlayer?.getPlayerState?.()===1||Boolean(musicPlayer&&!musicPlayer.paused)};
+      });
       if(state.held){assert.equal(state.id,song.id);throw Error('Full recording did not start: '+song.title+'. Player held the selection. '+state.details);}
       if(state.id!==song.id){assert.equal(state.id,news.id);break;}
       if(state.playing && state.pos>previous+.1){samples++;maxPosition=Math.max(maxPosition,state.pos);previous=state.pos;}
