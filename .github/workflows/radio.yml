@@ -25,7 +25,7 @@ jobs:
           echo "${EDITION:8:64}  $EDITION" | sha256sum --check --status
           mkdir -p site/radio/audio site/radio/music
           unzip -q "$EDITION" -d site
-          jq -r '.tracks[] | select((.audioUrl // "") == "") | .id' site/radio/manifest.json > ids
+          jq -r '.tracks[] | select((.audioUrl // "") == "" and (.video // "") == "") | .id' site/radio/manifest.json > ids
           sort -u ids | while read -r id; do
             [[ "$id" =~ ^[a-f0-9]{64}$ ]]
             gh release download station-media --repo "$GITHUB_REPOSITORY" --pattern "$id.wav" --dir site/radio/audio
