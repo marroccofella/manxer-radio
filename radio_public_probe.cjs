@@ -60,6 +60,28 @@ async function testPlayer() {
     assert.ok(music.length >= 3, 'Expected a concert from each requested decade');
     assert.ok(spokenBulletin, 'Expected a spoken news report');
     assert.deepEqual(errors, []);
+    // Start just before each boundary, then let real playback trigger the handover.
+    let boundary = manifest.epoch;
+    const handovers = [];
+    for (const [index, track] of manifest.tracks.entries()) {
+      boundary += track.duration;
+      const next = manifest.tracks[(index + 1) % manifest.tracks.length];
+      if (track.kind !== 'music' && next.kind !== 'music') continue;
+      const direction = track.kind === 'music' ? 'music to speech' : 'speech to music';
+      if (handovers.includes(direction)) continue;
+      const listener = await browser.newPage({...devices['Pixel 7']});
+      await listener.clock.install({time:new Date((boundary - 7) * 1000)});
+      await listener.goto(url.href);
+      await listener.getByRole('button', {name:/^listen live$/i}).click();
+      await listener.waitForFunction(title => document.querySelector('#current').textContent === title, track.title);
+      await listener.waitForFunction(audibleSpectrum);
+      await listener.waitForFunction(title => document.querySelector('#current').textContent === title, next.title);
+      await listener.waitForFunction(audibleSpectrum);
+      await listener.close();
+      handovers.push(direction);
+    }
+    assert.equal(handovers.length, 2);
+    console.log('Verified automatic audio handovers:', handovers);
     const companion = await browser.newPage({...devices['Pixel 7']});
     const companionResponse = await companion.goto(new URL('./classic-gold.html#chapter=3', url).href);
     assert.equal(companionResponse.status(), 200);
