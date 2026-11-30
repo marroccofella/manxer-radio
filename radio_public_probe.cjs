@@ -11,7 +11,7 @@ function audibleSpectrum() {
 async function testPlayer() {
   const url = new URL(process.env.MANXER_PUBLIC_URL);
   assert.equal(url.protocol, 'https:');
-  const browser = await chromium.launch({channel:'chrome', headless:true});
+  const browser = await chromium.launch({channel:process.env.MANXER_TEST_BROWSER || 'chrome', headless:true});
   try {
     const page = await browser.newPage({...devices['Pixel 7']});
     const errors = [];
@@ -121,7 +121,20 @@ async function testPlayer() {
         return false;
       });
     } catch {}
-    console.log('Official recording advancing:', embeddedPlayback, await companion.locator('#status').innerText());
+    console.log('Official YouTube recording advancing:', embeddedPlayback, await companion.locator('#status').innerText());
+    await companion.getByRole('button',{name:'Use Apple Music player'}).click();
+    const apple = companion.frameLocator('#alternate-player iframe');
+    await apple.getByRole('button',{name:/play|preview/i}).first().click({timeout:25000});
+    const sample = await apple.locator('audio,video').first().evaluate(async el => {
+      const before=el.currentTime;
+      for(let i=0;i<15;i++) {
+        await new Promise(r=>setTimeout(r,650));
+        if(!el.paused && el.currentTime>before+.4) return {advanced:true,seconds:el.duration};
+      }
+      return {advanced:false};
+    });
+    console.log('Official Apple Music player:',sample);
+    assert.ok(sample.advanced,'Expected the exact release to play through Apple Music');
     console.log(JSON.stringify({url:url.href, mobile:'Pixel 7 emulation', station:title,
       audioHosts:[...downloaded], measuredSpectrum:true, stopVerified:true, spokenBulletin, concertChecks:music}));
   } finally {
