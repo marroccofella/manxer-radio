@@ -57,7 +57,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
+      - name: Verify publicly served edition and music byte ranges
+        env:
+          EDITION: ${{ inputs.edition }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=https://marroccofella.github.io/manxer-radio
+          [[ "$EDITION" =~ ^edition-[a-f0-9]{64}\.zip$ ]]
+          gh release download station-media --repo "$GITHUB_REPOSITORY" --pattern "$EDITION"
+          unzip -p "$EDITION" radio/manifest.json > expected.json
+          for attempt in {1..12}; do
+            if curl -fsSL "$base/radio/manifest.json?edition=$EDITION&attempt=$attempt" -o public.json && cmp -s expected.json public.json; then break; fi
+            sleep 5
+          done
+          cmp expected.json public.json
+          jq -r '.tracks[] | .audioUrl // empty | select(startswith("./radio/music/"))' public.json | while read -r url; do
+            status=$(curl -fsSL --range 0-1023 -w '%{http_code}' -o music-range.bin "$base/${url#./}")
+            [[ "$status" == "206" && $(wc -c < music-range.bin) == "1024" ]]
+            echo "Public HTTP 206 seek verified for ${url##*/}"
+          done
       - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
       - run: node radio_public_probe.cjs
         env:
           MANXER_PUBLIC_URL: https://marroccofella.github.io/manxer-radio/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remote-mobile-listener
+          path: manxer-public-playback.png
+          retention-days: 7
