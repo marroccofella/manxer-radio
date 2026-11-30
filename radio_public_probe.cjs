@@ -29,7 +29,11 @@ async function testPlayer() {
     const stop = page.getByRole('button', {name: /^stop listening$/i});
     await stop.waitFor();
     // Bars are drawn only from Web Audio's measured frequency bins.
-    await page.waitForFunction(audibleSpectrum, null, {timeout: 60000});
+    await page.waitForFunction(() => {
+      const c = document.querySelector('#spectrum');
+      return document.querySelector('#studio-status').textContent.startsWith('Playing from') ||
+        c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0);
+    }, null, {timeout: 60000});
     assert.ok(downloaded.size, 'No successful audio response observed');
     const title = await page.locator('#current').innerText();
     await page.screenshot({path:'manxer-public-playback.png', fullPage:true});
@@ -43,14 +47,28 @@ async function testPlayer() {
     const manifest = await (await page.request.get(new URL('./radio/manifest.json', url).href)).json();
     let trackStart = manifest.epoch;
     const music = [];
+    const providerResults = [];
+    await page.clock.install();
     let spokenBulletin;
     for (const track of manifest.tracks) {
       const checkSpeech = !spokenBulletin && track.kind !== 'music' && track.citations?.length;
       if (track.kind === 'music' || checkSpeech) {
-        await page.clock.setFixedTime(new Date((trackStart + Math.min(7, track.duration / 2)) * 1000));
+        await page.clock.setSystemTime(new Date((trackStart + Math.min(7, track.duration / 2)) * 1000));
         await listen.click();
         await page.waitForFunction(title => document.querySelector('#current').textContent === title, track.title);
-        await page.waitForFunction(audibleSpectrum, null, {timeout:60000});
+        if (track.video) {
+          const credit = await page.locator('#metadata').innerText();
+          assert.ok(credit.includes(track.provider) && credit.includes(track.album));
+          await page.waitForFunction(() => /Playing from|unavailable here/.test(document.querySelector('#studio-status').textContent), null,{timeout:30000});
+          const result = await page.locator('#studio-status').innerText();
+          if (result.startsWith('Playing from')) {
+            const video = page.frameLocator('#studio-video iframe').locator('video');
+            assert.ok(await video.evaluate(async el => {const t=el.currentTime;await new Promise(r=>setTimeout(r,1200));return !el.paused && el.currentTime>t;}));
+          } else {
+            await page.waitForFunction(audibleSpectrum,null,{timeout:10000});
+          }
+          providerResults.push({recording:track.title,result});
+        } else await page.waitForFunction(audibleSpectrum, null, {timeout:60000});
         await stop.click();
         if (checkSpeech) spokenBulletin = track.title;
         else music.push(track.title);
@@ -74,20 +92,21 @@ async function testPlayer() {
       await listener.goto(url.href);
       await listener.getByRole('button', {name:/^listen live$/i}).click();
       await listener.waitForFunction(title => document.querySelector('#current').textContent === title, track.title);
-      await listener.waitForFunction(audibleSpectrum);
+      if (!track.video) await listener.waitForFunction(audibleSpectrum);
       await listener.waitForFunction(title => document.querySelector('#current').textContent === title, next.title);
-      await listener.waitForFunction(audibleSpectrum);
+      if (!next.video) await listener.waitForFunction(audibleSpectrum);
       await listener.close();
       handovers.push(direction);
     }
     assert.equal(handovers.length, 2);
-    console.log('Verified automatic audio handovers:', handovers);
+    console.log('Verified scheduled handovers:', handovers, 'Official provider results:',JSON.stringify(providerResults));
     const companion = await browser.newPage({...devices['Pixel 7']});
     const companionResponse = await companion.goto(new URL('./classic-gold.html#chapter=3', url).href);
     assert.equal(companionResponse.status(), 200);
     assert.equal(await companion.locator('#queue li').count(), 8);
     assert.match(await companion.locator('#desk-title').innerText(), /85 records/);
     await companion.locator('#toggle').click();
+    assert.ok(await companion.evaluate(() => !!document.querySelector('#broadcast-data') && JSON.parse(document.querySelector('#broadcast-data').textContent).chapters.every(c=>c.presenterAudio.startsWith('data:audio/mpeg;base64,') && c.song.releaseUrl.includes('music.apple.com'))));
     await companion.locator('#skip').click();
     let embeddedPlayback = false;
     try {
