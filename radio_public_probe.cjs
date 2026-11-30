@@ -8,6 +8,8 @@ async function verify(){
   const browser=await chromium.launch({channel:process.env.MANXER_TEST_BROWSER||'chrome',headless:true});
   try{
     const p=await browser.newPage({...devices['Pixel 7']});
+    p.on('response',r=>{if(new URL(r.url()).hostname==='geo.dailymotion.com')console.log('Dailymotion player HTTP',r.status());});
+    p.on('requestfailed',r=>{if(new URL(r.url()).hostname==='geo.dailymotion.com')console.log('Dailymotion request failed:',r.failure()?.errorText);});
     const manifest=await (await p.request.get(new URL('./radio/manifest.json?acceptance='+Date.now(),url).href)).json();
     const i=manifest.tracks.findIndex(t=>t.kind==='music');
     assert.ok(i>0);
@@ -30,8 +32,8 @@ async function verify(){
       const state=await p.evaluate(async ()=>{
         const backup=backupPlayer ? await backupPlayer.getState() : null;
         return {id:status?.current?.id,held,details:studioStatus.textContent,
-          pos:backup?.videoTime??studioPlayer?.getCurrentTime?.()??musicPlayer?.currentTime??0,
-          playing:backup ? backup.videoId==='x5i46ig' && !backup.playerIsPlayingAd && !backup.playerIsMuted && backup.playerVolume>0 && backup.playerIsPlaying :
+          pos:masterStartedAt!==null ? context.currentTime-masterStartedAt : backup?.videoTime??studioPlayer?.getCurrentTime?.()??musicPlayer?.currentTime??0,
+          playing:masterStartedAt!==null ? context.state==='running' && gain.gain.value>0 && playback?.buffer===await buffers.get(status.current.id) : backup ? backup.videoId==='x5i46ig' && !backup.playerIsPlayingAd && !backup.playerIsMuted && backup.playerVolume>0 && backup.playerIsPlaying :
             studioPlayer?.getPlayerState?.()===1||Boolean(musicPlayer&&!musicPlayer.paused)};
       });
       if(state.held){assert.equal(state.id,song.id);throw Error('Full recording did not start: '+song.title+'. Player held the selection. '+state.details);}
