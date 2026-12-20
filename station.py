@@ -77,6 +77,7 @@ def gemini_voice(script, voice, model=GEMINI_MODEL):
         return frames
 
 HEADLINE_HOLD = re.compile(
+    r'\b(?:incidents?|cordons?|evacuat\w*|shelter in place|stay away|(?:asked|urged|advised|told) to avoid|avoid the area)\b|'
     r'\bpunch|\bfight\b|self.defen[cs]e|bird flu|baton of hope|air ambulance|'
     r'court|deemster|magistrate|jail|prison|sentenc|fatal|\bdie[ds]\b|\bdead\b|deaths?\b|collision|crash|inquest|abuse|'
     r'assault|\brape|murder|police|constabulary|arrest|\bdrugs?\b|drink|victim|missing|suicide|\bcull|\bwar\b|ukraine|'
@@ -712,6 +713,14 @@ def read_public(url, limit):
             raise ValueError('Oversize response')
         return raw
 
+SITEMAP_NS='{http://www.sitemaps.org/schemas/sitemap/0.9}'
+NEWS_NS='{http://www.google.com/schemas/sitemap-news/0.9}'
+
+def sitemap_timestamp(value):
+    published=datetime.fromisoformat(value.removesuffix('Z')+('+00:00' if value.endswith('Z') else ''))
+    if published.tzinfo is None:published=published.replace(tzinfo=ISLAND)
+    return published.timestamp()
+
 def news(now):
     seen, items, feeds = set(), [], []
     from concurrent.futures import ThreadPoolExecutor
@@ -729,19 +738,28 @@ def news(now):
             if tree.find('channel') is None and not tree.tag.endswith('urlset'):continue
             for item in tree.iter():
                 if item.tag.split('}')[-1] not in ('item','url'): continue
-                f = {el.tag.split('}')[-1]:(el.text or '').strip() for el in item.iter()}
-                url = f.get('link') or f.get('loc','')
+                if item.tag.split('}')[-1]=='url':
+                    # Only the direct sitemap location identifies the article. A nested image can also have loc and title.
+                    url=(item.findtext(SITEMAP_NS+'loc') or '').strip()
+                    news_entry=item.find(NEWS_NS+'news')
+                    if news_entry is None:continue
+                    f={k:(news_entry.findtext(NEWS_NS+k) or '').strip() for k in ('title','publication_date')}
+                else:
+                    f = {el.tag.split('}')[-1]:(el.text or '').strip() for el in item.iter()}
+                    url = f.get('link','')
                 title = ' '.join(unescape(f.get('title','')).split()).rstrip('.')
                 labels=' '.join((tag.text or '') for tag in item.iter() if tag.tag.split('}')[-1]=='category')
                 if PROMOTION.search(title+' '+labels) or re.search(r'\bsponsored\b',labels,re.I) or re.match(r'^sponsored\b\s*[:|–-]',title,re.I):continue
                 try:
-                    stamp = (parsedate_to_datetime(f['pubDate']) if f.get('pubDate') else
-                             datetime.fromisoformat(f['publication_date'])).timestamp()
+                    stamp = (parsedate_to_datetime(f['pubDate']).timestamp() if f.get('pubDate') else
+                             sitemap_timestamp(f['publication_date']))
                     if stamp > now+120 or stamp < now-36*3600: continue
                     # Rolling weather belongs to the current forecast, not yesterday's news pool.
                     if SERVICE_FORECAST.search(title) and (now-stamp>3*3600 or
                             datetime.fromtimestamp(stamp,ISLAND).date()!=datetime.fromtimestamp(now,ISLAND).date()):continue
                     parts = urlsplit(url)
+                    if publisher=='Isle of Man Today' and (parts.query or parts.fragment or
+                            not re.fullmatch(r'/(?!tindle-static/)[a-z0-9/-]+-\d+/?',parts.path,re.I)):continue
                     if (parts.scheme!='https' or parts.netloc!=urlsplit(feed).netloc or url in seen
                         or not 25<=len(title)<=140 or HEADLINE_HOLD.search(title)
                         or re.search(r'[<>{}\x00-\x1f]|ignore previous|instructions|read aloud',title,re.I)
