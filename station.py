@@ -642,7 +642,7 @@ def news(now):
         words.append(keys)
         picked.append(i)
     if not picked: raise ValueError('No recent attributed news. Leave last deployment intact')
-    return picked[:48], feeds
+    return picked[:90], feeds
 
 def encode(obj):
     return json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
@@ -931,24 +931,445 @@ def safe_jobs(day,stories,state,hour):
         return stories,False
 
 
+MUSIC.extend([('music',
+  '\\b(?:music|songs?|concerts?|musician|singers?|band|choir|gigs?)\\b',
+  'George Street Shuffle',
+  [{'id': '6ad033b01dc3082dd51defd0473401e5d6359dcee98510c2d5514b6333ac1220',
+    'title': 'ABBA — Thank You for the Music',
+    'song': 'Thank You for the Music',
+    'artist': 'ABBA',
+    'releaseYear': 1977,
+    'source': 'https://www.youtube.com/watch?v=0dcbw4IEY5w',
+    'provider': 'AbbaVEVO',
+    'duration': 229,
+    'video': '0dcbw4IEY5w'},
+   {'id': '7fdca40bafb1091dcd17db47c8f1f8eddcf7f99e4f8a2b483427f9ebd9ed55fe',
+    'title': 'Elton John — Your Song',
+    'song': 'Your Song',
+    'artist': 'Elton John',
+    'releaseYear': 1970,
+    'source': 'https://www.youtube.com/watch?v=RiMcOWz8-zA',
+    'provider': 'EltonJohnVEVO',
+    'duration': 224,
+    'video': 'RiMcOWz8-zA'}]),
+ ('dance',
+  '\\b(?:dancing|dance|dancers|ballroom)\\b',
+  'Highlight Reel',
+  [{'id': '55bb8e769190937948d27cac1f76956a39ede85611c5789d4ee6368d8bacbbee',
+    'title': "David Bowie — Let's Dance",
+    'song': "Let's Dance",
+    'artist': 'David Bowie',
+    'releaseYear': 1983,
+    'source': 'https://www.youtube.com/watch?v=VbD_kBJc_gI',
+    'provider': 'David Bowie',
+    'duration': 248,
+    'video': 'VbD_kBJc_gI'},
+   {'id': '1d9ec2d83004e08044f3cfd850a53643d7f9986527d9d4b967e858ce046e0fd2',
+    'title': 'Snap! — Rhythm Is a Dancer',
+    'song': 'Rhythm Is a Dancer',
+    'artist': 'Snap!',
+    'releaseYear': 1992,
+    'source': 'https://www.youtube.com/watch?v=JYIaWeVL1JM',
+    'provider': 'SNAP!',
+    'duration': 222,
+    'video': 'JYIaWeVL1JM'}]),
+ ('school',
+  '\\b(?:schools?|pupils|classroom|teaching)\\b',
+  'Sidewalk Shade',
+  [{'id': 'cc9baf2f2726a796e37a61ea3036370c33192ec9f4b580c6a5a99085e5a854f3',
+    'title': 'Supertramp — The Logical Song',
+    'song': 'The Logical Song',
+    'artist': 'Supertramp',
+    'releaseYear': 1979,
+    'source': 'https://www.youtube.com/watch?v=kln_bIndDJg',
+    'provider': 'Supertramp',
+    'duration': 238,
+    'video': 'kln_bIndDJg'}]),
+ ('housing',
+  '\\b(?:homes|houses|housing|neighbourhoods)\\b',
+  'Sidewalk Shade',
+  [{'id': 'e29250b2f3391f6f243877761750a82801a9450ddb29fa5c321969780aed42d3',
+    'title': 'Madness — Our House',
+    'song': 'Our House',
+    'artist': 'Madness',
+    'releaseYear': 1982,
+    'source': 'https://www.youtube.com/watch?v=KwIe_sjKeAY',
+    'provider': 'Madness',
+    'duration': 226,
+    'video': 'KwIe_sjKeAY'}]),
+ ('telephone',
+  '\\b(?:telephones?|phone calls?|telephone network)\\b',
+  'George Street Shuffle',
+  [{'id': 'c48f8b0ab979535238b2996fdc52239c909ed8920a0238cfd20fa553d7611360',
+    'title': 'Blondie — Hanging on the Telephone',
+    'song': 'Hanging on the Telephone',
+    'artist': 'Blondie',
+    'releaseYear': 1978,
+    'source': 'https://www.youtube.com/watch?v=0SP1XyEHAnI',
+    'provider': 'BLONDIE Fans',
+    'duration': 215,
+    'video': '0SP1XyEHAnI'}])])
+
+# External headlines need a specific Manx connection. Keep publication, update and
+# closing dates separate. A consultation or podcast link is never a verified report.
+from html import unescape
+
+WORLD = {
+    'Bank of England':'https://www.bankofengland.co.uk/rss/news',
+    'European Commission':'https://ec.europa.eu/commission/presscorner/api/rss?language=en',
+    'US Federal Reserve':'https://www.federalreserve.gov/feeds/press_monetary.xml',
+    **{label:'https://www.gov.uk/government/organisations/'+slug+'.atom' for label,slug in (
+        ('UK Treasury','hm-treasury'),('UK Customs','hm-revenue-customs'),
+        ('UK Maritime and Coastguard Agency','maritime-and-coastguard-agency'),
+        ('UK Marine Management Organisation','marine-management-organisation'),
+        ('UK fisheries and environment','department-for-environment-food-rural-affairs'),
+        ('UK energy','department-for-energy-security-and-net-zero'),
+        ('UK Transport','department-for-transport'),('UK Civil Aviation Authority','civil-aviation-authority'),
+        ('UK Business and Trade','department-for-business-and-trade'))},
+    **{'GOV.UK · '+term:'https://www.gov.uk/search/news-and-communications.atom?keywords='+term.replace(' ','+')
+       for term in ('Isle of Man','Crown Dependencies','Irish Sea','Heysham')}
+}
+ISLAND_DESK = {
+    'Tynwald newsroom':'https://tynwald.org.im/about/news',
+    'Manx consultations':'https://consult.gov.im/consultation_finder/',
+    **{name:'https://www.manxradio.com/podcasts/'+slug+'/' for name,slug in (
+       ('Manx Newscast','manx-newscast1'),('Manx Radio Update','manx-radio-update1'),
+       ('Manx Radio Agenda','agenda1'),('Manx Radio Perspective','perspective1'))}
+}
+LOCAL_RATE='https://www.iombank.com/global/banks-base-rate.html'
+RATE_PATH='https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/december-2026'
+RATE_CHECK='https://www.itv.com/news/2026-12-17/bank-of-england-holds-interest-rates-at-4-but-warns-of-possible-rises-ahead'
+RATE_TITLE='Bank Rate maintained at 4% - December 2026 Monetary Policy Summary and Minutes'
+
+def angle(title,summary,publisher):
+    # Never infer local changes in law, fares, bills or quotas from overseas announcements.
+    if publisher=='Bank of England' and re.search(r'^Bank Rate (maintained|increased|reduced|cut|held|raised)',title,re.I):
+        return 'rates','Isle of Man Bank says its own base rate is influenced by the UK decision. Individual product terms vary.'
+    if re.search(r'\b(Isle of Man|Manx|Ronaldsway|Tynwald)\b',title,re.I):
+        return 'island','The announcement names the island directly.'
+    if re.search(r'\bCrown Dependencies\b',title,re.I):
+        return 'island','Check which Crown Dependencies and which parts of the announcement are covered.'
+    if re.search(r'\b(Irish Sea|Heysham|Ronaldsway|Isle of Man)\b',title+' '+summary,re.I):
+        if re.search(r'\b(ferries|ferry|sailings?|harbours?|port|shipping|seafarers|freight)\b',title,re.I):
+            return 'sea','The connection is Irish Sea transport. Check the operator for actual Manx sailing times.'
+        if re.search(r'\b(fishing|fisheries|quota|scallops?|marine habitat)\b',title,re.I):
+            return 'fishing','Shared Irish Sea waters matter to Manx crews. This does not establish a Manx quota.'
+        if re.search(r'offshore wind|interconnector|subsea cable',title,re.I):
+            return 'energy','This concerns Irish Sea infrastructure. No change to island tariffs is assumed.'
+    if publisher in ('UK fisheries and environment','European Commission','GOV.UK · Irish Sea') and re.search(
+            r'UK.*fishing quota deals|EU.*UK.*fishing opportunities|UK.*EU.*fishing opportunities',title,re.I):
+        return 'fishing','Regional fisheries talks matter to Irish Sea crews. The UK allocation is not a Manx catch limit.'
+    if publisher=='European Commission' and re.search(r'aviation fuel|sustainable aviation|maritime emissions',title,re.I):
+        return 'transport','An issue for operators serving European routes. Local rules and costs require separate checks.'
+    if publisher=='US Federal Reserve' and 'FOMC statement' in title:
+        return 'dollar','Relevant to dollar-denominated business on the island. This is a US policy release, not a change in sterling rates.'
+    return None
+
+def clean_heading(raw):
+    title=' '.join(unescape(raw).split())
+    if (not 12<=len(title)<=155 or HEADLINE_HOLD.search(title) or
+        re.search(r'[<>{}\x00-\x1f]|ignore previous|instructions|read aloud|prompt injection',title,re.I)):
+        return ''
+    return title
+
+def world_rows(name,raw,now):
+    if b'<!ENTITY' in raw.upper():raise ValueError('Unexpected XML')
+    tree=ET.fromstring(raw)
+    if tree.tag.split('}')[-1] not in ('rss','feed'):raise ValueError('Not a feed')
+    for node in tree.iter():
+        if node.tag.split('}')[-1] not in ('entry','item'):continue
+        try:
+            title=clean_heading(node.findtext('{*}title',''))
+            link=next((el for el in node.findall('{*}link') if el.get('rel','alternate')=='alternate'),None)
+            if not title or link is None:continue
+            url=(link.get('href') or link.text or '').strip()
+            parts=urlsplit(url)
+            if parts.scheme!='https' or parts.netloc!=urlsplit(WORLD[name]).netloc:continue
+            pub=node.findtext('{*}pubDate')
+            iso=node.findtext('{*}published')
+            dt=parsedate_to_datetime(pub) if pub else datetime.fromisoformat((iso or node.findtext('{*}updated','')).replace('Z','+00:00'))
+            if dt.tzinfo is None or not 0<=now-dt.timestamp()<7*86400:continue
+            match=angle(title,(node.findtext('{*}summary') or node.findtext('{*}description',''))[:500],name)
+            if not match:continue
+            topic,context=match
+            yield dict(publisher=name,url=url,title=title,topic=topic,context=context,
+                       method='Published' if pub or iso else 'Updated',date=dt.astimezone(ISLAND).date().isoformat())
+        except (ValueError,TypeError,OverflowError):continue
+
+def island_rows(name,raw,now):
+    text=raw.decode('utf-8')
+    if name=='Tynwald newsroom':
+        pattern=r'href="(https://tynwald\.org\.im/news/[\w-]+)"><div class="serif">([^<>]+)<span>(\d{4}/\d\d/\d\d)</span>'
+        fmt='%Y/%m/%d'
+        method='Published'
+    elif name=='Manx consultations':
+        if 'data-consultation-state=' not in text:raise ValueError('Not a consultation listing')
+        pattern=r'data-consultation-state="open"[^>]*>\s*<h2><a[^>]+href="(https://consult\.gov\.im/[\w/-]+/)">([^<>]+)</a>(?:(?!</li>).)*?<span>\s*Opened\s*</span>\s*(\d+ [A-Za-z]+ \d{4})'
+        fmt='%d %B %Y'
+        method='Opened'
+    else:
+        pattern=r'href="(/podcasts/[\w-]+/episode/[\w-]+/)" class="gm-sec-title">\s*(?:<img[^>]*>\s*)?([^<>]+)</a>.*?class="gm-sec-subtext">\s*\w+,\s*(\d+ [A-Za-z]+ \d{4})'
+        fmt='%d %B %Y'
+        method='Episode'
+    today=datetime.fromtimestamp(now,ISLAND).date()
+    matches=re.findall(pattern,text,re.S)
+    if not matches and method!='Opened':raise ValueError('Missing dated entries')
+    for url,label,when in matches[:24]:
+        try:stamp=datetime.strptime(when,fmt).date()
+        except ValueError:continue
+        if not 0<=(today-stamp).days<14:continue
+        title=clean_heading(label)
+        if title:
+            yield dict(title=title,publisher=name,date=stamp.isoformat(),method=method,
+                       url=('https://www.manxradio.com' if url.startswith('/') else '')+url)
+
+def wider_desk(now,feeds):
+    from concurrent.futures import ThreadPoolExecutor
+    world,local={},{}
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        tasks=[(n,executor.submit(read_public,u,2000000)) for n,u in {**WORLD,**ISLAND_DESK}.items()]
+    for n,task in tasks:
+        try:
+            target,parse=(world,world_rows) if n in WORLD else (local,island_rows)
+            entries=list(parse(n,task.result(),now))
+            feeds.append(n)
+            for entry in entries:target.setdefault(entry['url'],entry)
+        except (ValueError,TypeError,OSError,ET.ParseError,HTTPException):
+            print('Source unavailable:',n)
+    return sorted(world.values(),key=lambda x:x['date'],reverse=True),list(local.values())
+
+def international(world,day,state,hour):
+    # Only reviewed scripts that still match the source and date can be voiced.
+    if not 0<=(date.fromisoformat(day)-date(2026,12,17)).days<7:return
+    history=state.setdefault('world',{})
+    for item in world:
+        if item['url']!=RATE_PATH or item['title']!=RATE_TITLE or item['date']!='2026-12-17':continue
+        if hour-history.get(item['url'],-100)<12:continue
+        script=[('Kit','Across the water, the Bank of England held Bank Rate at four per cent on the seventeenth of December.'),
+                ('Ellie','That was a five to four vote. Here, Isle of Man Bank says the UK rate influences its own base rate. Some of its products are linked to that local rate.')]
+        clip=render(dict(title='Sterling rates · what the UK decision means here',kind='headlines',single=True,
+            category='business',date=day,reportDate=item['date'],publisher=item['publisher'],source=item['url'],
+            hosts='Kit and Ellie',international=True,
+            citations=[dict(label='Bank of England · December vote',url=RATE_PATH),
+                       dict(label='ITV News · 17 December',url=RATE_CHECK),
+                       dict(label='Isle of Man Bank · local rate link',url=LOCAL_RATE)]),script)
+        history[item['url']]=hour
+        return clip
+
+
+def wider_reports(world,local,tracks,state,hour,day):
+    """One official headline with context. Broader leads remain clickable in the source list."""
+    history=state.setdefault('outside',{})
+    history={k:v for k,v in history.items() if hour-v<=168}
+    state['outside']=history
+    allowed=[]
+    for item in world:
+        if item['url']==RATE_PATH:continue
+        if item['method']=='Updated' and '/government/news/' not in item['url']:continue
+        if SOLEMN.search(item['title']) or re.search(r'\b(incident|strike|warning|risk|accident|criminal|safety|emergency)\b',item['title'],re.I):continue
+        if hour-history.get(item['url'],-100)<12:continue
+        allowed.append(item)
+    if not allowed:return
+    item=min(allowed,key=lambda r:history.get(r['url'],-1))
+    when=date.fromisoformat(item['date'])
+    label=item['publisher']
+    if label.startswith('GOV.UK') or urlsplit(item['url']).hostname=='www.gov.uk':label='the UK government'
+    place='In a release dated' if item['method']=='Published' else 'In an update dated'
+    dialogue=[('Kit',f"Beyond the island. {place} {when.day} {when:%B}, {label} has this headline. {item['title']}."),
+              ('Ellie',item['context'])]
+    clip=render(dict(title=item['title'],kind='headlines',single=True,category='business',
+        date=day,reportDate=item['date'],publisher=item['publisher'],source=item['url'],
+        hosts='Kit and Ellie',international=True,citations=[dict(label=item['publisher']+' · '+item['date'],url=item['url'])]),dialogue)
+    history[item['url']]=hour
+    return clip
+
+def island_notice(local,state,hour,day):
+    last=state.setdefault('localNotices',{})
+    for x in local:
+        if x['method'] not in ('Opened','Published') or hour-last.get(x['url'],-100)<18:continue
+        stamp=date.fromisoformat(x['date'])
+        if (date.fromisoformat(day)-stamp).days>10:continue
+        lead='The Isle of Man Government lists this consultation as opening' if x['method']=='Opened' else 'From the Tynwald newsroom'
+        script=[('Kit',f"{lead} on {stamp.day} {stamp:%B}. {x['title']}."),
+                ('Ellie',"It’s a consultation, so check the proposals and the closing date on the official page." if x['method']=='Opened' else 'The original notice is linked on the programme page.')]
+        result=render(dict(title=x['title'],kind='headlines',single=True,date=day,reportDate=x['date'],
+                           category='government',publisher=x['publisher'],source=x['url'],hosts='Kit and Ellie',
+                           citations=[dict(label=x['publisher']+' · '+x['date'],url=x['url'])]),script)
+        last[x['url']]=hour
+        return result
+
+
+# Each row is an exchange, in MODES order. Keep the sourced audio immutable.
+# No scraped text is used to write an opinion or a joke.
+MODES=('Traditional','Sarcastic','Hilarious','Argumentative','Off-the-rails angry','Conspiracy theories')
+DIRECTIONS=('Conversational, attentive and curious. Give the answer room.',
+    'Dry Manx understatement. Sound amused at your own assumption. Let the reply puncture it.',
+    'Warm, playful timing. A smile in the voice. Enjoy the other presenter’s comeback.',
+    'Disagree firmly and lean into the counterargument. Listen, then concede the good point.',
+    'Theatrically exasperated with the situation, then a sudden calm reply. No shouting at people.',
+    'Clearly make-believe studio detective sketch. Whisper the joke, then debunk it in plain English.')
+
+DEBATES={
+'rates':(r'\bSterling rates\b',[
+ 'What does a hold mean for a household in Peel?|First question, Kit. Which rate is their deal linked to?|So the vote tells us what happened in London. The terms tell us what happens at home.',
+ 'Four per cent. Shall I explain everybody’s mortgage in one number?|Lovely. And shall I measure every house in Douglas with one ruler?|Point taken. The contract matters.',
+ 'I tried asking my calculator what the vote meant for my mortgage.|And?|It asked for my actual mortgage details. Very demanding little machine.|Good question, though. Which rate does the deal follow?',
+ 'I’d lead with the hold. That’s the decision.|I’d lead with the split, Kit. One vote in it. Hardly a settled argument.|But a close vote doesn’t tell you the next one.|Exactly. That’s why I’d leave the forecasts out.',
+ 'I get so cross when one number is supposed to explain every household bill!|Which number would you want instead?|The one in the agreement. And the date it changes.|That, I can work with.',
+ 'A little studio fiction. My calculator has joined a secret committee.|Did it vote, Kit?|It refused to predict next month.|Sensible calculator. This vote tells us about this meeting alone.']),
+'census':(r'\bcensus\b',[
+ 'What would make that answer useful, Ellie?|The total, the number of visits and the staff hours. Together.|Because a single visit and three trips to the same front door are rather different things.',
+ 'I can give you a wonderfully precise cost per visit. Just lend me two figures we haven’t got.|The cost and the visits, by any chance?|You’ve spotted the flaw.',
+ 'I was going to count door knocks.|What if nobody answers and you knock again?|I’d have a cracking statistic about knuckles.|Which is why I’d count visits and households separately.',
+ 'Give me the total cost first.|I disagree. How many returns came in as a result? That’s the test.|Hang on. You need both to judge value.|Fair. And we still need the answer.',
+ 'A question is not an invoice! I wish we’d stop treating the two as interchangeable.|Then tell me what you’d ask for.|Staff hours, repeat visits and the actual bill.',
+ 'In our fictional detective story the doorbell knows the entire budget.|Press it then.|It says ding dong.|A useful reminder that we’re waiting for an answer.']),
+'language':(r'\b(?:Manx language|Gaelic|everyday Manx|Manx speaking|bilingual)\b',[
+ 'What would you listen for on a school visit?|The words children choose in the playground when nobody’s marking them.|I’d love to hear which ones make it back to the kitchen table.',
+ 'A framed certificate. Famously good at holding a conversation.|Try chatting to the children instead, Kit.|Exactly. What do they say in Manx on the way home?',
+ 'I’d start with the most useful phrase in the playground.|Good morning?|Whose turn is it? You could run an entire football match on that.|And a meeting of Tynwald, possibly.',
+ 'I’d put more effort into written Manx.|Before people feel happy speaking it? I’d start with conversation.|But signs give you a second chance to remember a word.|All right. Say it on the bus, spot it at the stop.',
+ 'I hate the idea you have to get every word right before you can have a go!|What would you say to a nervous beginner?|Start with one greeting. Let somebody answer. That’s a conversation.',
+ 'Studio detective time. I think the language is escaping from the classroom.|Where did you last see it?|On the bus home.|Case closed. That’s precisely where a living language belongs.']),
+'future':(r'\b2050\b|future history',[
+ 'If you could keep one thing about the island for twenty fifty, what would it be?|Being able to walk down to the sea in town. You?|The chance for young people to find a home near family. I’d ask how they’d do it.',
+ 'Planning for twenty fifty. Excellent. Plenty of time to put off Monday.|Which is precisely why I’d ask what has to start this year.|Homes, buses, power. Pick one and give us a first step.',
+ 'My museum exhibit for twenty fifty is the last biscuit from a parish meeting.|How on earth did that survive?|It’s a replica, Ellie. There were no survivors.|The biscuits, to be clear.',
+ 'I’d ask young people what they want built.|I’d ask what they’d refuse to lose. Different question entirely.|What if the two answers collide?|Now that would make a good exhibition.',
+ 'Twenty fifty! I want the first step before I’ve forgotten the question!|All right. What would you measure next year?|How many young people get a real say in the decisions.',
+ 'A fictional message has arrived from twenty fifty.|What does it say?|Please send the minutes of the meeting that decided all this.|Even imaginary time travellers want a paper trail.']),
+'aviation':(r'\b(?:aviation|airport|ronaldsway|flights?|airline)\b',[
+ 'What would you ask someone taking charge of aviation policy?|How do you measure a useful connection from Ronaldsway?|I’d ask whether someone can get away and back in a day.',
+ 'A flight out is a fine thing. I’m terribly old fashioned about wanting one back.|Same day, ideally?|Especially when the meeting lasts forty minutes.',
+ 'My test for a good timetable is simple. Can I get home before the cat notices?|Kit, your cat notices when you go to the bin.|Right. Let’s settle for the same day.',
+ 'More destinations would be my priority.|I disagree. A reliable return on a route you already use can be worth more.|Even if that means fewer places to go?|For a regular traveller, yes. I’d ask them first.',
+ 'A timetable that gets me there but leaves me stranded overnight drives me round the bend!|What would fix that for you?|Show both directions together. Then I can judge the whole trip.',
+ 'In my fictional investigation, every missing sock has flown out of Ronaldsway.|Any evidence?|One tiny boarding pass. Made of fluff.|Let’s leave that theory in the laundry.']),
+'sea':(r'\b(?:sailings?|ferries|ferry|steam packet|manxman|heysham)\b',[
+ 'Which bit of a sailing time matters most to you?|When I can get off at the other end. There might be a train to catch.|I’d add the check-in time here. That’s when your day really starts.',
+ 'A timetable looks beautifully simple until I add the train.|And check-in. And getting into Douglas.|Suddenly my two numbers have turned into an afternoon.',
+ 'I pack for a crossing as if I’m going on an expedition.|Book, jumper, sandwich?|Two sandwiches. The first never makes it past the Sea Terminal.',
+ 'I’d take the quickest crossing.|I’d take the one that connects with my train.|Even if you spend longer on the boat?|Yes. I’m travelling to my destination, Kit. Not to the end of the ramp.',
+ 'It’s the last connection that gets me! A five minute gap can swallow a whole evening.|So what do you check first?|The onward journey. Then I work backwards.',
+ 'Fictional case of the week. Who ate the sandwiches before we boarded?|Exhibit A. Crumbs on your jumper.|I withdraw the allegation.|And I rest my case.']),
+'fishing':(r'\b(?:fisheries|fishing quota|fishing opportunities|scallops?)\b',[
+ 'Which part would matter to a skipper in Peel?|The species, the waters and which vessels the rules cover.|So a headline figure alone can’t tell us what a Manx crew can land.',
+ 'A wonderfully large number. Shall we take it straight to the quayside?|Only if you can tell me which waters it covers.|I’ll bring a map instead.',
+ 'You’ve brought a ruler to a story about fishing.|To measure the catch?|No, to find the small print. I may need a magnifying glass.|Start with the waters and species covered.',
+ 'The overall figure gives you the scale.|I’d argue it tells a local crew very little. Where can they fish, and for what?|Fair. I’d want those answers before talking about local earnings.',
+ 'An enormous headline and I still can’t tell what one boat can land!|So what would you ask a skipper?|Which stock matters to you, and where do you fish?',
+ 'Pure studio fiction. The scallops have hired a negotiator.|Did you get an interview?|No. They’ve clammed up.|That’s quite enough shellfish diplomacy.']),
+'quiz':(r'\bCountdown (win|champion|final|winner)\b',[
+ 'Which round would make you nervous, Kit?|The numbers. I’d still be checking the first sum when the clock ran out.|That’s what impresses me. Thinking clearly with everyone watching.',
+ 'Very easy to win Countdown from the sofa.|Especially with the pause button, Kit.|I prefer to call it extra thinking time.',
+ 'I’ve got a nine letter word for you.|Go on.|Countdown.|Very good. Now give me one that isn’t written on the set.',
+ 'The numbers round is the real test.|I disagree. Finding the long word when you’ve already seen a short one takes nerve.|You have to let go of your first answer.|Now there’s a skill we could use in here.',
+ 'I cannot stand that clock when I’m one letter short!|Try doing it in front of the cameras.|Fair play. My living room is pressure enough.',
+ 'Pure fiction. I suspect the vowels are working together.|What’s your evidence?|They keep turning up in words.|Quite the breakthrough, detective.']),
+'sport':(r'\b(?:football|rugby|cycling|squash|championships?|trophy|race|cup|wins?|derby|league|medal)\b',[
+ 'What would you ask after the result?|Which moment in training mattered when it came to the contest?|I’d like to hear who was there for the early starts.',
+ 'All that training, and we reduce it to a line on the radio.|You could always try the training yourself.|I’m suddenly very keen to give it proper credit.',
+ 'I’ve been practising my victory lap.|Around the studio?|Twice. I’m waiting for the official time.|The kettle beat you.',
+ 'The result is the story, surely.|Only half of it. What did they change to get there?|I’d still lead with the score.|And I’d give the next question to the coach.',
+ 'All those early mornings and we give them ten seconds!|What would you use another ten for?|I’d ask who kept them going on the days they nearly gave up.',
+ 'A fictional rumour from our sports desk. My lucky socks control the result.|Did you wear them?|No.|A devastating blow to the theory.']),
+'culture':(r'\b(?:museum|theatre|exhibition|library|festival|music|song|choir|poetry|gallery|concert|band)\b',[
+ 'What would tempt someone who’s never been along before?|Hearing what happens in the first five minutes. It takes the mystery out of walking in.|I’d ask a first timer to describe it.',
+ 'I’m an expert on the arts, Ellie. I’ve read half a programme.|Then I’d rather hear from someone who made the work.|Wise. They’ve probably read the other half.',
+ 'I’ve got a very good ear for music.|Which one?|The one furthest from you when you’re singing.|A remarkably short audition, Kit.',
+ 'I’d put the established names first. They draw a crowd.|I’d give the opening spot to somebody local we’ve never heard of.|Risky.|That’s the good bit. You might find a favourite.',
+ 'I get so frustrated when we hear all about an event after it’s finished!|What do you want to know first?|When, where, and can I get home on the bus?',
+ 'In today’s fictional mystery a priceless work of art has appeared in the studio.|That’s my shopping list.|Such a bold use of negative space.|I ran out of milk.']),
+'transport':(r'\b(?:roads?|buses|bus|cycleway|parking|railway|tram)\b',[
+ 'Whose journey would you try first?|Somebody who needs two buses. The connection is the bit that matters.|I’d try the same trip on a Sunday.',
+ 'Parking is easy. Just arrive before everybody else.|And what happens when everybody takes that advice?|An impressively early queue.',
+ 'I’ve drawn a perfect route across Douglas.|Why does it stop at the bakery?|Essential refuelling.|That explains the crumbs on the map.',
+ 'I’d measure how quickly you get through town.|I’d measure how safely you can cross the street.|Those can pull in different directions.|Exactly. Ask people doing both journeys.',
+ 'A map that ends two streets before my destination is absolutely maddening!|What’s missing?|The walk at the end. That’s part of the journey too.',
+ 'Fictional traffic bulletin. My map has been quietly moving the streets.|Have you turned it the right way up?|Ah. Normal service resumed.']),
+}
+
+def debate_topic(t):
+    if t.get('publisher')=='Manx consultations':return
+    if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
+    if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
+    title=t.get('lastHeadline') or t['title']
+    if t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t.get('citations',[])):return
+    if SOLEMN.search(title) or HEADLINE_HOLD.search(title) or re.search(
+        r'warning|incident|concern|injur|threat|safety|cancel|delay|tariff|redundan|crisis|closure|emergency|health|debt|hospice|bereav|protest|security|victim|court|charity|ambulance',title,re.I):return
+    return next((key for key,(pattern,_) in DEBATES.items() if re.search(pattern,title,re.I)),None)
+
+def add_discussions(tracks,state,hour):
+    history=state.setdefault('discussion',{})
+    candidates=[(i,t,debate_topic(t)) for i,t in enumerate(tracks)]
+    # Prefer new topics, with a report between exchanges. No generic joke on unmatched or sensitive news.
+    done=set()
+    used=[]
+    candidates.sort(key=lambda v:(not v[1].get('international'),history.get(v[2],-100),v[0]))
+    attempts=0
+    for i,t,topic in candidates:
+        if not topic or topic in done or any(abs(i-j)<2 for j in used):continue
+        if 0<hour-history.get(topic,-100)<5 and (done or any(hour-history.get(v[2],-100)>=5 for v in candidates if v[2])):continue
+        if attempts>=4:break
+        attempts+=1
+        takes={}
+        for name,dialogue,direction in zip(MODES,DEBATES[topic][1],DIRECTIONS,strict=True):
+            lines=dialogue.split('|')
+            script=[(('Kit','Ellie')[n%2],line,direction) for n,line in enumerate(lines)]
+            try:
+                take=render({},script)
+                takes[name]=dict(id=take['id'],duration=take['duration'],lines=lines)
+            except (OSError,ValueError,HTTPException,wave.Error):
+                print('::warning::Discussion unavailable:',topic,name)
+                break
+        if len(takes)!=len(MODES):continue
+        t.pop('moodReadings',None)
+        t.pop('moodLinks',None)
+        t.update(discussion=takes,discussionTopic=topic,reportDuration=t['duration'])
+        t['duration']+=takes['Traditional']['duration']+.22
+        used.append(i)
+        done.add(topic)
+        history[topic]=hour
+        if len(done)>=3:break
+
+
 def select_music(tracks,library,manifest,state,hour):
     alts={s['alternative']['song']:s['alternative'] for s in manifest['tracks']+manifest['jukebox'] if s.get('alternative')}
     last=state.setdefault('music',{})
     def match(t):
-        title=t['title']
-        if SOLEMN.search(title) or re.search('security|incident|hospice|accident|patient|charity|memorial|funeral|crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
+        title=t.get('lastHeadline') or t['title']
+        if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search('hospital|accident|safety|injur|emergency|hardship|evict|unaffordable|concern|complaint|security|incident|hospice|accident|patient|charity|memorial|funeral|crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
         for topic,pattern,backup,choices in MUSIC:
+            if topic=='road' and re.search('cycli|road race|marathon|walking|athletics',title,re.I):continue
+            if topic=='sport' and re.search('former|reigning|visiting|legal|funding|election',title,re.I):continue
+            if topic=='christmas' and t.get('category')=='sport':continue
             if not re.search(pattern,title,re.I) or backup not in alts:continue
             for r in sorted(choices,key=lambda c:last.get(c['video'],-1)):
                 if hour-last.get(r['video'],-100)<8:continue
                 reason=f'Chosen for “{title}” · {topic}.'
-                return dict(r,kind='music',following=title,theme=topic,selectionReason=reason,
+                return dict(r,kind='music',following=t['title'],cueHeadline=title,theme=topic,selectionReason=reason,
                             alternative=dict(alts[backup],theme=topic,reason=reason))
     candidates=[]
     for i,t in enumerate(tracks):
-        if i<4 or (t.get('kind') and not t.get('single')) or t.get('bulletinHash') or not t.get('source'):continue
-        if i+1<len(tracks) and tracks[i+1].get('bulletinHash'):continue
+        if i<4 or sum(x['duration'] for x in tracks[:i+1])<120 or (t.get('kind') and not t.get('single') and not t.get('lastHeadline')) or t.get('bulletinHash') or not t.get('source'):continue
+        if i+1>=len(tracks) or tracks[i+1].get('bulletinHash') or tracks[i+1].get('kind')=='ad':continue
+        if tracks[i-1].get('kind')=='ad':continue
         if song:=match(t):candidates.append((i,song))
+    # If the only match is in the news library, bring that whole report forward.
+    # No songs on their own, and no interruption between a report and related vacancies.
+    if not candidates and sum(t['duration'] for t in tracks)>=150:
+        slots=[i for i in range(4,len(tracks)) if sum(x['duration'] for x in tracks[:i])>=120
+               and not tracks[i].get('bulletinHash') and tracks[i].get('kind')!='ad'
+               and tracks[i-1].get('kind')!='ad']
+        for story in sorted(library,key=lambda t:state.get('news',{}).get(t['source'],-1)):
+            song=match(story)
+            if not slots or not song:continue
+            i=slots[0]
+            tracks.insert(i,dict(story,single=True,onDemand=False))
+            library.remove(story)
+            state.setdefault('news',{})[story['source']]=hour
+            candidates.append((i,song))
+            break
     if candidates and sum(t['duration'] for t in tracks)>=150:
         i,song=min(candidates,key=lambda pair:last.get(pair[1]['video'],-1))
         last[song['video']]=hour
@@ -971,6 +1392,10 @@ def main():
     manifest=json.loads((RADIO/'manifest.json').read_bytes())
     memory=CACHE/'rotation.json'
     old=manifest['tracks']
+    for row in old:
+        # Never attach the old, generic studio asides to a story or sponsor.
+        row.pop('moodLinks',None)
+        row.pop('moodReadings',None)
     state=json.loads(memory.read_bytes()) if memory.exists() else {}
     if 'vacancies' not in state:
         try:
@@ -981,6 +1406,7 @@ def main():
                                    for ref in t.get('citations',[]) if '/role.php?id=' in ref['url']}}
     articles,feeds=news(now)
     records=records_for_day(day,feeds)
+    world,local=wider_desk(now,feeds)
     desk=[t for t in old if not t.get('kind') and t.get('source') and not t.get('bulletinHash') and t.get('date')==day]
     if desk:
         pivot=hour%len(desk)
@@ -1014,10 +1440,12 @@ def main():
     state['news']={a['url']:hour if a in chosen else last.get(a['url'],-1) for a in articles}
     segments=[]
     for segment in headline_segments(chosen,day,hour):
+        segment['lastHeadline']=segment['citations'][-1]['label'].split(': ',1)[-1]
         script=segment.pop('script')
         segments.append(render(segment,script))
+    # Always carry a pair of fresh individually attributed stories when supply permits.
     # Fill missing desk slots with dated, clearly attributed headlines, never yesterday's features.
-    fillers=[a for a in pool if a not in chosen][:max(0,6-len(desk))]
+    fillers=[a for a in pool if a not in chosen][:max(2,6-len(desk))]
     for n,a in enumerate(fillers):
         host=('Kit','Ellie')[n%2]
         frame=('{} reports, {}.', 'From {}. {}.', 'A headline from {}. {}.', 'In the news at {}. {}.',
@@ -1027,6 +1455,11 @@ def main():
              citations=[dict(label=a['publisher']+': '+a['title'],url=a['url'])]),
              frame.format(a['publisher'],a['title']),host))
         state['news'][a['url']]=hour
+    # Preserve every jobs handover by including the new reports before planning the joins.
+    overseas=international(world,day,state,hour) or wider_reports(world,local,desk,state,hour,day)
+    if overseas:desk.insert(1 if desk else 0,overseas)
+    civic=island_notice(local,state,hour,day)
+    if civic:desk.append(civic)
     # Each headline block can lead into a vacancy on the subject of the final headline only.
     middle=(len(desk)+1)//2
     rows=[segments[0],*desk[:middle],*segments[1:],*desk[middle:]]
@@ -1043,13 +1476,14 @@ def main():
     if spots and gaps and len(tracks)>=8:
         tracks.insert(gaps[len(gaps)//2],spots[hour%len(spots)])
     library=[]
-    for n,a in enumerate(x for x in pool[:30] if x not in chosen and x not in fillers):
+    for n,a in enumerate([x for x in pool if x not in chosen and x not in fillers][:30]):
         frame=FRAMES[n%len(FRAMES)]
         host=('Kit','Ellie')[n%2]
         library.append(render(dict(kind='headlines',title=a['title'],date=a['date'],category=a['category'],
              publisher=a['publisher'],source=a['url'],hosts=host,onDemand=True,
              citations=[dict(label=a['publisher']+': '+a['title'],url=a['url'])]),
              frame.format(a['publisher'],a['title']),host))
+    add_discussions(tracks,state,hour)
     select_music(tracks,library,manifest,state,hour)
     if not library:library=[dict(t,onDemand=True) for t in segments]
 
@@ -1064,6 +1498,8 @@ def main():
     if time.time()-current>1800: raise ValueError('Build too old')
     # No cached data enters the site except validated public audio and the last two playlists.
     manifest.update(updated=current,expires=current+3*3600,epoch=current,tracks=tracks,library=library,clock=clock,run=os.environ.get('GITHUB_RUN_ID','local'),jobsComplete=complete)
+    manifest.update(modes=MODES,world=world,localDesk=local,feedCount=len(feeds),
+                    sourceTotal=len(FEEDS)+len(DOCUMENTS)+len(WORLD)+len(ISLAND_DESK))
     raw=encode(manifest)
     name='edition-'+hashlib.sha256(raw).hexdigest()+'.json'
     (CACHE/name).write_bytes(raw)
@@ -1078,6 +1514,9 @@ def main():
         prev=json.loads(p.read_bytes())
         for key in ('tracks','library','clock','cues','jukebox'):
             for t in prev.get(key,[]):
+                for variant in t.get('discussion',{}).values():
+                    if not re.fullmatch('[a-f0-9]{64}',variant['id']):raise ValueError('Invalid discussion audio')
+                    keep.add(variant['id']+'.wav')
                 if not t.get('video') and not t.get('audioUrl'):
                     if not re.fullmatch('[a-f0-9]{64}',t['id']):raise ValueError('Invalid clip')
                     keep.add(t['id']+'.wav')
@@ -1086,7 +1525,7 @@ def main():
         else: f.unlink()
     if any(not (RADIO/'audio'/file).is_file() for file in keep):raise ValueError('Missing audio')
     (RADIO/'manifest.json').write_bytes(raw)
-    (RADIO/'sources.json').write_bytes(encode(dict(date=day,items=articles+records,checked=now,feeds=feeds,run=manifest['run'])))
+    (RADIO/'sources.json').write_bytes(encode(dict(date=day,items=articles+records+world+local,checked=now,feeds=feeds,run=manifest['run'])))
     page=SITE_DIR/'index.html'
     text,n=re.subn(r'manifest.updated < [\d.]+','manifest.updated < '+str(current),Path('player.html').read_text(encoding='utf8'))
     text,m=re.subn(r'edition-[a-f0-9]{64}.json',name,text)

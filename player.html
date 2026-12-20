@@ -124,6 +124,16 @@
   #vacancies li.is-playing{border-color:var(--accent)}
   #jobs-status{min-height:1.5em;display:block;color:var(--accent)}
   @media(max-width:36rem){header{padding-block:8px;gap:5px}header>a:last-child{display:none}.station-nav{font-size:.85rem;gap:10px}header .wordmark{font-size:1rem}}
+  #debate-box,#beyond{line-height:1.5;overflow-wrap:anywhere}
+  #debate-box {border-left:3px solid var(--accent);padding-left:1em;margin-block:1rem}
+  #debate-box p{font-size:1rem;margin:.6em 0}
+  #debate-box summary,#debate-play{color:var(--accent)}
+  #debate-play{margin-top:.75rem;background:transparent;border:1px solid var(--accent);padding:.65rem .9rem;max-width:100%;white-space:normal}
+  #beyond ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.25rem;list-style:none;padding:0}
+  #beyond li{display:flex;align-items:flex-start;flex-direction:column;gap:.4rem;padding:.9rem 0;min-width:0}
+  #beyond li a{font-weight:700;line-height:1.4}
+  #beyond small,#debate-hint{display:block;color:var(--muted);font-size:.9rem;margin-top:.4rem;line-height:1.45}
+  #beyond h2{font-size:1.25rem}
 </style>
 </head>
 <body>
@@ -151,6 +161,7 @@
       <strong id="current">Connecting to the station</strong>
       <p id="metadata" role="status" aria-live="polite"></p>
       <p id="music-note" hidden></p>
+      <details id="debate-box" hidden><summary id="debate-label"></summary><div id="debate-script"></div></details>
       <div id="studio-video" hidden style="width:100%;aspect-ratio:16/9;min-height:200px"></div>
       <p id="studio-status" role="status"></p>
       <p id="song-skipped" role="status" hidden></p>
@@ -182,9 +193,15 @@
       <input id="timeline" type="range" min="0" step="1" value="0"><small id="play-mode" role="status"></small></div>
     <div><label for="rundown">Choose news or music</label><select id="rundown"></select>
       <div class="controls"><button type="button" id="cut-in">Play now</button><button type="button" id="go-live">Return to live</button></div></div>
-    <div><label for="mood">Presenter mood</label><select id="mood"></select></div>
+    <div><label for="mood">Presenter mood</label><select id="mood"></select>
+        <small id="debate-hint" role="status"></small>
+        <button id="debate-play" type="button" hidden>Play a discussion</button></div>
   </section>
-  <section id="yours" aria-labelledby="yours-title">
+  <section id="beyond" hidden aria-labelledby="beyond-title">
+    <h2 id="beyond-title">Beyond the island</h2><small id="coverage"></small><ul id="world-stories"></ul>
+    <details id="local-extra"><summary>Island notices &amp; programmes</summary><ul id="island-stories"></ul></details>
+  </section>
+  <section id="yours"  aria-labelledby="yours-title">
     <div class="ask">
       <h2 class="label" id="yours-title">Ask Kit &amp; Ellie</h2>
       <form id="ask-form">
@@ -306,6 +323,7 @@ function show(data, message = '') {
   if (signal.textContent !== signalText) signal.textContent=signalText;
   const waitingForMusic = live && !listening && !document.hidden && !deck && performance.now()<musicReadyUntil && data.lineup.some(youtubeOnly);
   button.disabled = (!live || waitingForMusic) && !listening;
+  debatePlay.disabled=button.disabled;
   button.textContent = listening ? 'Stop listening' : older && !fresh ? (editionName ? 'Play '+editionName+' edition' : 'Play earlier edition') : 'Listen live';
   if (waitingForMusic) button.textContent='Preparing music…';
   current.textContent = live ? data.current.title : 'Broadcast unavailable';
@@ -317,7 +335,8 @@ function show(data, message = '') {
   const music = live && data.current.kind === 'music';
   const headlines = live && data.current.kind === 'headlines';
   const evidence = document.getElementById('evidence');
-  const kind = !live ? null : headlines ? ['unchecked', 'Publisher headlines · not yet checked by Manxer']
+  const kind = !live ? null : data.current.international ? ['unchecked','International source · '+niceDay(data.current.reportDate)+' · Manx context']
+    : headlines ? ['unchecked', 'Publisher headlines · not yet checked by Manxer']
     : music ? ['', data.current.video ? 'Music · official YouTube upload' : 'Music · station recording']
     : data.current.publisher === 'Island Work' ? ['', 'Island Work · see the Jobs tab for original adverts']
     : data.current.kind === 'ad' ? ['', 'Advertisement'] : data.current.moods ? ['', 'Presenters']
@@ -389,11 +408,12 @@ async function readStatus() {
     return {data:{state:'off-air',message:'Waiting for a current edition.'}, measured};
   }
   const tracks = manifest.tracks;
+  applyDiscussionDurations(tracks,localStorage.getItem('manxer-mood'));
   const replay = now >= manifest.expires;
   const editionDate = tracks[0].date || new Date(manifest.updated * 1000).toISOString().slice(0, 10);
   const cycle = tracks.reduce((total, track) => total + track.duration, 0);
   let offset = Math.max(0, now - manifest.epoch) % cycle;
-  const extras = {clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
+  const extras = {modes:manifest.modes,world:manifest.world,localDesk:manifest.localDesk,sourceTotal:manifest.sourceTotal,feedCount:manifest.feedCount,clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
   for (let i = 0; i < tracks.length; i++) {
     if (offset < tracks[i].duration) {
       return {data:{state:'on-air',now,offset,replay,editionDate,publishedThrough:manifest.updated,current:tracks[i],next:tracks[(i+1)%tracks.length],lineup:tracks,...extras},measured};
@@ -442,18 +462,28 @@ function phraseTiming(audio, pattern) {
   }
   return result;
 }
+function selectedDiscussion(t,name) {
+  return t.discussion?.[name] || t.discussion?.Traditional;
+}
+function applyDiscussionDurations(tracks,name){
+  for(const t of tracks){
+    const response=selectedDiscussion(t,name);
+    if(response)t.duration=t.reportDuration+.22+response.duration;
+  }
+}
 function bufferPlan(track) {
   // A newsroom approval belongs to the exact reviewed audio.
   const reading = !track.verification && track.moodReadings?.[mood.value];
   const lead = !track.verification && track.moodLinks?.[mood.value];
   const take = reading || track.moods?.[mood.value] || track.id;
-  const pattern = track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
-  const key = [take,lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
-  return {reading, lead, take, pattern, key};
+  const response = !track.verification && selectedDiscussion(track,mood.value);
+  const pattern = response || track.bulletinHash || ['clock','headlines','ad'].includes(track.kind) || track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
+  const key = [take,response?.id || '',lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
+  return {reading, lead, take, pattern, key, response};
 }
 function releaseBuffer(track) { buffers.delete(bufferPlan(track).key); }
 function bufferFor(track) {
-  const {reading, lead, take, pattern, key} = bufferPlan(track);
+  const {reading, lead, take, pattern, key, response} = bufferPlan(track);
   if (!buffers.has(key)) {
     if (buffers.size >= 5) buffers.delete(buffers.keys().next().value);
     const decode = url => fetch(url, {signal:AbortSignal.timeout(30000)})
@@ -471,7 +501,21 @@ function bufferFor(track) {
       });
     const clip = id => './radio/dialogue/' + id + '.mp3';
     const main = decode(reading ? clip(reading) : track.audioUrl || './radio/audio/' + take + '.wav');
-    buffers.set(key, Promise.all([main,lead ? decode(clip(lead)) : null]).then(([body,opening]) => {
+    const debate = response ? decode('./radio/audio/'+response.id+'.wav').catch(()=>{
+      buffers.delete(key);
+      if (status?.current?.id===track.id) document.getElementById('debate-hint').textContent='Discussion unavailable. The report will continue.';
+      return null;
+    }) : null;
+    buffers.set(key, Promise.all([main,lead ? decode(clip(lead)) : null,debate]).then(([body,opening,after]) => {
+        if(after) {
+          const gap=Math.round(body.sampleRate*.22);
+          const mix=context.createBuffer(body.numberOfChannels,body.length+gap+after.length,body.sampleRate);
+          for(let i=0;i<body.numberOfChannels;i++){
+            mix.copyToChannel(body.getChannelData(i),i);
+            mix.copyToChannel(after.getChannelData(Math.min(i,after.numberOfChannels-1)),i,body.length+gap);
+          }
+          return mix;
+        }
         if (reading) return body;
         body=phraseTiming(body,pattern);
         if (!opening) return body;
@@ -1061,7 +1105,7 @@ button.addEventListener('click', async () => {
   // Start the YouTube player inside this same tap, before anything asynchronous,
   // so later songs are allowed to play without another tap.
   const priming = primeDeck();
-  const introPlaying = introWithSound();
+  const introPlaying = cursor ? null : introWithSound();
   try {
     setPlaybackSession(true);
     if (!context) {
@@ -1084,6 +1128,7 @@ button.addEventListener('click', async () => {
     // A Manxer ident plays to the end before the news; a silent prime never delays it.
     if (priming && INTRO_VIDEO) await priming;
     if (introPlaying) await introPlaying;
+    if(token===session && cursor)cursor.started=performance.now();
     if (token === session && !cursor) {
       const {data}=await readStatus();
       if(token!==session)return;
@@ -1433,6 +1478,47 @@ function drawTime() {
   document.getElementById('time-label').textContent = stamp(timeline.value)+' / '+stamp(timeline.max);
   timeline.setAttribute('aria-valuetext', stamp(timeline.value)+' of '+stamp(timeline.max));
 }
+const debatePlay=document.getElementById('debate-play');
+function conversation(d) {
+  const available=d?.lineup?.filter(t=>t.discussion?.[mood.value]) || [];
+  return available.find(t=>t.id===d.current?.id) || available.find(t=>!heardAt.has(t.id)) || available[0];
+}
+function showContext(d) {
+  const box=document.getElementById('debate-box'), note=document.getElementById('debate-hint');
+  const t=d.current, response=t.discussion?.[mood.value], pick=conversation(d);
+  debatePlay.hidden=!pick;
+  note.textContent=pick ? 'Report first, then discussion · '+(pick.lastHeadline || pick.title) :
+    'The selected mood applies to the next available discussion. Sensitive reports stay factual.';
+  box.hidden=!response;
+  if(response && box.dataset.clip!==response.id) {
+    box.dataset.clip=response.id;
+    document.getElementById('debate-label').textContent='After the report · '+mood.value+' · presenter commentary';
+    const lines=response.lines.map((line,i)=>{
+      const p=document.createElement('p'),name=document.createElement('strong');
+      name.textContent=i%2?'Ellie  ':'Kit  ';
+      p.append(name,line);return p;
+    });
+    document.getElementById('debate-script').replaceChildren(...lines);
+  }
+  const section=document.getElementById('beyond');
+  section.hidden=!(d.world?.length || d.localDesk?.length);
+  if(section.hidden || section.dataset.time===String(d.publishedThrough))return;
+  section.dataset.time=String(d.publishedThrough);
+  document.getElementById('coverage').textContent=d.feedCount+' of '+d.sourceTotal+' feeds responded. Dates refer to the source. Local connections are context, not predictions.';
+  const rows = data=>(data||[]).filter(x=>/^https:\/\//.test(x.url)).map(x=>{
+    const row=document.createElement('li'),link=document.createElement('a'),credit=document.createElement('small');
+    link.href=x.url;link.textContent=x.title+' ↗';link.target='_blank';link.rel='noopener';
+    credit.textContent=x.publisher+' · '+x.method+' '+niceDay(x.date);
+    row.append(credit,link);if(x.context)row.append(x.context);return row;
+  });
+  document.getElementById('world-stories').replaceChildren(...rows(d.world));
+  document.getElementById('local-extra').hidden=!d.localDesk?.length;
+  document.getElementById('island-stories').replaceChildren(...rows(d.localDesk));
+}
+debatePlay.onclick=()=>{
+  const t=conversation(status);
+  if(t)direct(startOf(status,t.id));
+};
 function renderDirector(d) {
   director.hidden = d?.state !== 'on-air';
   if (director.hidden) return;
@@ -1446,12 +1532,13 @@ function renderDirector(d) {
     // A pick that survives into the new edition stays chosen; otherwise follow the programme again.
     rundownPicked = Boolean(picked) && d.lineup.some(t => t.id === picked);
     if (rundownPicked) rundown.value = picked;
-    const options = d.lineup.find(t=>t.moods)?.moods || {};
+    const options = d.modes?.length ? Object.fromEntries(d.modes.map(k=>[k,true])) : d.lineup.find(t=>t.moods)?.moods || {Traditional:true};
     const previous = mood.value || localStorage.getItem('manxer-mood');
     mood.replaceChildren(...Object.keys(options).map(name=>new Option(name,name)));
     if (Object.hasOwn(options,previous)) mood.value = previous;
     timeline.max = Math.floor(d.lineup.reduce((sum,t)=>sum+t.duration,0));
   }
+  showContext(d);
   // Follow the programme unless the listener has chosen a segment they have not yet played.
   if (!rundownPicked && document.activeElement !== rundown && rundown.dataset.current !== d.current.id) {
     rundown.dataset.current = d.current.id;
@@ -1474,8 +1561,19 @@ async function nextCycle(token) {
     if(t.kind==='music')return musicFits(data,t) && i>0 && updates.includes(data.lineup[i-1]) && data.lineup[i-1].title===t.following;
     return updates.includes(t);
   }) : unseen.slice(0,8);
+  // A later record must follow its own report. Never reuse a jobs break as its cue.
+  if (!updates.length && Date.now()-lastSongAt>=12*60000) {
+    const record=(data.jukebox||[]).find(r=>musicFits(data,r) && (data.library||[]).some(t=>
+      wantedType(t) && t.title===r.following && !heardWithin(t,12)));
+    if(record){
+      const report=data.library.find(t=>t.title===record.following);
+      const lead=next.filter(t=>t.id!==report.id);
+      if(!lead.length)lead.push(...data.lineup.filter(t=>isNews(t) && t.source && !t.bulletinHash && wantedType(t) && !heardWithin(t,10)).slice(0,5));
+      if(lead.length>=3 && !clock)next=[...lead,report,record];
+    }
+  }
   if(!next.length) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
-  if(!next.length) next=data.lineup.filter(t=>isNews(t));
+  if(!next.length) next=data.lineup.filter(t=>isNews(t) && !t.bulletinHash);
   if(!next.length){cursor=null;connect(token);return;}
   if(clock) next.unshift(clock);
   status={...data,lineup:next};
@@ -1510,9 +1608,19 @@ rundown.onchange = () => { rundownPicked = true; };
 document.getElementById('cut-in').onclick = () => { rundownPicked = false; direct(startOf(status,rundown.value)); };
 document.getElementById('go-live').onclick = () => { rundownPicked = false; delete rundown.dataset.current; direct(null); };
 mood.onchange = () => {
+  if(!mood.value)mood.value='Traditional';
   localStorage.setItem('manxer-mood',mood.value);
-  if (listening && status?.current && status.current.kind!=='music') {
-    direct(startOf(status,status.current.id)+currentPosition());
+  if (!status?.lineup) return;
+  const t=status.current, before=listening ? currentPosition() : 0;
+  applyDiscussionDurations(status.lineup,mood.value);
+  if(lastFullEdition?.lineup)applyDiscussionDurations(lastFullEdition.lineup,mood.value);
+  timeline.max=Math.floor(status.lineup.reduce((n,r)=>n+r.duration,0));
+  showContext(status);
+  if(listening && t?.discussion){
+    // Switch at the same point in the report or the beginning of the alternative exchange.
+    direct(startOf(status,t.id)+Math.min(before,t.reportDuration));
+  } else if(listening && cursor && t){
+    cursor={edition:status,position:startOf(status,t.id)+before,started:performance.now()};
   }
 };
 setInterval(() => {
