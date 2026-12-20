@@ -618,6 +618,9 @@ def news(now):
                     stamp = (parsedate_to_datetime(f['pubDate']) if f.get('pubDate') else
                              datetime.fromisoformat(f['publication_date'])).timestamp()
                     if stamp > now+120 or stamp < now-36*3600: continue
+                    # Rolling weather belongs to the current forecast, not yesterday's news pool.
+                    if SERVICE_FORECAST.search(title) and (now-stamp>3*3600 or
+                            datetime.fromtimestamp(stamp,ISLAND).date()!=datetime.fromtimestamp(now,ISLAND).date()):continue
                     parts = urlsplit(url)
                     if (parts.scheme!='https' or parts.netloc!=urlsplit(feed).netloc or url in seen
                         or not 25<=len(title)<=140 or HEADLINE_HOLD.search(title)
@@ -1289,11 +1292,19 @@ DEBATES={
  'Fictional traffic bulletin. My map has been quietly moving the streets.|Have you turned it the right way up?|Ah. Normal service resumed.']),
 }
 
+HEALTH_SERVICE=re.compile(
+    r'\b(?:gps?|doctors?|surger(?:y|ies)|dentists?|dental|nurses?|nursing|nhs|clinics?|vaccin\w*|flu|'
+    r'health\w*|hospitals?|manx care|medical|pharmac\w*|ambulances?|hospice|patients?|service arrangements)\b',re.I)
+SPORT_TERMS=re.compile(
+    r'\b(?:squash|rugby|football|tennis|athletics|cycling|leagues?|tournaments?|rac(?:es?|ing)|matches|match|fixtures?)\b',re.I)
+SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Douglas weather|icy patches)\b',re.I)
+
 def debate_topic(t):
     if t.get('publisher')=='Manx consultations':return
     if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
     title=t.get('lastHeadline') or t['title']
+    if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
     if t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t.get('citations',[])):return
     if SOLEMN.search(title) or HEADLINE_HOLD.search(title) or re.search(
         r'warning|incident|concern|injur|threat|safety|cancel|delay|tariff|redundan|crisis|closure|emergency|health|debt|hospice|bereav|protest|security|victim|court|charity|ambulance',title,re.I):return
@@ -1338,11 +1349,15 @@ def select_music(tracks,library,manifest,state,hour):
     last=state.setdefault('music',{})
     def match(t):
         title=t.get('lastHeadline') or t['title']
-        if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search('hospital|accident|safety|injur|emergency|hardship|evict|unaffordable|concern|complaint|security|incident|hospice|accident|patient|charity|memorial|funeral|crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
+        if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
+        if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search(
+            r'safety|injur|emergency|hardship|'
+            r'evict|unaffordable|concern|complaint|security|incident|hospice|accident|patient|charity|memorial|funeral|'
+            r'crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
         for topic,pattern,backup,choices in MUSIC:
             if topic=='road' and re.search('cycli|road race|marathon|walking|athletics',title,re.I):continue
             if topic=='sport' and re.search('former|reigning|visiting|legal|funding|election',title,re.I):continue
-            if topic=='christmas' and t.get('category')=='sport':continue
+            if topic=='christmas' and (t.get('category')=='sport' or SPORT_TERMS.search(title)):continue
             if not re.search(pattern,title,re.I) or backup not in alts:continue
             for r in sorted(choices,key=lambda c:last.get(c['video'],-1)):
                 if hour-last.get(r['video'],-100)<8:continue
