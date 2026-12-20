@@ -1,0 +1,60 @@
+name: Manxer hourly
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: public-radio
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.repository == 'marroccofella/manxer-radio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore the reviewed public player and music
+        run: |
+          set -eu
+          curl -fsSL --retry 3 https://github.com/marroccofella/manxer-radio/releases/download/hosted-base-v1/base.zip -o base.zip
+          echo '94988f381c3634d4ade225fab6c38c7ebb1abdb02d7f828f1d0b62f5b3e4afe5  base.zip' | sha256sum --check --status
+          unzip -q base.zip -d site
+      - uses: actions/cache@v4
+        with:
+          path: audio-cache
+          key: hourly-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hourly-v1-
+      - name: Produce from public feeds
+        env:
+          STATION_VOICE: ${{ secrets.STATION_VOICE }}
+        run: python3 -I station.py
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Check the public source index and broadcast
+        run: |
+          set -eu
+          site=https://marroccofella.github.io/manxer-radio/radio
+          for i in {1..15}; do
+            if curl -fsS --max-time 15 "$site/sources.json?run=$GITHUB_RUN_ID-$i" | jq -e '.run == env.GITHUB_RUN_ID and .checked > now-3600 and (.items|length)>0' >/dev/null &&
+               curl -fsS --max-time 15 "$site/manifest.json?run=$GITHUB_RUN_ID-$i" | jq -e '.run == env.GITHUB_RUN_ID and .expires>now and .clock[-1].at>now and (.library|length)>0' >/dev/null; then exit 0; fi
+            sleep 12
+          done
+          exit 1
