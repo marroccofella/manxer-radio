@@ -1,0 +1,1677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Manxer Radio</title>
+<link rel="icon" href="./favicon.ico" type="image/x-icon">
+<style>
+  :root{color-scheme:dark;background:#080a0a;color:#e6ffe6;font-family:ui-monospace,Consolas,Monaco,Menlo,"Liberation Mono","Courier New",monospace;--accent:#00ff99;--muted:#9be29b;--border:#1f2a22;--field:#3d5a48;--warn:#ffd166;--panel:#0d1210;line-height:1.5}
+  *{box-sizing:border-box} body{margin:0} header,main,footer{width:min(1120px,calc(100% - 40px));margin:auto}
+  header{display:flex;align-items:center;justify-content:space-between;min-height:76px;border-bottom:1px solid var(--border)}
+  a{color:inherit;text-underline-offset:.23em} a:hover{color:var(--accent)} :focus-visible{outline:2px solid var(--accent);outline-offset:5px}
+  .wordmark{font:800 1.18rem ui-monospace,monospace;color:var(--accent);text-decoration:none;letter-spacing:.13em}
+  header>a:last-child,footer,.label{font:500 .78rem ui-monospace,monospace;letter-spacing:.06em;color:var(--muted)}
+  main{padding:44px 0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:36px;align-items:start}
+  .hero{min-height:440px;padding:38px;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--border);
+    background:linear-gradient(100deg,#050c08ee 0%,#06140cc4 60%,#080a0a99 100%),url('./radio/douglas-harbour.jpg') center/cover}
+  h1{font-size:clamp(3.2rem,6.6vw,5.8rem);margin:.18em 0 .23em;letter-spacing:-.07em;line-height:.92;color:#e6ffe6}
+  h2{font-size:1.15rem;margin:0 0 18px}
+  .hero p{max-width:27ch;line-height:1.45;margin:0 0 24px}
+  .signal{display:inline-flex;align-items:center;gap:.7em;color:var(--muted);font:600 .82rem ui-monospace,monospace;text-transform:uppercase}
+  .signal::before{content:"";width:.6em;height:.6em;border-radius:50%;background:currentColor}
+  .signal[data-air=true]{color:var(--accent)}
+  .controls{display:flex;align-items:center;flex-wrap:wrap;gap:16px}
+  button{font:700 .92rem ui-monospace,Consolas,monospace;min-height:44px;background:var(--accent);color:#04140c;border:1px solid var(--accent);padding:.7em 1.2em;cursor:pointer}
+  button:disabled{background:#13201a;color:#9be29b;border-color:var(--border);cursor:default}
+  .side{padding:22px 0}.desk{padding:19px 0;border-bottom:1px solid var(--border)}
+  .desk:first-child{padding-top:0}.label{display:block;text-transform:uppercase;margin:0 0 .7em}
+  #current{display:block;font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.25;letter-spacing:-.02em}
+  #metadata{line-height:1.5;margin:.6em 0 0;color:var(--muted)}
+  #source{display:inline-block;margin-top:1em;font-size:.85rem;color:var(--accent)}[hidden]{display:none!important}
+  #next{margin:0;line-height:1.4}.level{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.8rem}
+  input[type=range]{accent-color:var(--accent);width:90px}progress{display:block;width:100%;height:5px;margin-top:18px;accent-color:var(--accent)}
+  footer{padding:20px 0;border-top:1px solid var(--border);line-height:1.6}
+  figure{margin:24px 0 0}figcaption{font: .72rem ui-monospace,monospace;color:var(--muted);letter-spacing:.08em}canvas{display:block;width:100%;height:60px;border-bottom:1px solid var(--border)}
+  @media(max-width:720px){main{grid-template-columns:1fr;gap:12px;padding:20px 0}.hero{min-height:370px;padding:25px}.side{padding:18px 0}}
+
+  header .wordmark{color:var(--accent);font:800 1.15rem ui-monospace,monospace;letter-spacing:.13em}
+  main{gap:clamp(20px,3vw,42px);padding-block:clamp(16px,3vw,42px)}
+  .hero{padding:clamp(20px,3.3vw,48px);min-width:0}
+  h1 span{display:block}.hero p{max-width:42ch}.hero p:has(#gold-edition){order:2;margin:12px 0 0}
+  .side{padding:clamp(14px,2vw,28px);border-block:1px solid var(--border);min-width:0;overflow-wrap:anywhere}
+  #director{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:clamp(18px,3vw,34px);padding:clamp(16px,2.5vw,32px);background:var(--panel);border:1px solid var(--border)}
+  #director>div{min-width:0}#director label{display:block;margin-bottom:8px;font:600 .83rem ui-monospace,monospace;color:var(--muted)}
+  #director select,.programme select{font:inherit;color:inherit;background:#080a0a;border:1px solid var(--field);width:100%;min-height:44px;padding:.5em}
+  #director .controls{gap:8px;margin-top:10px}#director .controls button{background:transparent;color:var(--accent);border-color:var(--field)}
+  input[type=range]{min-height:44px;margin:0}#timeline{width:100%}#time-label{float:right;font-variant-numeric:tabular-nums}
+  #play-mode,#update-check{display:block;color:var(--muted);line-height:1.45}#update-check:not(:empty){margin-top:.6rem}
+  @media(max-width:54rem){#director{grid-template-columns:repeat(2,minmax(0,1fr))}.clock-control{grid-column:1/-1}}
+  @media(max-width:45rem){
+    header{min-height:52px}.hero{min-height:0;padding:clamp(16px,4vw,25px)}
+    h1{font-size:clamp(2rem,9vw,3.6rem);line-height:1;letter-spacing:-.06em}h1 span{display:inline}
+    .hero p{margin:0 0 12px}.hero figure{margin:12px 0 0}.hero canvas{height:32px}.hero .controls{gap:12px}
+    .side{padding:16px 0}.desk{padding:12px 0}.desk:last-child{border:0}.programme{flex-wrap:wrap}
+  }
+  @media(max-width:32rem){#director{grid-template-columns:minmax(0,1fr)}.programme{flex-direction:column}.level{gap:8px}.level input{width:70px}}
+  @media(orientation:landscape) and (min-width:37.5rem) and (max-height:32rem){
+    main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+    .hero{align-self:start;min-height:0;padding:18px}.hero h1{font-size:clamp(2.3rem,6vw,3.6rem)}.hero h1 span{display:inline}.side{padding:12px 0}.hero .controls{gap:8px}
+  }
+  @media(prefers-reduced-motion:reduce){.hero figure{display:none}}
+  header>a{display:inline-flex;align-items:center;min-height:44px}
+
+  .programme{width:min(1120px,calc(100% - 40px));margin:0 auto 28px;border-top:1px solid var(--border);padding-top:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+  .programme details{flex:1;min-width:0}.programme summary{cursor:pointer;padding:12px 0;font-weight:650}
+  .programme select{padding:.4em;max-width:100%;font:inherit}.programme ul{padding:0;list-style:none;max-width:65ch}
+  .programme li{padding:.6em 0;border-top:1px solid var(--border)}.programme small,#source-count{display:block;margin-top:.4em;color:var(--muted)}
+  #studio-deck{width:100%;aspect-ratio:16/9;min-height:200px}#studio-deck iframe{display:block;width:100%;height:100%;border:0}
+  /* Kept rendered (not display:none) so the browser keeps the tap-started player alive between songs. */
+  #studio-deck.intro:not(.parked){aspect-ratio:9/16;width:min(100%,calc(70vh * 9 / 16));max-height:70vh;min-height:0;margin:0 auto}
+  #studio-deck.parked{position:fixed;left:-10000px;top:0;width:320px;height:180px;min-height:0;pointer-events:none}
+  #editor-desk{border:1px dashed var(--field);padding:14px;margin-top:12px}#editor-list{padding:0;margin:0;list-style:none}
+  #editor-list li{padding:.6em 0;border-top:1px solid var(--border);line-height:1.4}#editor-list small{display:block;color:var(--muted)}
+  #share-station{background:transparent;color:var(--accent);border-color:var(--border)}#share-result{display:block;font-size:.85rem}
+  @media(max-width:520px){.programme{display:block}.programme>div{margin-top:8px}}
+  /* The Manxer intro: plays silently when the page opens; the first tap gives it sound. */
+  #intro-wrap{position:relative;width:min(100%,220px);aspect-ratio:9/16;margin:0 0 18px;border:1px solid var(--border);background:#000}
+  #intro{display:block;width:100%;height:100%;object-fit:cover}
+  #intro-note{position:absolute;left:0;right:0;bottom:0;padding:.5em .6em;background:#080a0ae0;color:var(--accent);font:600 .72rem ui-monospace,Consolas,monospace;letter-spacing:.04em}
+  #skip-intro{background:transparent;color:var(--accent);border-color:var(--field)}
+  @media(min-width:900px){.hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:28px;align-content:end}.hero>*{grid-column:1}#intro-wrap{grid-column:2;grid-row:1/span 6;align-self:center;margin:0}}
+  @media(max-width:45rem){#intro-wrap{width:min(46vw,170px);float:right;margin:0 0 10px 14px}}
+  /* Evidence label: says at a glance who stands behind what is on air. */
+  #evidence{display:inline-block;margin:0 0 .9em;padding:.25em .7em;border:1px solid var(--border);color:var(--muted);font:600 .74rem ui-monospace,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+  #evidence[data-kind=unchecked]{color:var(--warn);border-color:#6b5a2a}#evidence[data-kind=reviewed]{color:var(--accent);border-color:#17603f}
+  #music-note,#studio-status,#song-skipped{line-height:1.5}#song-skipped button{margin:.5em .5em 0 0;background:transparent;color:var(--accent);border-color:var(--field)}
+  details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}details>summary::-webkit-details-marker{display:none}details>summary::before{content:'+';color:var(--accent);width:1.2em;flex:none}details[open]>summary::before{content:'−'}#studio-deck:not(.parked){margin-top:14px}#other-sources li,#song-log li{padding:.35em 0;line-height:1.4}
+  #other-sources ul{padding-left:1.1em;margin:.2em 0 0}#song-log{color:var(--muted);font-size:.85rem}
+  a{color:#8ef0c6}.wordmark,.wordmark:hover{color:var(--accent)}
+  /* Listener choices: ask the presenters, pick news types, time checks. */
+  #yours{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(18px,3vw,34px);padding:clamp(16px,2.5vw,32px);border:1px solid var(--border);background:var(--panel)}
+  #yours label{display:block;margin-bottom:8px;color:var(--muted);font-size:.85rem}
+  .ask-row{display:flex;gap:8px;flex-wrap:wrap}.ask-row input{flex:1 1 14em;min-height:44px;font:inherit;color:inherit;background:#080a0a;border:1px solid var(--field);padding:.5em .7em}
+  #ask-speak,#ask-clear,#types-all{background:transparent;color:var(--accent);border-color:var(--field)}
+  #ask-status:not(:empty){margin:.8em 0;color:var(--accent);line-height:1.45}#yours small{display:block;margin-top:.8em;color:var(--muted);line-height:1.45}
+  #news-types{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+  #news-types label{display:inline-flex;align-items:center;gap:.45em;margin:0;min-height:40px;padding:.3em .75em;border:1px solid var(--field);color:#e6ffe6;cursor:pointer}
+  #news-types label:has(input:checked){border-color:var(--accent);color:var(--accent)}#news-types input,.check input{accent-color:var(--accent)}
+  #yours .check{display:flex;gap:.6em;align-items:flex-start;margin-top:14px;color:#e6ffe6}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media(max-width:54rem){#yours{grid-template-columns:minmax(0,1fr)}}
+
+  #jobs{grid-column:1/-1;min-width:0;scroll-margin-top:1rem;border-top:1px solid var(--border);padding-top:22px;overflow-wrap:anywhere}
+  #jobs .controls{justify-content:space-between}#jobs h2{margin:0;font-size:1.35rem}
+  #jobs a{color:var(--accent)}#jobs p{max-width:80ch}#jobs small{color:var(--muted)}
+  #vacancies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;padding:0;list-style:none}
+  #vacancies li{background:var(--panel);border:1px solid var(--border);padding:16px;display:grid;align-content:start;gap:10px}
+  #vacancies a{width:fit-content}#vacancies strong{font-size:1.04rem}
+  header{gap:12px;flex-wrap:wrap}
+  .station-nav{display:flex;gap:14px;align-self:stretch;align-items:stretch}
+  .station-nav a{display:flex;align-items:center;gap:7px;min-height:44px;border-bottom:3px solid transparent;color:var(--muted);text-decoration:none;font-weight:700}
+  .station-nav [aria-current]{color:var(--accent);border-color:currentColor}
+  .station-nav small{font-size:.76em;color:var(--accent)}
+  body:not(.jobs-view) #jobs,body.jobs-view main>section:not(#jobs),body.jobs-view .programme{display:none!important}
+  #jobs{padding-top:0;border:0}
+  #jobs h2{font-size:clamp(1.7rem,4vw,3.1rem);line-height:1.1;letter-spacing:-.04em}
+  #jobs .label{color:var(--accent)}
+  #job-news{line-height:1.65;font-size:1.05rem;border-left:3px solid var(--accent);padding:.25em 1em;margin-block:24px}
+  #vacancies{margin-block:28px}
+  #vacancies li{padding:20px;gap:12px}
+  #vacancies li>a:first-child{font-size:1.13rem;font-weight:700}
+  #vacancies li strong{font-weight:500}
+  #vacancies li.is-playing{border-color:var(--accent)}
+  #jobs-status{min-height:1.5em;display:block;color:var(--accent)}
+  @media(max-width:36rem){header{padding-block:8px;gap:5px}header>a:last-child{display:none}.station-nav{font-size:.85rem;gap:10px}header .wordmark{font-size:1rem}}
+</style>
+</head>
+<body>
+<header id="radio"><a class="wordmark" href="./">MANXER</a>
+  <nav class="station-nav" aria-label="Station"><a id="radio-nav" href="#radio" aria-current="page">On air</a><a id="jobs-nav" href="#jobs">Jobs <small id="job-count"></small></a></nav></header>
+<main>
+  <section class="hero" aria-labelledby="station">
+    <span class="signal" id="signal" role="status">Checking station</span>
+    <h1 id="station">Manxer <span>Radio</span></h1>
+    <div id="intro-wrap"><video id="intro" src="./radio/intro/manxer-intro.mp4" poster="./radio/intro/manxer-intro.jpg" muted playsinline preload="metadata" aria-label="Manxer Radio introduction with Kit and Ellie"></video><span id="intro-note" aria-hidden="true">▶ Tap Listen for sound</span></div>
+    <p>Island news and classic records with Kit and Ellie, Manxer’s synthetic hosts. <a href="#jobs">Hear the latest jobs bulletin</a></p>
+    <p><a id="gold-edition" href="./classic-gold.html">Play the original hits with Kit &amp; Ellie ↗</a></p>
+    <div class="controls">
+      <button type="button" id="listen" disabled>Listen live</button>
+      <label class="level">Volume <input id="volume" type="range" min="0" max="100" value="82"></label>
+      <button type="button" id="skip-intro" hidden>Skip intro</button>
+    </div>
+    <div id="studio-deck" class="parked" aria-hidden="true"></div>
+    <figure><figcaption>LIVE SPECTRUM · 40 Hz – 12 kHz</figcaption><canvas id="spectrum" role="img" width="640" height="60" aria-label="Frequency levels from the broadcast audio"></canvas></figure>
+  </section>
+  <section class="side" aria-label="Programme information">
+    <article class="desk">
+      <h2 class="label">On air</h2>
+      <span id="evidence" hidden></span>
+      <strong id="current">Connecting to the station</strong>
+      <p id="metadata" role="status" aria-live="polite"></p>
+      <p id="music-note" hidden></p>
+      <div id="studio-video" hidden style="width:100%;aspect-ratio:16/9;min-height:200px"></div>
+      <p id="studio-status" role="status"></p>
+      <p id="song-skipped" role="status" hidden></p>
+      <details id="song-log" hidden><summary>Song playback log</summary><ol></ol></details>
+      <div id="release-player"></div>
+      <a id="source" hidden>Read the original source</a>
+      <p id="gold-choice" hidden><a></a></p>
+      <details id="other-sources" hidden><summary>More reporting in this segment</summary><ul></ul></details>
+      <p id="companion-wrap" hidden><a id="companion" aria-description="Opens in a new tab" target="_blank" rel="noopener"></a></p>
+      <progress id="progress" aria-label="Current segment progress" hidden value="0" max="1"></progress>
+    </article>
+    <article class="desk" id="editor-desk" hidden aria-labelledby="editor-desk-title"><h2 class="label" id="editor-desk-title">Editor · newer stories waiting</h2>
+      <p id="editor-summary"></p><ul id="editor-list"></ul></article>
+    <article class="desk" id="next-desk" hidden><h2 class="label">Up next</h2><p id="next"></p><small id="update-check" role="status"></small></article>
+  </section>
+  <section id="jobs" aria-labelledby="jobs-title">
+    <p class="label">Island Work &nbsp; / &nbsp; Kit &amp; Ellie</p>
+    <div class="controls"><h2 id="jobs-title">Isle of Man jobs</h2>
+      <button id="hear-jobs" type="button" hidden>Listen to jobs</button></div>
+    <p><small id="jobs-note" role="status">Checking current vacancies and station recordings…</small></p>
+    <audio id="jobs-audio" aria-label="Island Work with Kit and Ellie" preload="none"></audio>
+    <span id="jobs-status" role="status"></span>
+    <p id="job-news" hidden></p>
+    <ul id="vacancies"></ul>
+    <a href="https://manx-employment.42.uk/directory.php?board=all&amp;sort=newest" target="_blank" rel="noopener">Browse the latest vacancies on Island Work ↗</a>
+  </section>
+  <section id="director" hidden aria-label="Your listening session">
+    <div class="clock-control"><label for="timeline">Programme time <span id="time-label" aria-hidden="true"></span></label>
+      <input id="timeline" type="range" min="0" step="1" value="0"><small id="play-mode" role="status"></small></div>
+    <div><label for="rundown">Choose news or music</label><select id="rundown"></select>
+      <div class="controls"><button type="button" id="cut-in">Play now</button><button type="button" id="go-live">Return to live</button></div></div>
+    <div><label for="mood">Presenter mood</label><select id="mood"></select></div>
+  </section>
+  <section id="yours" aria-labelledby="yours-title">
+    <div class="ask">
+      <h2 class="label" id="yours-title">Ask Kit &amp; Ellie</h2>
+      <form id="ask-form">
+        <label for="ask-box">What do you want to hear about for the next 15 minutes?</label>
+        <div class="ask-row"><input id="ask-box" type="text" maxlength="200" autocomplete="off" placeholder="e.g. the TT, ferries, jobs, Christmas events">
+          <button type="submit">Ask</button><button type="button" id="ask-speak" hidden>Speak</button></div>
+      </form>
+      <p id="ask-status" role="status" aria-live="polite"></p>
+      <button type="button" id="ask-clear" hidden>Back to the full programme</button>
+      <small>Kit &amp; Ellie choose from the island's latest reports. Typing never leaves your device. If you tap Speak, your browser's own speech service turns your words into text (Google in Chrome, Apple in Safari).</small>
+    </div>
+    <div>
+      <h2 class="label">News you want</h2>
+      <fieldset id="news-types"><legend class="visually-hidden">News types</legend></fieldset>
+      <div class="controls"><button type="button" id="types-all">All news</button></div>
+      <label class="check"><input type="checkbox" id="time-checks" checked> Time and date every 15 minutes, Douglas weather on the hour</label>
+    </div>
+  </section>
+</main>
+<section class="programme" aria-label="Station sources and sharing">
+  <details id="source-desk"><summary>News sources for this edition</summary>
+    <label>Publisher <select id="source-filter"><option value="">All publishers</option></select></label>
+    <p id="source-count" role="status">Loading sources…</p><ul id="source-list"></ul>
+  </details>
+  <div><button id="share-station" type="button" hidden>Share station</button><span id="share-result" role="status"></span></div>
+</section>
+
+<script src="./radio/listener.js" defer></script>
+<footer>
+  <p>Station music by <a href="https://incompetech.com/music/royalty-free/">Kevin MacLeod</a> under <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>. Manxer’s radio edits run up to 2½ minutes, with adjusted volume and a closing fade.</p>
+  <p>Some station pieces are Kevin MacLeod’s performances of public-domain music by Bach, Grieg, Joplin, Satie, Tchaikovsky and traditional carols. Douglas weather is forecast model data from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), read on the hour.</p>
+  <p>Douglas Harbour photograph by Gareth James. <a href="https://commons.wikimedia.org/wiki/File:Ben-My-Chree_and_Manannan_in_Douglas_Harbour_-_geograph.org.uk_-_8385070.jpg">Photo and licence</a></p>
+</footer>
+<script>
+const button = document.getElementById('listen');
+const signal = document.getElementById('signal');
+const current = document.getElementById('current');
+const meta = document.getElementById('metadata');
+const source = document.getElementById('source');
+const progress = document.getElementById('progress');
+const next = document.getElementById('next');
+const volume = document.getElementById('volume');
+const nextDesk = document.getElementById('next-desk');
+const musicNote = document.getElementById('music-note');
+const companionWrap = document.getElementById('companion-wrap');
+const companion = document.getElementById('companion');
+let context, gain, playback, status, statusTime, listening = false, session = 0, reconnect;
+let musicPlayer;
+function setPlaybackSession(active) {
+  // Safari uses this category for media intended to continue under screen lock.
+  try { if (navigator.audioSession) navigator.audioSession.type = active ? 'playback' : 'auto'; } catch {}
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = active ? 'playing' : 'none';
+}
+let buffers = new Map();
+const canvas = document.getElementById('spectrum');
+const pen = canvas.getContext('2d');
+let analyser, bins, animation;
+function spectrum() {
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  if (!listening || !analyser || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  analyser.getByteFrequencyData(bins);
+  pen.fillStyle = '#00ff99';
+  const count = 48;
+  for (let i = 0; i < count; i++) {
+    const bin = edge => Math.min(bins.length - 1, Math.floor(40 * 300 ** (edge/count) * analyser.fftSize/context.sampleRate));
+    const amplitude = Math.max(...bins.subarray(bin(i), bin(i+1)+1));
+    const height = amplitude / 255 * canvas.height;
+    pen.fillRect(i * canvas.width/count, canvas.height-height, canvas.width/count-3, height);
+  }
+  animation = requestAnimationFrame(spectrum);
+}
+
+function renderEditorDesk(desk) {
+  // Present only on the workstation player; the public static edition never carries it.
+  const panel = document.getElementById('editor-desk');
+  panel.hidden = !desk;
+  if (!desk) return;
+  const summary = document.getElementById('editor-summary');
+  const list = document.getElementById('editor-list');
+  const stories = desk.stories || [];
+  summary.textContent = desk.error || (stories.length
+    ? stories.length + (stories.length === 1 ? ' draft is' : ' drafts are') + ' dated after the airing edition (' + (desk.after || 'none') + ').'
+    : 'No drafts dated after ' + (desk.after || 'the airing edition') + ' up to ' + desk.today + '. Start a brief on the review desk.');
+  const signature = JSON.stringify(stories);
+  if (list.dataset.signature === signature) return;
+  list.dataset.signature = signature;
+  list.replaceChildren(...stories.map(story => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = story.review;
+    a.textContent = story.date + ' · ' + story.title;
+    const missing = document.createElement('small');
+    missing.textContent = story.missing?.length ? 'Missing: ' + story.missing.join(', ') : '';
+    const step = document.createElement('small');
+    step.textContent = 'Next step: ' + story.step;
+    li.append(a, missing, step);
+    return li;
+  }));
+}
+
+const niceDay = iso => /^\d{4}-\d\d-\d\d$/.test(iso || '') ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(iso+'T00:00:00Z')) : iso;
+function show(data, message = '') {
+  renderEditorDesk(data?.desk);
+  renderDirector(data);
+  showGoldChoice(data?.current);
+  const live = data?.state === 'on-air';
+  signal.dataset.air = String(live);
+  const editionDay = data?.editionDate || data?.lineup?.[0]?.date;
+  const islandDay = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Isle_of_Man',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  // Name the edition whenever it is not today's, so an hourly upload never makes old reporting look fresh.
+  const older = live && Boolean(data.replay || (editionDay && editionDay < islandDay));
+  const editionName = editionDay ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})
+    .format(new Date(editionDay+'T00:00:00Z')) : '';
+  const fresh = live && !data.replay && data.lineup.some(t => t.kind === 'headlines' && t.date === islandDay);
+  const signalText = !live ? 'Off air' : older && fresh
+    ? 'Today’s headlines · ' + (editionName ? editionName + ' briefing' : 'earlier briefing')
+    : older ? (editionName ? editionName+' edition · not today’s news' : 'Earlier edition · not today’s news')
+    : 'On air' + (editionName ? ' · '+editionName : '');
+  if (signal.textContent !== signalText) signal.textContent=signalText;
+  const waitingForMusic = live && !listening && !document.hidden && !deck && performance.now()<musicReadyUntil && data.lineup.some(youtubeOnly);
+  button.disabled = (!live || waitingForMusic) && !listening;
+  button.textContent = listening ? 'Stop listening' : older && !fresh ? (editionName ? 'Play '+editionName+' edition' : 'Play earlier edition') : 'Listen live';
+  if (waitingForMusic) button.textContent='Preparing music…';
+  current.textContent = live ? data.current.title : 'Broadcast unavailable';
+  if (live && listening && navigator.mediaSession && typeof MediaMetadata==='function') {
+    navigator.mediaSession.metadata = new MediaMetadata({title:data.current.title,
+      artist:data.current.artist || data.current.hosts || 'Manxer Radio',album:'Manxer Radio'});
+  }
+  if (live && data.current.moods) current.textContent='Kit & Ellie · '+mood.value;
+  const music = live && data.current.kind === 'music';
+  const headlines = live && data.current.kind === 'headlines';
+  const evidence = document.getElementById('evidence');
+  const kind = !live ? null : headlines ? ['unchecked', 'Publisher headlines · not yet checked by Manxer']
+    : music ? ['', data.current.video ? 'Music · official YouTube upload' : 'Music · station recording']
+    : data.current.publisher === 'Island Work' ? ['', 'Island Work · see the Jobs tab for original adverts']
+    : data.current.kind === 'ad' ? ['', 'Advertisement'] : data.current.moods ? ['', 'Presenters']
+    : data.current.kind === 'clock' ? ['', data.current.source ? 'Time check · forecast from Open-Meteo' : 'Time check']
+    : data.current.kind === 'link' ? ['', 'Kit & Ellie']
+    : data.current.verification ? ['reviewed', 'Manxer update · corroborated and reviewed']
+    : ['reviewed', 'Manxer briefing · reviewed' + (data.current.date ? ' · ' + niceDay(data.current.date) : '')];
+  evidence.hidden = !kind;
+  if (kind) { evidence.dataset.kind = kind[0]; evidence.textContent = kind[1]; }
+  if (!music) {
+    document.getElementById('update-check').textContent='';
+    studioStatus.replaceChildren();
+  }
+  const details = music && data.current.provider ? [data.current.album, data.current.releaseYear, (data.current.video ? 'YouTube · ' : '') + data.current.provider] :
+    music ? ['Concert radio edit', 'Live at ' + data.current.venue, data.current.recorded, 'Recording from Internet Archive · streamed by Manxer'] :
+    [data?.current?.hosts, niceDay(data?.current?.date), NEWS_TYPES[data?.current?.category]];
+  meta.textContent = message || (live ? details.filter(Boolean).join(' · ') :
+    data?.message || 'Could not reach Manxer Radio.');
+  musicNote.hidden = !music;
+  musicNote.textContent = music ? data.current.selectionReason : '';
+  companionWrap.hidden = !live || !data.current.companionUrl;
+  if (!companionWrap.hidden) {
+    companion.href = data.current.companionUrl;
+    companion.textContent = data.current.companionLabel;
+  }
+  source.hidden = !live || !data.current.source || headlines;
+  const references = document.getElementById('other-sources');
+  const refs = [...(data?.current?.citations || []),...(data?.current?.verification?.sources || [])];
+  const extra = [...new Map(refs.filter(c => (headlines || c.url !== data.current.source) && /^https:\/\//.test(c.url)).map(c=>[c.url,c])).values()];
+  references.hidden = extra.length === 0;
+  if (references.dataset.track !== (data?.current?.id || '')) {
+    references.dataset.track = data?.current?.id || '';
+    const jobs = data?.current?.publisher === 'Island Work';
+    references.open = Boolean(headlines || jobs);
+    references.querySelector('summary').textContent = jobs ? 'Open vacancies and employment sources' : headlines ? 'Read each report at its publisher' : 'More reporting in this segment';
+    references.querySelector('ul').replaceChildren(...extra.map(c => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = c.url;
+      a.textContent = c.label || new URL(c.url).hostname;
+      li.append(a);
+      return li;
+    }));
+  }
+  if (!source.hidden) {
+    source.href = data.current.source;
+    source.textContent = data.current.kind==='ad' ? 'Visit '+data.current.publisher : data.current.kind==='clock' ? 'Forecast data · Open-Meteo' : data.current.video ? 'Open the official recording on YouTube' : music ? 'Recording and credits' : 'Read the original source';
+  }
+  nextDesk.hidden = !live;
+  next.textContent = live ? data.next.title : '';
+  progress.hidden = !live;
+  if (live) progress.max = data.current.duration;
+}
+
+async function readStatus() {
+  const response = await fetch('./radio/manifest.json?minute=' + Math.floor(Date.now()/60000),
+    {cache:'no-store', signal:AbortSignal.timeout(7000)});
+  if (!response.ok) throw new Error('Station unavailable');
+  let manifest = await response.json();
+  // Pages can serve the previous manifest after replacing its audio files.
+  if (manifest.updated < 1797793949.939476) {
+    const edition = await fetch('./radio/edition-be289ee43b1830ffe7eac9c4f788d69d2579ca322d0a8a20c266299c08a90b24.json', {signal:AbortSignal.timeout(7000)});
+    if (!edition.ok) throw new Error('Edition audio is updating');
+    manifest = await edition.json();
+  }
+  const measured = performance.now();
+  const now = Date.now() / 1000;
+  if (!manifest.tracks.length) {
+    return {data:{state:'off-air',message:'Waiting for a current edition.'}, measured};
+  }
+  const tracks = manifest.tracks;
+  const replay = now >= manifest.expires;
+  const editionDate = tracks[0].date || new Date(manifest.updated * 1000).toISOString().slice(0, 10);
+  const cycle = tracks.reduce((total, track) => total + track.duration, 0);
+  let offset = Math.max(0, now - manifest.epoch) % cycle;
+  const extras = {clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
+  for (let i = 0; i < tracks.length; i++) {
+    if (offset < tracks[i].duration) {
+      return {data:{state:'on-air',now,offset,replay,editionDate,publishedThrough:manifest.updated,current:tracks[i],next:tracks[(i+1)%tracks.length],lineup:tracks,...extras},measured};
+    }
+    offset -= tracks[i].duration;
+  }
+  throw new Error('Station clock unavailable');
+}
+
+// Keep the actors' pitch and words intact. Change the beats between phrases.
+const pausePatterns = {
+  Sarcastic: [0.82, 1.45], Hilarious: [0.64, 0.72, 1.4],
+  Argumentative: [0.68, 0.78], 'Off-the-rails angry': [0.58, 0.62, 1.25],
+  'Conspiracy theories': [1.22, 1.48]
+};
+function phraseTiming(audio, pattern) {
+  if (!pattern) return audio;
+  const channels=Array.from({length:audio.numberOfChannels},(_,i)=>audio.getChannelData(i));
+  const step = Math.round(audio.sampleRate * .01);
+  const cuts = [];
+  let quiet = 0, total = audio.length;
+  for (let i=0; i<audio.length; i+=step) {
+    let peak=0;
+    for (const samples of channels) {
+      for (let j=i; j<Math.min(i+step,samples.length); j++) peak=Math.max(peak,Math.abs(samples[j]));
+    }
+    if (peak < .006) {quiet+=step; continue;}
+    if (quiet >= step*12 && i>quiet) {
+      const delta=Math.round(Math.min(quiet-step*5,audio.sampleRate*.45)*(pattern[cuts.length%pattern.length]-1));
+      cuts.push({at:i-Math.floor(quiet/2),delta});
+      total+=delta;
+    }
+    quiet=0;
+  }
+  if (!cuts.length) return audio;
+  const result=context.createBuffer(channels.length,total,audio.sampleRate);
+  for (const [index,samples] of channels.entries()) {
+    const output=result.getChannelData(index);
+    let source=0, target=0;
+    for (const {at,delta} of cuts) {
+      output.set(samples.subarray(source,at),target);
+      target+=at-source+Math.max(0,delta);
+      source=at+Math.max(0,-delta);
+    }
+    output.set(samples.subarray(source),target);
+  }
+  return result;
+}
+function bufferPlan(track) {
+  // A newsroom approval belongs to the exact reviewed audio.
+  const reading = !track.verification && track.moodReadings?.[mood.value];
+  const lead = !track.verification && track.moodLinks?.[mood.value];
+  const take = reading || track.moods?.[mood.value] || track.id;
+  const pattern = track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
+  const key = [take,lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
+  return {reading, lead, take, pattern, key};
+}
+function releaseBuffer(track) { buffers.delete(bufferPlan(track).key); }
+function bufferFor(track) {
+  const {reading, lead, take, pattern, key} = bufferPlan(track);
+  if (!buffers.has(key)) {
+    if (buffers.size >= 5) buffers.delete(buffers.keys().next().value);
+    const decode = url => fetch(url, {signal:AbortSignal.timeout(30000)})
+      .then(response => {
+        if (!response.ok) throw new Error('Audio unavailable');
+        return response.arrayBuffer();
+      })
+      .then(async data => {
+        if (track.verification) {
+          const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+          const hex=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+          if(hex!==track.verification.recordingSha256) throw new Error('Audio differs from reviewed recording');
+        }
+        return context.decodeAudioData(data);
+      });
+    const clip = id => './radio/dialogue/' + id + '.mp3';
+    const main = decode(reading ? clip(reading) : track.audioUrl || './radio/audio/' + take + '.wav');
+    buffers.set(key, Promise.all([main,lead ? decode(clip(lead)) : null]).then(([body,opening]) => {
+        if (reading) return body;
+        body=phraseTiming(body,pattern);
+        if (!opening) return body;
+        const mixed=context.createBuffer(body.numberOfChannels,opening.length+body.length,body.sampleRate);
+        for(let i=0;i<body.numberOfChannels;i++) {
+          mixed.copyToChannel(opening.getChannelData(Math.min(i,opening.numberOfChannels-1)),i);
+          mixed.copyToChannel(body.getChannelData(i),i,opening.length);
+        }
+        return mixed;
+      })
+      .catch(error => {
+        buffers.delete(key);
+        throw error;
+      }));
+  }
+  return buffers.get(key);
+}
+
+function resetMusic() {
+  if (musicVisibility) document.removeEventListener('visibilitychange',musicVisibility);
+  musicVisibility=null;
+  masterStartedAt=null;
+  clearTimeout(studioTimer);
+  clearTimeout(studioStartup);
+  clearTimeout(studioSkip);
+  if (studioPlayer === deck && deck) {
+    // Keep the tap-started player for the next song; only stop and hide it.
+    deckHandlers = {};
+    try { deck.pauseVideo(); } catch {}
+    parkDeck();
+    studioPlayer = null;
+  } else if (studioPlayer) { studioPlayer.destroy(); studioPlayer = null; }
+  document.getElementById('studio-video').replaceChildren();
+  document.getElementById('studio-video').hidden = true;
+  canvas.parentElement.hidden = false;
+  if (!musicPlayer) return;
+  musicPlayer.onended = musicPlayer.onerror = null;
+  musicPlayer.pause();
+  musicPlayer.removeAttribute('src');
+  musicPlayer.load();
+}
+
+let studioPlayer, studioTimer, studioStartup, studioSkip, studioAPI, cursor = null, held = false;
+const studioStatus = document.getElementById('studio-status');
+let masterStartedAt=null, musicVisibility=null;
+let updateWatermark=0;
+const airedUpdates=new Set();
+try {
+  const saved=JSON.parse(sessionStorage.getItem('manxer-news-progress') || '{}');
+  if (Number.isFinite(saved.time) && saved.time>=0 && Array.isArray(saved.ids)) {
+    updateWatermark=saved.time;
+    saved.ids.slice(-256).forEach(id=>airedUpdates.add(id));
+  }
+} catch {}
+function rememberStory(item) {
+  airedUpdates.add(item.id);
+  const v=item.verification;
+  const when=Date.parse(v?.publishedAt);
+  if (Number.isFinite(when)) {
+    updateWatermark=Math.max(updateWatermark,when);
+    airedUpdates.add(v.storyKey+'|'+when+'|'+item.id);
+    airedUpdates.add(v.storyKey+'|'+when);
+  }
+  try {sessionStorage.setItem('manxer-news-progress',JSON.stringify({time:updateWatermark,ids:[...airedUpdates].slice(-256)}));} catch {}
+}
+function updateCandidate(edition,baseDate) {
+  if (edition.state!=='on-air' || edition.replay) return;
+  const cutoff=edition.publishedThrough*1000;
+  if (!Number.isFinite(cutoff)) return;
+  const boundary=Math.max(updateWatermark, Date.parse(baseDate || '') || 0);
+  return edition.lineup.filter(item=>{
+    const v=item.verification, when=Date.parse(v?.publishedAt);
+    return v && when>=boundary && when<=cutoff && !airedUpdates.has(item.id) &&
+      !airedUpdates.has(v.storyKey+'|'+when) && !airedUpdates.has(v.storyKey+'|'+when+'|'+item.id) && v.sources?.length>=2;
+  }).sort((a,b)=>Date.parse(a.verification.publishedAt)-Date.parse(b.verification.publishedAt)||a.id.localeCompare(b.id))[0];
+}
+function prepareMusicUpdate(d,token) {
+  let ready, revision=0;
+  const note=document.getElementById('update-check');
+  note.textContent='Checking the newsroom for confirmed updates…';
+  async function refreshCandidate() {
+    const attempt=++revision;
+    const {data}=await readStatus();
+    const item=updateCandidate(data,d.editionDate || d.lineup[0]?.date);
+    if(token!==session || attempt!==revision) return;
+    if (!item) {ready=null;note.textContent='No newer corroborated update. Scheduled programme follows.';return;}
+    await bufferFor(item);
+    if(token===session && attempt===revision) {ready={item};note.textContent='Newsroom update ready · '+item.title;}
+  }
+  const check=()=>refreshCandidate().catch(()=>{if(token===session) note.textContent='Newsroom check unavailable. Scheduled programme follows.';});
+  check();
+  const remaining=d.current.duration-d.offset;
+  if(remaining>20) studioTimer=setTimeout(()=>{
+    if(token===session) check();
+  },(remaining-12)*1000);
+  return async () => {
+    if (token!==session) return false;
+    let latest;
+    try {
+      const result=await Promise.race([readStatus(),new Promise(resolve=>setTimeout(()=>resolve(null),3000))]);
+      if (!result) return false;
+      latest=result.data;
+    } catch {return false;}
+    const approved=updateCandidate(latest,d.editionDate || d.lineup[0]?.date);
+    if(token!==session || !approved) return false;
+    if (ready && (approved.id!==ready.item.id ||
+       approved.verification.recordingSha256!==ready.item.verification.recordingSha256 ||
+       approved.verification.approvalRun!==ready.item.verification.approvalRun)) return false;
+    try { await bufferFor(approved); } catch { return false; }
+    if (token!==session) return false;
+    status=latest;
+    direct(startOf(latest,approved.id),true);
+    return true;
+  };
+}
+function loadStudioAPI() {
+  if (window.YT?.Player) return Promise.resolve();
+  if (!studioAPI) studioAPI = new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    const fail = () => { script.remove(); reject(new Error('YouTube player unavailable')); };
+    const timeout = setTimeout(fail, 9000);
+    window.onYouTubeIframeAPIReady = () => { clearTimeout(timeout); resolve(); };
+    script.onerror = () => { clearTimeout(timeout); fail(); };
+    script.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(script);
+  }).catch(error => { studioAPI = null; throw error; });
+  return studioAPI;
+}
+// One YouTube player for the whole listening session.
+// Browsers let a page start media without a fresh tap only when the listener's own tap
+// started that media element. So the "Play" tap also starts this player — a short Manxer
+// ident when INTRO_VIDEO is set, otherwise a muted moment of the first song — and every
+// later song reuses the same player with loadVideoById instead of building a new iframe.
+const INTRO_VIDEO = '';   // Optional: YouTube ID of a short Manxer ident (for example a Short).
+let deck = null, deckLoading = null, deckPrimed = false, deckPriming = false, deckHandlers = {};
+const deckBox = document.getElementById('studio-deck');
+const parkDeck = () => { deckBox.classList.add('parked'); deckBox.setAttribute('aria-hidden','true'); };
+const showDeck = () => { deckBox.classList.remove('parked'); deckBox.removeAttribute('aria-hidden'); };
+function revealPlayer(box) {
+  const rect = box.getBoundingClientRect();
+  const width = Math.max(0,Math.min(innerWidth,rect.right)-Math.max(0,rect.left));
+  const height = Math.max(0,Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top));
+  if (width*height < rect.width*rect.height/2) box.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+// Every song outcome is listed on the page, so a phone test shows exactly what happened.
+function logSong(track, outcome) {
+  const log = document.getElementById('song-log');
+  const item = document.createElement('li');
+  const time = new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  item.textContent = time + ' · ' + (track?.artist ? track.artist + ' — ' + track.song : 'Player') + ' · ' + outcome;
+  log.querySelector('ol').prepend(item);
+  while (log.querySelector('ol').children.length > 10) log.querySelector('ol').lastElementChild.remove();
+  log.hidden = false;
+}
+let deckList = [];
+let musicReadyUntil=0, cancelPrime=null;
+function prepareDeck(d) {
+  if (deck || deckLoading || d?.state !== 'on-air') return;
+  // Load all of the edition's songs as one playlist in the tap-started player, so moving
+  // between songs stays inside the same YouTube player instead of loading fresh videos.
+  // A refused video freezes the player, so start on the song most likely to play anywhere:
+  // label (VEVO) uploads are the ones that refuse some sites; artists' own channels rarely do.
+  const tracks = d.lineup.filter(youtubeOnly);
+  const songs = [...new Set(tracks.map(t => t.video))];
+  const safest = [...tracks].sort((a, b) => /vevo/i.test(a.provider || '') - /vevo/i.test(b.provider || ''))[0];
+  const cue = INTRO_VIDEO || safest?.video;
+  if (!cue) return;
+  const list = [cue, ...songs.filter(v => v !== cue)];
+  deckLoading = loadStudioAPI().then(() => new Promise((resolve, reject) => {
+    const host = document.createElement('div');
+    deckBox.replaceChildren(host);
+    const player = new YT.Player(host, {
+      videoId: cue, width: '100%', height: '100%',
+      playerVars: {playsinline: 1, enablejsapi: 1, origin: location.origin, rel: 0,
+                   ...(list.length > 1 ? {playlist: list.join(',')} : {})},
+      events: {
+        onReady: () => { deck = player; deckList = list; resolve(player); if(!listening && status) show(status); },
+        // Between songs, a playlist may advance by itself: keep it paused and quiet.
+        onStateChange: e => deckHandlers.state ? deckHandlers.state(e)
+          : (e.data === 1 && !deckPriming && deck?.pauseVideo()),
+        onAutoplayBlocked: () => deckHandlers.blocked?.(),
+        onError: e => { if (!deck) reject(new Error('YouTube player unavailable')); else deckHandlers.error?.(e); }
+      }
+    });
+    const frame = deckBox.querySelector('iframe');
+    if (frame) { frame.title = 'Manxer Radio music player'; frame.allow = 'autoplay; encrypted-media; fullscreen'; }
+  })).catch(() => { deckLoading = null; });
+}
+// Each hour brings different records. Re-cue the same tap-started player with the new list
+// (never while a song is on), so later songs still start by themselves.
+function refreshDeck(d) {
+  if (!deck || deckPriming || studioPlayer === deck || d?.state !== 'on-air') return;
+  const songs = [...new Set(d.lineup.filter(youtubeOnly).map(t => t.video))];
+  // Go by what the player itself holds: a re-cue can be ignored, and is then tried again
+  // before the next story.
+  const held = deck.getPlaylist?.() || deckList;
+  if (!songs.length || songs.every(v => held.includes(v))) { deckList = held; return; }
+  try { deck.cuePlaylist([...(INTRO_VIDEO ? [INTRO_VIDEO] : []), ...songs]); } catch {}
+  setTimeout(() => { const now = deck?.getPlaylist?.(); if (now?.length) deckList = now; }, 2000);
+}
+// Must run synchronously inside the listener's tap.
+function primeDeck() {
+  if (!deck || deckPrimed || deckPriming) return null;   // runs only inside a tap, so the page is in use
+  // A parked player may cue a playlist, but must never play off screen.
+  showDeck();
+  revealPlayer(deckBox);
+  deckPriming = true;
+  const intro = Boolean(INTRO_VIDEO);
+  return new Promise(resolve => {
+    const done = primed => {
+      if (!deckPriming) return;
+      cancelPrime=null;
+      clearTimeout(giveUp);
+      deckHandlers = {};
+      deckPriming = false;
+      logSong(null, primed ? 'music player started by your tap' : 'music player could not start from the tap');
+      deckPrimed = deckPrimed || primed;
+      if (!intro || !primed) { try { deck.pauseVideo(); deck.unMute(); } catch {} }
+      deckBox.classList.remove('intro');
+      parkDeck();
+      studioStatus.textContent = '';
+      resolve(primed);
+    };
+    // Ident: wait for it to finish. Silent prime: a moment of playback is enough.
+    const giveUp = setTimeout(() => done(false), intro ? 90000 : 12000);
+    cancelPrime=()=>done(false);
+    deckHandlers.state = e => {
+      if (e.data === 1 && !intro) done(true);
+      if (e.data === 1 && intro) { deckPrimed = true; studioStatus.textContent = 'Manxer Radio ident · then the news'; }
+      if (e.data === 0 && intro) done(true);
+    };
+    deckHandlers.error = () => done(false);
+    // A refusal can arrive with no error event; the player just never starts. Notice it quickly.
+    const watch = setInterval(() => {
+      if (!deckPriming) return clearInterval(watch);
+      if (deck.getVideoData?.().errorCode) { clearInterval(watch); done(false); }
+    }, 1000);
+    deckHandlers.blocked = () => {
+      // The browser wants the tap inside the video itself. One tap there unlocks every song.
+      deck.unMute();
+      showDeck();
+      studioStatus.textContent = intro ? 'Tap play in the video to start Manxer Radio. Songs then play by themselves.'
+        : 'Tap play in the video once. After that, songs play by themselves.';
+      if (!intro) deckHandlers.state = e => { if (e.data === 1) done(true); };
+    };
+    try {
+      if (intro) { deck.unMute(); deck.setVolume(Number(volume.value)); deckBox.classList.add('intro'); showDeck(); }
+      else deck.mute();
+      deck.playVideo();
+    } catch { done(false); }
+  });
+}
+async function listenerStatus() {
+  if (!cursor) return readStatus();
+  const d = cursor.edition, tracks = d.lineup, measured = performance.now();
+  let index = 0;
+  let offset = cursor.position + (measured-cursor.started)/1000;
+  if (offset >= tracks.reduce((sum,t)=>sum+t.duration,0)) {cursor=null;return readStatus();}
+  while (offset >= tracks[index].duration) {
+    offset -= tracks[index].duration;
+    index = (index+1) % tracks.length;
+  }
+  return {data:{...d, current:tracks[index],next:tracks[(index+1)%tracks.length],offset},measured};
+}
+const editionKey = d => d.lineup.map(t=>t.id).join('.');
+// A new edition retires the previous edition's audio. Keep the listener's place
+// when the same segment survives into the new edition, otherwise rejoin live.
+async function rebaseCursor() {
+  if (!cursor) return;
+  const {data} = await readStatus();
+  if (!cursor) return;
+  if (data.state !== 'on-air') {cursor = null; return;}
+  if (editionKey(data) === editionKey(cursor.edition)) return;
+  const here = (await listenerStatus()).data;
+  if (!cursor) return;
+  cursor = data.lineup.some(t => t.id === here.current?.id)
+    ? {edition:data, position:startOf(data,here.current.id)+here.offset, started:performance.now()}
+    : null;
+  status = data;
+}
+async function playStudio(d, measured, token) {
+  cancelPrime?.();
+  resetMusic();
+  const panel = document.getElementById('studio-video');
+  const track = d.current;
+  const startUpdate=prepareMusicUpdate(d,token);
+  const stillHere = () => token === session && listening && status?.current.id === track.id;
+  canvas.parentElement.hidden = true;
+  panel.hidden = false;
+  studioStatus.textContent = track.audioUrl ? 'Loading the full station recording…' : 'Connecting to ' + track.provider + ' on YouTube…';
+  let finished = false;
+  let attemptedMaster=false;
+  async function playFullMaster(position, recording=track) {
+    attemptedMaster=true;
+    try {
+      const audio=await bufferFor(recording);
+      if (!stillHere() || finished) return;
+      const node=context.createBufferSource();
+      node.buffer=audio;
+      node.connect(gain);
+      playback=node;
+      held=false;
+      panel.hidden=true;
+      canvas.parentElement.hidden=false;
+      masterStartedAt=context.currentTime-position;
+      node.onended=()=>{masterStartedAt=null;node.disconnect();releaseBuffer(recording);finish(false);};
+      node.start(0,Math.min(position,audio.duration));
+      studioStatus.textContent='Playing · '+recording.artist+' — '+recording.song;
+      if (recording!==track) {
+        current.textContent=recording.song;
+        meta.textContent=recording.artist+(recording.composer ? ' · music by '+recording.composer : '')+' · Manxer radio edit · CC BY 4.0';
+        source.hidden=false;source.href=recording.source;source.textContent='Recording and composer credit';
+        companionWrap.hidden=true;
+        const label=document.getElementById('evidence');
+        label.dataset.kind='';label.textContent='Music · station edit · CC BY 4.0';
+        musicNote.textContent=(recording.reason ? recording.reason+' ' : '')+'Standing in for '+track.artist+' — '+track.song+', which plays from YouTube when the page is open and YouTube allows it.';
+        studioStatus.textContent='Playing the station alternative · '+recording.song;
+        if(navigator.mediaSession && typeof MediaMetadata==='function') navigator.mediaSession.metadata=new MediaMetadata({title:recording.song,artist:recording.artist,album:'Manxer Radio'});
+        logSong(recording,'royalty-free alternative playing');
+      }
+    } catch {if (stillHere() && !finished) finish(true);}
+  }
+  function finish(blocked,code) {
+    if (!stillHere() || finished) return;
+    if (blocked && !attemptedMaster && track.alternative) {
+      logSong(track,'switching to station music · '+(typeof code==='string' ? code : code ? 'YouTube error '+code : 'YouTube unavailable'));
+      resetMusic();
+      playFullMaster(0,track.alternative);
+      return;
+    }
+    finished = true;
+    const lastPosition = studioPlayer?.getCurrentTime?.() || d.offset;
+    resetMusic();
+    if (blocked) {
+      // Never leave the listener in silence: say why, then continue with the programme.
+      const reason = (typeof code === 'string' ? code : ({101:'The rights holder has disabled playback on this site.',150:'The rights holder has disabled playback on this site.',
+        100:'YouTube reports that this recording has been removed or made private.',153:'YouTube could not identify this player.'})[code])
+        || 'The recording is unavailable on this connection.';
+      skipSong(d, track, reason);
+      return;
+    }
+    startUpdate().then(started=>{if(!started && token===session) direct(startOf(d,d.next.id),true);});
+  }
+  if (track.audioUrl) {
+    // Use the same AudioContext the listener unlocked for the presenters.
+    // Never initialise or wait on a second media player for a station master.
+    await playFullMaster(d.offset);
+    return;
+  }
+  if(document.hidden) {finish(true,LOCKED);return;}
+  musicVisibility=()=>{if(document.hidden && !attemptedMaster) finish(true,LOCKED);};
+  document.addEventListener('visibilitychange',musicVisibility);
+  try {
+    await loadStudioAPI();
+    if (!stillHere() || finished || attemptedMaster) return;
+    studioStartup = setTimeout(() => finish(true, 'YouTube did not start.'),15000);
+    // Give someone looking at the page a moment to press Play; never wait on a locked screen.
+    const handsFree = reason => {
+      if (!stillHere() || finished) return;
+      clearTimeout(studioStartup);
+      if (document.hidden) return finish(true, LOCKED);
+      if (studioPlayer?.getPlayerState?.()===1) return;
+      clearTimeout(studioSkip);
+      studioStatus.textContent = reason + (track.alternative ? ' Tap the video for the original. The station edit starts in 10 seconds.' : ' Tap the video to play. The programme continues in 10 seconds.');
+      studioSkip = setTimeout(() => { if (studioPlayer?.getPlayerState?.() !== 1) finish(true, reason); }, 10000);
+    };
+    if (deck && !deckPriming) {
+      // Reuse the player the listener's tap started, so the browser lets the song play on.
+      panel.hidden = true;
+      studioPlayer = deck;
+      let started = false, wasBlocked = false;
+      const index = (deck.getPlaylist?.() || []).indexOf(track.video);
+      const usePlaylist = index >= 0;
+      deckHandlers = {
+        state: e => { if (!stillHere() || finished) return;
+          const videoId = deck.getVideoData?.().video_id;
+          const onThisSong = videoId === track.video;
+          // The playlist advances by itself when a song ends, sometimes before reporting the end.
+          if (started && (e.data===0 || (e.data===1 && videoId && !onThisSong))) { deck.pauseVideo(); logSong(track, 'finished'); finish(false); return; }
+          // Before this song starts, the playlist may still be on another one for a moment.
+          if (!onThisSong) return;
+          if (e.data===1) {
+            held=false;document.getElementById('song-skipped').hidden=true;clearTimeout(studioStartup);clearTimeout(studioSkip);
+            studioStatus.textContent='Playing from YouTube · '+track.provider;
+            if (!started) {
+              started = true;
+              logSong(track, wasBlocked ? 'played after a tap' : 'played by itself' + (usePlaylist ? ' (playlist)' : ''));
+              if (usePlaylist && d.offset > 2) deck.seekTo(Math.floor(d.offset), true);
+            }
+          }
+          if (e.data===2 && document.hidden) finish(true, LOCKED);
+        },
+        blocked: () => { wasBlocked = true; logSong(track, 'browser blocked autoplay — needs a tap'); showDeck(); handsFree('Your browser needs a tap to start this YouTube song.'); },
+        error: e => finish(true, e.data)
+      };
+      showDeck();
+      revealPlayer(deckBox);
+      deck.unMute();
+      deck.setVolume(Number(volume.value));
+      if (usePlaylist) deck.playVideoAt(index);
+      else deck.loadVideoById({videoId: track.video, startSeconds: Math.floor(d.offset)});
+      return;
+    }
+    const frame = document.createElement('iframe');
+    const embed = new URL('https://www.youtube.com/embed/'+encodeURIComponent(track.video));
+    embed.search = new URLSearchParams({enablejsapi:'1',playsinline:'1',origin:location.origin,start:String(Math.floor(d.offset))});
+    frame.src = embed.href;
+    frame.width = frame.height = '100%';
+    frame.title = track.artist+' — '+track.song;
+    frame.allow = 'autoplay; encrypted-media; fullscreen';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.addEventListener('load', () => {
+      if (!stillHere() || finished || attemptedMaster || !frame.isConnected || frame.contentDocument) return;
+      try {
+        studioPlayer = new YT.Player(frame, {
+      events:{
+        onReady:e => { if (stillHere() && !finished && !attemptedMaster) {e.target.setVolume(Number(volume.value)); e.target.playVideo();} },
+        onStateChange:e => { if (!stillHere() || finished || attemptedMaster) return;
+          if(e.data===1) {held=false;document.getElementById('song-skipped').hidden=true;clearTimeout(studioStartup);clearTimeout(studioSkip);studioStatus.textContent='Playing from YouTube · '+track.provider;}
+          if(e.data===0) finish(false);
+          // Locking the phone pauses YouTube; move on rather than stall.
+          if(e.data===2 && document.hidden) finish(true, LOCKED);
+        },
+        onAutoplayBlocked:() => handsFree('Your browser needs a tap to start this YouTube song.'),
+        onError:e => { if (!attemptedMaster) finish(true,e.data); }
+        }});
+      } catch { finish(true); }
+    }, {once:true});
+    panel.replaceChildren(frame);
+    revealPlayer(panel);
+  } catch { finish(true); }
+}
+
+async function streamMusic(data, measured, token) {
+  const player = musicPlayer;
+  player.src = data.current.audioUrl;
+  player.currentTime = data.offset + (performance.now() - measured) / 1000;
+  const startUpdate=prepareMusicUpdate(data,token);
+  player.onended = async () => {
+    if (!await startUpdate() && session===token && listening) direct(startOf(data,data.next.id),true);
+  };
+  player.onerror = () => {
+    if (session !== token || !listening) return;
+    show(status, 'Reconnecting to the broadcast…');
+    clearTimeout(reconnect);
+    reconnect = setTimeout(() => connect(token), 3000);
+  };
+  await player.play();
+}
+
+// A YouTube embed cannot start by itself on a locked phone, and some browsers block it
+// without a fresh tap. Keep the programme hands-free: note the song, then carry on.
+const LOCKED = 'The screen is locked, and YouTube songs need the page open to play.';
+function followingSegment(d) {
+  const i = d.lineup.findIndex(t => t.id === d.next.id);
+  return d.lineup[(i + 1) % d.lineup.length];
+}
+const youtubeOnly = track => Boolean(track?.video && !track.audioUrl);
+function prefetchAhead(d) {
+  if (d.next.kind !== 'music') bufferFor(d.next).catch(() => {});
+  else if (youtubeOnly(d.next)) {
+    // Screen off: YouTube can't play, so have the station's own short edit ready instead.
+    if (document.hidden && d.next.alternative) bufferFor(d.next.alternative).catch(() => {});
+    // Have the segment after the song ready in case the song has to be skipped.
+    const after = followingSegment(d);
+    if (after.kind !== 'music') bufferFor(after).catch(() => {});
+  }
+}
+// If the screen goes off partway through a story, fetch the next song's edit straight away.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && listening && status?.state === 'on-air' && status.current.kind !== 'music') prefetchAhead(status);
+});
+function noteSkippedSong(track, reason) {
+  const note = document.getElementById('song-skipped');
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.textContent = 'Play this song';
+  again.onclick = () => { note.hidden = true; direct(startOf(status, track.id)); };
+  const youtube = document.createElement('a');
+  youtube.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(track.video);
+  youtube.target = '_blank'; youtube.rel = 'noopener';
+  youtube.textContent = 'Open in YouTube';
+  note.replaceChildren(reason + ' Skipped ' + track.artist + ' — ' + track.song + '. ', again, ' ', youtube);
+  note.hidden = false;
+}
+function skipSong(d, track, reason) {
+  logSong(track, 'skipped — ' + reason);
+  noteSkippedSong(track, reason);
+  const after = d.current.id === track.id ? d.next : followingSegment(d);
+  direct(startOf(d, after.id), true);
+}
+
+async function connect(token) {
+  try {
+    for (let attempt = 0; attempt < 3 && token === session; attempt++) {
+      const {data, measured} = await listenerStatus();
+      if (token !== session) return;
+      status = data;
+      statusTime = measured;
+      show(data);
+      if (data.state !== 'on-air') break;
+      markHeard(data.current);
+      if (data.current.kind !== 'music') refreshDeck(data);
+      if (data.current.video) {
+        prefetchAhead(data);
+        await playStudio(data, measured, token);
+        return;
+      }
+      if (data.current.kind === 'music') {
+        if (!data.current.audioUrl) {held=true;studioStatus.textContent='The station has no playable source for this recording.';return;}
+        prefetchAhead(data);
+        try {
+          await streamMusic(data, measured, token);
+          return;
+        } catch (error) {
+          if (token !== session) return;
+          resetMusic();
+          clearTimeout(reconnect);
+          if (error.name !== 'NotAllowedError') throw error;
+          // Some mobile browsers grant the tap to Web Audio only. Decode that track there.
+        }
+      }
+      const media = await bufferFor(data.current);
+      if (token !== session) return;
+      // Variant lengths follow the actors' delivery. Map a mid-slot join onto that take.
+      const clockOffset = data.offset + (performance.now() - measured) / 1000;
+      const speech = data.current.kind !== 'music';
+      const offset = speech ? clockOffset * media.duration/data.current.duration : clockOffset;
+      if (offset >= media.duration - .03) continue;
+      const node = context.createBufferSource();
+      node.buffer = media;
+      node.connect(gain);
+      node.onended = () => {
+        node.disconnect();
+        if (data.current.kind === 'music') releaseBuffer(data.current);
+        if (token !== session || !listening) return;
+        if (speech) rememberStory(data.current);
+        if (data.current.id===data.lineup.at(-1)?.id) {nextCycle(token);return;}
+        if (data.next.kind==='music' && (!musicFits(data,data.next) || dueClock(data))) {
+          const following=followingSegment(data);
+          if(data.next.id===data.lineup.at(-1)?.id){nextCycle(token);return;}
+          direct(startOf(data,following.id),true);return;
+        }
+        // Let the music slot choose the licensed recording on a hidden page.
+        if (document.hidden && youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
+        if ((speech && Math.abs(media.duration-data.current.duration)>.05) || needsDetour(data, data.next)) {
+          direct(startOf(data,data.next.id),true);
+        } else connect(token);
+      };
+      playback = node;
+      if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime,scale:data.current.duration/media.duration};
+      node.start(0, offset);
+      prefetchAhead(data);
+      return;
+    }
+  } catch {
+    if (token === session) show(status, 'Reconnecting to the broadcast…');
+    if (token === session && cursor) await rebaseCursor().catch(() => {});
+  }
+  if (token === session && listening) reconnect = setTimeout(() => connect(token), 3000);
+}
+
+button.addEventListener('click', async () => {
+  if (!listening) for (const player of nativePlayers) player.pause();
+  document.getElementById('release-player').replaceChildren();
+  studioStatus.replaceChildren();
+  session++;
+  if (listening) {
+    listening = false;
+    skipIntro.click();
+    document.getElementById('song-skipped').hidden = true;
+    cancelPrime?.();
+    setPlaybackSession(false);
+    speechClock=null;
+    cursor = null; held = false;
+    studioStatus.replaceChildren();
+    cancelAnimationFrame(animation);
+    spectrum();
+    clearTimeout(reconnect);
+    resetMusic();
+    if (playback) { playback.onended = null; playback.stop(); playback.disconnect(); }
+    playback = null;
+    show(status);
+    return;
+  }
+  const token = session;
+  // Start the YouTube player inside this same tap, before anything asynchronous,
+  // so later songs are allowed to play without another tap.
+  const priming = primeDeck();
+  const introPlaying = introWithSound();
+  try {
+    setPlaybackSession(true);
+    if (!context) {
+      context = new AudioContext();
+      gain = context.createGain();
+      gain.gain.value = volume.value / 100;
+      analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      bins = new Uint8Array(analyser.frequencyBinCount);
+      gain.connect(analyser);
+      analyser.connect(context.destination);
+      musicPlayer = new Audio();
+      musicPlayer.preload = 'metadata';
+      musicPlayer.setAttribute('playsinline', '');
+      context.createMediaElementSource(musicPlayer).connect(gain);
+    }
+    listening = true;
+    show(status);
+    await context.resume();
+    // A Manxer ident plays to the end before the news; a silent prime never delays it.
+    if (priming && INTRO_VIDEO) await priming;
+    if (introPlaying) await introPlaying;
+    if (token === session && !cursor) {
+      const {data}=await readStatus();
+      if(token!==session)return;
+      if(data.state==='on-air'){
+        lastFullEdition=data;
+        const clock=dueClock(data);
+        const edition=clock ? {...data,lineup:[clock,...data.lineup]} : data;
+        cursor={edition,position:0,started:performance.now()};
+      }
+    }
+    if (token === session) { spectrum(); connect(token); }
+  } catch {
+    if (token === session) {
+      listening = false;
+      setPlaybackSession(false);
+      show(status, 'This browser could not start audio.');
+    }
+  }
+});
+const nativePlayers = Array.from(document.querySelectorAll('#continuous-news,#continuous-show,#jobs-audio'));
+let continuousNews;
+let briefingSelected = false;
+for(const player of nativePlayers) {
+player.addEventListener('play',()=>{
+  continuousNews=player;
+  for(const other of nativePlayers) if(other!==player) other.pause();
+  if (listening) button.click();
+  briefingSelected=true;
+  setPlaybackSession(true);
+  if (navigator.mediaSession && typeof MediaMetadata==='function') {
+    navigator.mediaSession.metadata=new MediaMetadata({title:continuousNews.getAttribute('aria-label'),artist:'Manxer Radio'});
+  }
+});
+player.addEventListener('pause',()=>{
+  if (player===continuousNews && briefingSelected && !listening) setPlaybackSession(false);
+});
+}
+button.addEventListener('click',()=>{if(listening) briefingSelected=false;});
+if (navigator.mediaSession) {
+  for (const [action, shouldPlay] of [['play',true],['pause',false],['stop',false]]) {
+    try { navigator.mediaSession.setActionHandler(action,()=>{
+      if (briefingSelected) {
+        if (shouldPlay) continuousNews.play().catch(()=>{});
+        else continuousNews.pause();
+        return;
+      }
+      if (listening!==shouldPlay) button.click();
+      else if (shouldPlay && context?.state!=='running') context?.resume().catch(()=>{});
+    }); } catch {}
+  }
+}
+volume.addEventListener('input', () => { if (gain) gain.gain.value = volume.value / 100; studioPlayer?.setVolume?.(Number(volume.value)); });
+
+// ---- The listener's own station: news types, ask Kit & Ellie, time checks, no repeats ----
+// Everything here runs in the browser. Choices stay on this device.
+const NEWS_TYPES = {government:'Government & Tynwald', business:'Jobs, business & money', entertainment:'Entertainment & pop culture',
+  sport:'Sport & TT', community:'Community & events', travel:'Transport & travel', health:'Health & education',
+  environment:'Weather, farming & environment', general:'Other island news'};
+const allTypes = Object.keys(NEWS_TYPES);
+let chosenTypes;
+try { chosenTypes = new Set((JSON.parse(localStorage.getItem('manxer-types')) || allTypes).filter(t => allTypes.includes(t))); }
+catch { chosenTypes = new Set(allTypes); }
+if (!chosenTypes.size) chosenTypes = new Set(allTypes);
+let timeChecks = localStorage.getItem('manxer-time-checks') !== 'off';
+const heardAt = new Map();   // segment id → when this listener last started it
+let lastSongAt=-Infinity;
+let steer = null;            // {text, words, until, found, toldNone}
+const isNews = t => Boolean(t) && (!t.kind || t.kind === 'headlines');
+const filtering = () => chosenTypes.size < allTypes.length;
+const steering = () => Boolean(steer && Date.now() < steer.until);
+const wantedType = t => !isNews(t) || !t.category || chosenTypes.has(t.category);
+const heardWithin = (t, minutes) => heardAt.has(t.id) && Date.now() - heardAt.get(t.id) < minutes * 60000;
+function markHeard(t) {
+  if(t?.id) heardAt.set(t.id, Date.now());
+  if(t?.kind==='music') lastSongAt=Date.now();
+}
+function musicFits(d,t) {
+  const now=Date.now()/1000;
+  return !heardWithin(t,90) && Date.now()-lastSongAt>=12*60000 &&
+    !(timeChecks && (d.clock||[]).some(c=>c.at>now && c.at<=now+t.duration+12));
+}
+const repeatSoon = t => isNews(t) ? heardAt.has(t.id) : t.kind === 'music' ? heardWithin(t, 90) : t.kind !== 'clock' && heardWithin(t, 30);
+const STOP = new Set(('about after again also and any anything are can could for from give have hear how into isle island its just know latest let like '
+  + 'man manx more much news next please some tell than that the their them then there these this today told update want what whats when where which '
+  + 'who why will with would you your minutes play happen happening going story stories say said anything something').split(' '));
+function topicWords(text) {
+  return [...new Set((text.toLowerCase().replace(/[’']/g, '').match(/[a-z0-9]{2,}/g) || []))]
+    .filter(w => !STOP.has(w) && (w.length > 2 || w === 'tt'))
+    .map(w => w.length > 5 ? w.replace(/(ies|es|s|ing|ed)$/, '') : w);
+}
+const TYPE_WORDS = {government:/tynwald|govern|politic|minister|keys|mhk|council|election|vote|budget/, business:/job|work|employ|business|money|econom|price|house|propert|rent|shop/,
+  entertainment:/entertain|pop|celeb|music|film|\btv\b|culture|\bart|show|gig|festival|showbiz|famous/, sport:/sport|\btt\b|football|race|racing|rugby|cricket|running|bike/,
+  community:/communit|charity|christmas|event|village|church|santa|what'?s on/, travel:/travel|transport|ferry|ferries|boat|airport|flight|road|traffic|bus/,
+  health:/health|hospital|doctor|school|educat|nurs/, environment:/weather|environment|farm|climate|wind|wildlife|animal|nature/};
+function score(t, words, types) {
+  const hay = ' ' + [t.title, t.publisher, ...(t.citations || []).map(c => c.label)].join(' ').toLowerCase().replace(/[’']/g, '');
+  return words.reduce((n, w) => n + (new RegExp('[^a-z0-9]' + w).test(hay) ? 2 : 0), 0) + (types.includes(t.category) ? 1 : 0);
+}
+function dueClock(d) {
+  if (!timeChecks) return null;
+  const now = Date.now() / 1000;
+  return (d.clock || []).filter(c => c.at <= now && now - c.at < 105 && !heardAt.has(c.id)).sort((a, b) => b.at - a.at)[0] || null;
+}
+const needsDetour = (d, t) => Boolean((!t?.bulletinHash && dueClock(d)) ||
+  (t?.kind==='music' && !musicFits(d,t)) || filtering() || steering() || (t && repeatSoon(t)));
+// The listener's own run from `from` onward: a due time check, what they asked for, then the programme
+// in their chosen news types, swapping anything already heard for fresh headlines and records.
+function detour(d, from) {
+  if (!d?.lineup || !needsDetour(d, from)) return null;
+  const at = d.lineup.findIndex(t => t.id === from.id);
+  const rest = at < 0 ? [] : d.lineup.slice(at);
+  const out = [];
+  const clock = from.bulletinHash ? null : dueClock(d);
+  if (clock) { markHeard(clock); out.push(clock); }
+  const body = [];
+  let keep = true;   // a record stays only with the story it was picked for
+  for (const t of rest) {
+    if (isNews(t)) { keep = wantedType(t) && !heardAt.has(t.id); if (keep) body.push(t); }
+    else if (t.kind === 'music') { if (keep && !clock && musicFits(d,t) && (body.at(-1) || d.current)?.title===t.following) body.push(t); }
+    else if (t.kind !== 'clock' && !heardWithin(t, 30)) body.push(t);
+  }
+  const fresh = (d.library || []).filter(t => wantedType(t) && !heardAt.has(t.id) && !body.some(b => b.id === t.id));
+  const records = (d.jukebox || []).filter(t => musicFits(d,t) && !body.some(b => b.kind === 'music'));
+  const cue = name => (d.cues || []).find(c => c.cue === name);
+  const addWithRecords = (items, limit) => {
+    let seconds = 0, since = 0;
+    for (const t of items) {
+      if (seconds > limit) break;
+      out.push(t); seconds += t.duration; since++;
+      const record = records.find(r => r.following === t.title && !out.some(x=>x.kind==='music'));
+      if (record && since >= 5 && seconds >= 120 && !t.bulletinHash) { out.push(record); seconds += record.duration; since = 0; }
+    }
+  };
+  if (steering()) {
+    const types = allTypes.filter(k => TYPE_WORDS[k]?.test(steer.text.toLowerCase()));
+    // Named topics first; a broad request ("sport", "pop culture") falls back to the news type.
+    const candidates = [...body.filter(isNews), ...fresh];
+    let scored = candidates.map(t => [score(t, steer.words, []), t]).filter(([s]) => s > 0);
+    if (!scored.length) scored = candidates.map(t => [score(t, [], types), t]).filter(([s]) => s > 0);
+    const pool = scored.sort((a, b) => b[0] - a[0]).map(([, t]) => t);
+    if (pool.length) {
+      if (!steer.found && cue('found')) out.push(cue('found'));
+      steer.found = true;
+      addWithRecords(pool, 15 * 60);
+    } else if (steer.found) {
+      steer = null;   // Everything on the topic has played: back to the programme.
+      showAsk();
+    } else if (!steer.toldNone) {
+      steer.toldNone = true;
+      if (cue('none')) out.push(cue('none'));
+    }
+    out.push(...body.filter(t => !out.includes(t)));
+  } else {
+    // Chosen types, or the whole edition already heard: top up with headlines this listener hasn't had.
+    if (filtering() || !body.some(isNews)) {
+      if (filtering() && fresh.length && cue('types') && !heardWithin(cue('types'), 20)) out.push(cue('types'));
+      addWithRecords(fresh.slice(0, 6), Infinity);
+    }
+    out.push(...body.filter(t => !out.includes(t)));
+  }
+  if (!out.some(t => t.kind !== 'clock' && t.kind !== 'link')) {
+    const spoken=rest.filter(t=>isNews(t));
+    if (spoken.length) return clock ? [clock,...spoken] : spoken;
+    return null;
+  }
+  if (out.length === rest.length && out.every((t, i) => t === rest[i])) return null;
+  return out;
+}
+function playRun(plan) {
+  status = {...status, lineup: plan};
+  direct(0);
+}
+const askForm = document.getElementById('ask-form'), askBox = document.getElementById('ask-box');
+const askStatus = document.getElementById('ask-status'), askClear = document.getElementById('ask-clear');
+function showAsk(message) {
+  askClear.hidden = !steering();
+  if (message !== undefined) askStatus.textContent = message;
+  else if (!steering()) askStatus.textContent = askStatus.textContent && 'Back to the full programme.';
+}
+function ask(text) {
+  text = text.trim().slice(0, 200);
+  if (!text) return;
+  steer = {text, words: topicWords(text), until: Date.now() + 15 * 60000};
+  if (status?.state !== 'on-air') { showAsk('The station is off air right now.'); return; }
+  const from = status.current;
+  if (listening) markHeard(status.current);
+  const plan = detour(status, from);
+  const types = allTypes.filter(k => TYPE_WORDS[k]?.test(text.toLowerCase()));
+  const news = (plan || []).filter(isNews);
+  let found = news.filter(t => score(t, steer?.words || [], []) > 0);
+  if (!found.length) found = news.filter(t => score(t, [], types) > 0);
+  found = found.slice(0, 4);
+  showAsk(steer?.found
+    ? 'Kit & Ellie are on it. Next up: ' + found.map(t => t.title).join(' · ')
+    : 'Nothing on “' + text + '” in the island’s reports yet. Kit & Ellie will play it if a newsroom reports it in the next 15 minutes.');
+  if (plan) playRun(plan);
+}
+askForm.addEventListener('submit', event => { event.preventDefault(); ask(askBox.value); });
+askClear.onclick = () => { steer = null; askBox.value = ''; showAsk('Back to the full programme.'); };
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speak = document.getElementById('ask-speak');
+speak.hidden = !Recognition;
+speak.onclick = () => {
+  const recognition = new Recognition();
+  recognition.lang = 'en-GB'; recognition.interimResults = false; recognition.maxAlternatives = 1;
+  recognition.onresult = event => {
+    askBox.value = event.results[0][0].transcript;
+    if (listening) ask(askBox.value);
+    else showAsk('Heard: “' + askBox.value + '”. Press Ask to start Kit & Ellie on it.');
+  };
+  recognition.onerror = event => showAsk(event.error === 'not-allowed' ? 'Microphone access was not allowed. You can type instead.' : 'Didn’t catch that. Try again, or type it.');
+  recognition.onend = () => { speak.textContent = 'Speak'; speak.disabled = false; };
+  speak.textContent = 'Listening…'; speak.disabled = true;
+  recognition.start();
+};
+const typeBox = document.getElementById('news-types');
+for (const [key, name] of Object.entries(NEWS_TYPES)) {
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox'; box.value = key; box.checked = chosenTypes.has(key);
+  box.onchange = () => {
+    if (box.checked) chosenTypes.add(key); else chosenTypes.delete(key);
+    if (!chosenTypes.size) { chosenTypes.add(key); box.checked = true; }
+    localStorage.setItem('manxer-types', JSON.stringify([...chosenTypes]));
+  };
+  label.append(box, name);
+  typeBox.append(label);
+}
+document.getElementById('types-all').onclick = () => {
+  chosenTypes = new Set(allTypes);
+  typeBox.querySelectorAll('input').forEach(box => { box.checked = true; });
+  localStorage.setItem('manxer-types', JSON.stringify(allTypes));
+};
+const timeBox = document.getElementById('time-checks');
+timeBox.checked = timeChecks;
+timeBox.onchange = () => { timeChecks = timeBox.checked; localStorage.setItem('manxer-time-checks', timeChecks ? 'on' : 'off'); };
+
+// The intro plays silently when the page opens (browsers allow that without a tap).
+// The listener's first tap restarts it with sound; the same tap also starts the hidden
+// YouTube player, which is what lets every later song play without another tap.
+const intro = document.getElementById('intro');
+const introNote = document.getElementById('intro-note');
+const skipIntro = document.getElementById('skip-intro');
+let introHeard = false;
+try { introHeard = sessionStorage.getItem('manxer-intro-heard') === '1'; } catch {}
+function previewIntro() {
+  if (!intro || listening || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  intro.muted = true; intro.loop = true;
+  intro.play().catch(() => {});
+}
+// Must run inside the tap. Resolves when the intro has finished or been skipped.
+function introWithSound() {
+  if (!intro || introHeard) return null;
+  introHeard = true;
+  try { sessionStorage.setItem('manxer-intro-heard','1'); } catch {}
+  intro.loop = false; intro.muted = false; intro.volume = Math.min(1, Number(volume.value)/100);
+  intro.currentTime = 0;
+  introNote.textContent = 'Manxer Radio · the news follows';
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      intro.onended = null; skipIntro.hidden = true;
+      intro.muted = true; intro.pause();
+      introNote.textContent = '▶ On air below';
+      resolve();
+    };
+    intro.onended = finish;
+    skipIntro.hidden = false;
+    skipIntro.onclick = finish;
+    setTimeout(finish, (Number.isFinite(intro.duration) ? intro.duration : 25) * 1000 + 3000);
+    intro.play().catch(finish);
+  });
+}
+previewIntro();
+// A page opened in the background (or a phone unlocked onto it) starts the preview when it is seen.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (intro.muted) intro.pause(); }
+  else if (intro.muted) previewIntro();
+});
+addEventListener('pageshow', () => { if (intro.muted) previewIntro(); });
+
+// The publisher replaces this with the page's build ID. Browsers may keep the page for
+// a while; when a newer build is published, refresh once (never while listening).
+const PAGE_BUILD = 'PAGE_BUILD_ID';
+let pageCheckedAt = -Infinity;
+async function checkPageVersion() {
+  if (PAGE_BUILD === 'PAGE_' + 'BUILD_ID' || listening || nativePlayers.some(p=>!p.paused) || performance.now() - pageCheckedAt < 120000) return;
+  pageCheckedAt = performance.now();
+  try {
+    const response = await fetch('./radio/page.json', {cache:'no-store', signal:AbortSignal.timeout(5000)});
+    const latest = response.ok ? (await response.json()).page : null;
+    if (!latest || latest === PAGE_BUILD || listening || nativePlayers.some(p=>!p.paused)) return;
+    if (sessionStorage.getItem('manxer-page-refresh') === latest) return;  // a CDN may lag; try once per build
+    sessionStorage.setItem('manxer-page-refresh', latest);
+    await fetch(location.pathname, {cache:'reload'});
+    if (!listening && !nativePlayers.some(p=>!p.paused)) location.reload();
+  } catch {}
+}
+async function update() {
+  checkPageVersion();
+  if (listening) return;
+  try {
+    const {data, measured} = await readStatus();
+    if (listening) return;
+    status = data;
+    if(data.state==='on-air') lastFullEdition=data;
+    statusTime = measured;
+    if (!musicReadyUntil && data.lineup?.some(youtubeOnly)) {
+      musicReadyUntil=performance.now()+5000;
+      setTimeout(()=>{if(!listening && status) show(status);},5100);
+    }
+    show(data);
+    // Load the YouTube player before the first tap, so the tap can start it directly.
+    prepareDeck(data);
+    refreshDeck(data);
+  } catch { if (!listening) show(null); }
+}
+const director = document.getElementById('director');
+const timeline = document.getElementById('timeline');
+const rundown = document.getElementById('rundown');
+const mood = document.getElementById('mood');
+let touching = false, rundownPicked = false;
+let speechClock=null;
+function currentPosition() {
+  if (held) return status.offset;
+  if (masterStartedAt!==null) return Math.min(status.current.duration, context.currentTime-masterStartedAt);
+  if (listening && speechClock?.id===status.current.id) {
+    return Math.min(status.current.duration,speechClock.offset+(context.currentTime-speechClock.time)*speechClock.scale);
+  }
+  if (studioPlayer?.getPlayerState?.()===1) return studioPlayer.getCurrentTime();
+  return Math.min(status.current.duration,status.offset+(performance.now()-statusTime)/1000);
+}
+function startOf(d,id) {
+  let seconds = 0;
+  for (const item of d.lineup) {
+    if (item.id === id) return seconds;
+    seconds += item.duration;
+  }
+  return 0;
+}
+function stamp(seconds) {
+  const n = Math.floor(seconds);
+  return Math.floor(n/60) + ':' + String(n%60).padStart(2,'0');
+}
+function drawTime() {
+  document.getElementById('time-label').textContent = stamp(timeline.value)+' / '+stamp(timeline.max);
+  timeline.setAttribute('aria-valuetext', stamp(timeline.value)+' of '+stamp(timeline.max));
+}
+function renderDirector(d) {
+  director.hidden = d?.state !== 'on-air';
+  if (director.hidden) return;
+  const key = editionKey(d);
+  if (rundown.dataset.edition !== key) {
+    rundown.dataset.edition = key;
+    const picked = rundownPicked && rundown.value;
+    rundown.replaceChildren();
+    for (const item of d.lineup) rundown.add(new Option(({music:'Music · ',ad:'',banter:'Presenters · ',headlines:item.onDemand ? 'Headline · ' : '',clock:'',link:'Presenters · '}[item.kind] ?? 'News · ')+item.title,item.id));
+    delete rundown.dataset.current;
+    // A pick that survives into the new edition stays chosen; otherwise follow the programme again.
+    rundownPicked = Boolean(picked) && d.lineup.some(t => t.id === picked);
+    if (rundownPicked) rundown.value = picked;
+    const options = d.lineup.find(t=>t.moods)?.moods || {};
+    const previous = mood.value || localStorage.getItem('manxer-mood');
+    mood.replaceChildren(...Object.keys(options).map(name=>new Option(name,name)));
+    if (Object.hasOwn(options,previous)) mood.value = previous;
+    timeline.max = Math.floor(d.lineup.reduce((sum,t)=>sum+t.duration,0));
+  }
+  // Follow the programme unless the listener has chosen a segment they have not yet played.
+  if (!rundownPicked && document.activeElement !== rundown && rundown.dataset.current !== d.current.id) {
+    rundown.dataset.current = d.current.id;
+    rundown.value = d.current.id;
+  }
+  document.getElementById('play-mode').textContent = cursor ? 'Your programme position' : 'Following the live schedule';
+  if (!touching) {timeline.value=startOf(d,d.current.id)+d.offset;drawTime();}
+}
+let lastFullEdition=null;
+async function nextCycle(token) {
+  // A personal run may omit stories. Rejoin the current edition at a speech boundary.
+  let data=lastFullEdition || status;
+  try {const latest=await readStatus();if(latest.data.state==='on-air') data=latest.data;} catch {}
+  if(token!==session || !listening) return;
+  lastFullEdition=data;
+  const clock=dueClock(data);
+  const unseen=(data.library||[]).filter(t=>wantedType(t) && !heardAt.has(t.id));
+  const updates=data.lineup.filter(t=>isNews(t) && wantedType(t) && !heardAt.has(t.id));
+  let next=updates.length ? data.lineup.filter((t,i)=> {
+    if(t.kind==='music')return musicFits(data,t) && i>0 && updates.includes(data.lineup[i-1]) && data.lineup[i-1].title===t.following;
+    return updates.includes(t);
+  }) : unseen.slice(0,8);
+  if(!next.length) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
+  if(!next.length) next=data.lineup.filter(t=>isNews(t));
+  if(!next.length){cursor=null;connect(token);return;}
+  if(clock) next.unshift(clock);
+  status={...data,lineup:next};
+  direct(0);
+}
+function direct(position, continuation=false) {
+  if (!status?.lineup) return;
+  if (continuation && listening) {
+    if(position===0 && status.current?.id===status.lineup.at(-1)?.id){
+      nextCycle(session); return;
+    }
+    // At the end of a segment, the listener's choices decide what comes next.
+    const target = status.lineup.find(t => startOf(status, t.id) === position);
+    const plan = target && detour(status, target);
+    if (plan) { status = {...status, lineup: plan}; position = 0; }
+  }
+  speechClock=null;
+  cursor = position===null ? null : {edition:status,position,started:performance.now()};
+  held = false;
+  if (!listening) {button.click();return;}
+  const token = ++session;
+  clearTimeout(reconnect);
+  resetMusic();
+  if (playback) {playback.onended=null;try {playback.stop();} catch {} playback.disconnect();playback=null;}
+  if (!continuation) studioStatus.replaceChildren();
+  connect(token);
+}
+timeline.oninput = () => {touching=true;drawTime();};
+timeline.onchange = () => {touching=false;direct(Number(timeline.value));};
+timeline.onblur = () => {touching=false;};
+rundown.onchange = () => { rundownPicked = true; };
+document.getElementById('cut-in').onclick = () => { rundownPicked = false; direct(startOf(status,rundown.value)); };
+document.getElementById('go-live').onclick = () => { rundownPicked = false; delete rundown.dataset.current; direct(null); };
+mood.onchange = () => {
+  localStorage.setItem('manxer-mood',mood.value);
+  if (listening && status?.current && status.current.kind!=='music') {
+    direct(startOf(status,status.current.id)+currentPosition());
+  }
+};
+setInterval(() => {
+  if (status?.state !== 'on-air') return;
+  const position = currentPosition();
+  progress.value = position;
+  if (!touching) {timeline.value=startOf(status,status.current.id)+position;drawTime();}
+}, 250);
+setInterval(update, 10000);
+let goldPairings = [];
+function showGoldChoice(track) {
+  const panel = document.getElementById('gold-choice');
+  const sources = new Set([track?.source, ...(track?.citations || []).map(ref => ref.url)]);
+  const pairing = goldPairings.find(p => p.sources.some(url => sources.has(url)));
+  panel.hidden = !pairing;
+  if (pairing) {
+    const link = panel.querySelector('a');
+    link.href = document.getElementById('gold-edition').href + '#chapter=' + pairing.chapter;
+    link.textContent = 'Classic Gold pick · ' + pairing.artist + ' — ' + pairing.song;
+  }
+}
+fetch('./radio/pairings.json').then(response => response.ok ? response.json() : [])
+  .then(data => { goldPairings = data; showGoldChoice(status?.current); }).catch(() => {});
+update();
+</script>
+<script id="jobs-player">
+(() => {
+  const el = id => document.getElementById(id);
+  const play = el('hear-jobs'), news = el('job-news'), list = el('vacancies'), note = el('jobs-note');
+  const base = 'https://manx-employment.42.uk/';
+  const zone = 'Europe/Isle_of_Man';
+  const calendar = new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
+  const day = () => calendar.format(new Date());
+  const format = new Intl.DateTimeFormat('en-GB',{dateStyle:'long',timeZone:'UTC'});
+  const date = iso => format.format(new Date(iso+'T00:00:00Z'));
+  const station=el('listen'), players=document.querySelectorAll('#continuous-news,#continuous-show');
+  const text = (tag,value) => {const node=document.createElement(tag); node.textContent=value; return node;};
+  function link(label,url) {
+    if(typeof url!=='string') throw Error();
+    const address=new URL(url);
+    if(address.protocol!=='https:' || address.username || address.password) throw Error();
+    return Object.assign(text('a',label),{href:address.href,target:'_blank',rel:'noopener noreferrer'});
+  }
+  const audio=el('jobs-audio'), state=el('jobs-status');
+  let clips=[], stamp='', loading=false, loadedAt=0, active=false, generation=0;
+  function view() {
+    const jobs=location.hash==='#jobs';
+    document.body.classList.toggle('jobs-view',jobs);
+    el(jobs?'radio-nav':'jobs-nav').removeAttribute('aria-current');
+    el(jobs?'jobs-nav':'radio-nav').setAttribute('aria-current','page');
+    if(!jobs) stop();
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',view);
+  view();
+  function stop(message='') {
+    if(!active) return;
+    active=false; generation++;
+    audio.onended=audio.onerror=null;
+    audio.pause(); audio.removeAttribute('src'); audio.load();
+    if(continuousNews===audio) {briefingSelected=false; continuousNews=null; if(!listening) setPlaybackSession(false);}
+    play.textContent='Listen to jobs'; state.textContent=message;
+    for(const row of list.children) row.classList.remove('is-playing');
+  }
+  async function matchingClips(data,links,edition) {
+    const {day,news=null,jobs}=data;
+    const bytes=new TextEncoder().encode(JSON.stringify({day,news,jobs}));
+    const digest=await crypto.subtle.digest('SHA-256',bytes);
+    const key=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    if(edition.replay || edition.state!=='on-air') return [];
+    const tracks=edition.lineup.filter(t=>t.publisher==='Island Work');
+    if(!tracks.length || !tracks.every(t=>t.date===day && t.bulletinHash===key &&
+      /^[a-f0-9]{64}$/.test(t.id) && /^(Kit and Ellie|Ellie and Kit)$/.test(t.hosts))) return [];
+    const covered=tracks.flatMap(t=>t.citations.map(c=>c.url));
+    return JSON.stringify(covered)===JSON.stringify(links) ? tracks : [];
+  }
+  function clear() {
+    stop(); clips=[]; stamp=''; state.textContent=''; el('job-count').textContent=''; play.hidden=true; news.hidden=true; news.replaceChildren(); list.replaceChildren();
+    note.textContent='No recent bulletin available. Check the latest vacancies below.';
+  }
+  async function refresh() {
+    if(stamp && stamp!==day()) clear();
+    if(loading || document.hidden) return;
+    loading=true;
+    try {
+      const {data:edition}=await readStatus();
+      let data=edition.lineup?.find(track=>track.jobSheet)?.jobSheet;
+      if(!data || data.day!==day() || edition.replay){
+        const response=await fetch(base+'jobs-bulletin.php',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+        if(!response.ok) throw Error();
+        data=await response.json();
+      }
+      if(data.day!==day() || !Array.isArray(data.jobs)) throw Error();
+      const rows=document.createDocumentFragment(), links=[];
+      const clean=(s,max=120)=>typeof s==='string' && s.trim().length && s.length<=max && !/[\x00-\x1f<>]/.test(s);
+      const validDate=s=>typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s) &&
+        Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
+      const recent=s=>validDate(s) && s<=data.day && Date.parse(data.day)-Date.parse(s)<7*86400000;
+      const seen=new Set(), report=data.news;
+      news.hidden=true;
+      if(report && recent(report.date) && clean(report.text,420)) try {
+        news.replaceChildren(report.text+' ',link('Report · '+date(report.date),report.url));
+        links.push(report.url); news.hidden=false;
+      } catch {news.replaceChildren();}
+      for(const j of data.jobs.slice(0,4)) try {
+        if(!recent(j.checked) || !validDate(j.deadline) || j.deadline<=data.day || !clean(j.title) || !clean(j.employer) ||
+          !j.url.startsWith(base) || !/^role\.php\?id=[a-zA-Z0-9_-]+$/.test(j.url.slice(base.length)) || seen.has(j.original)) continue;
+        const row=document.createElement('li');
+        row.append(link(j.title,j.url),text('strong',j.employer),text('span','Closes '+date(j.deadline)),
+          text('small',[j.pay,j.hours].filter(Boolean).join(' · ')),link('Original advert ↗',j.original),text('small','Checked '+date(j.checked)));
+        seen.add(j.original); row.dataset.link=j.url; rows.append(row); links.push(j.url);
+      } catch { continue; }
+      if(!links.length) return clear();
+      const next=await matchingClips(data,links,edition).catch(()=>[]);
+      if(data.day!==day()) return clear();
+      if(next.map(t=>t.id).join()!==clips.map(t=>t.id).join()) {stop();state.textContent='';}
+      stamp=data.day; clips=next; loadedAt=Date.now();
+      el('job-count').textContent=rows.childElementCount || '';
+      if(!active) list.replaceChildren(rows);
+      play.hidden=!clips.length;
+      note.textContent=date(stamp)+' · '+(clips.length
+        ? 'This hour’s vacancies with Kit and Ellie. Check each original advert before applying.'
+        : 'The presenters’ recording is being updated. Check the original adverts below.');
+    } catch {
+      if(stamp===day() && Date.now()-loadedAt<600000) note.textContent='Refresh failed. Showing a recent copy. Check the original adverts.';
+      else clear();
+    } finally {loading=false;}
+  }
+  function playPart(index,token) {
+    if(token!==generation || !active) return;
+    if(stamp!==day()) {clear();refresh();return;}
+    const track=clips[index];
+    if(!track) {stop('You’ve heard all the current reports.');return;}
+    for(const row of list.children) row.classList.toggle('is-playing',track.citations.some(c=>c.url===row.dataset.link));
+    state.textContent='Playing '+(index+1)+' of '+clips.length+' · '+track.title;
+    const fail=()=>{if(token===generation) stop('Recording unavailable. You can still open the original adverts.');};
+    audio.onended=()=>playPart(index+1,token);
+    audio.onerror=fail;
+    audio.src='./radio/audio/'+track.id+'.wav';
+    audio.volume=Number(volume.value)/100;
+    audio.play().catch(fail);
+  }
+  play.onclick=()=>{
+    if(active) {stop();return;}
+    if(!clips.length || stamp!==day() || Date.now()-loadedAt>=600000) {clear();refresh();return;}
+    if(listening) station.click();
+    for(const p of players) p.pause();
+    active=true; play.textContent='Stop jobs bulletin';
+    playPart(0,++generation);
+  };
+  station.addEventListener('click',()=>stop());
+  for(const p of players) p.addEventListener('play',()=>stop());
+  window.addEventListener('pagehide',clear);
+  window.addEventListener('pageshow',refresh);
+  document.addEventListener('visibilitychange',refresh);
+  setInterval(refresh,300000);
+  setInterval(()=>{if(stamp && (stamp!==day() || (!active && Date.now()-loadedAt>=600000))){clear();refresh();}},1000);
+  refresh();
+})();
+</script>
+</body>
+</html>
