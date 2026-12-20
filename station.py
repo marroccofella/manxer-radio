@@ -582,6 +582,9 @@ FEEDS.update({'Financial Services Authority': 'https://www.iomfsa.im/rss/',
 DOCUMENTS={'Tynwald Hansard': 'https://tynwald.org.im/rss?site=/business/hansard&list=2020-2040',
  'Tynwald Order and Question Papers': 'https://tynwald.org.im/rss?site=/business/opqp&list=Order%20Papers%20and%20Question%20Papers',
  'Tynwald Votes and Proceedings': 'https://tynwald.org.im/rss?site=/business/vp&list=Votes%20and%20Proceedings'}
+# The regulator publishes a single 4.94 MB historical RSS file.
+FEED_LIMITS={'Financial Services Authority':6_000_000}
+
 def read_public(url, limit):
     with urlopen(Request(url, headers={'User-Agent':'ManxerRadio/1.0'}), timeout=15) as r:
         if r.url.split('?')[0].rstrip('/') != url.split('?')[0].rstrip('/'):
@@ -595,11 +598,14 @@ def news(now):
     seen, items, feeds = set(), [], []
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=4) as executor:
-        responses=[(name,executor.submit(read_public,url,3000000)) for name,url in FEEDS.items()]
+        responses=[(name,executor.submit(read_public,url,FEED_LIMITS.get(name,3_000_000)))
+                   for name,url in FEEDS.items()]
     for publisher,response in responses:
         feed=FEEDS[publisher]
         try:
             raw=response.result()
+            if publisher in FEED_LIMITS and len(raw)>=0.9*FEED_LIMITS[publisher]:
+                print('::warning::Feed approaching size limit:',publisher,len(raw))
             if b'<!ENTITY' in raw.upper(): continue
             tree = ET.fromstring(raw)
             if tree.find('channel') is None and not tree.tag.endswith('urlset'):continue
