@@ -199,6 +199,7 @@
   </section>
   <section id="beyond" hidden aria-labelledby="beyond-title">
     <h2 id="beyond-title">Beyond the island</h2><small id="coverage"></small><ul id="world-stories"></ul>
+    <details id="business-extra" open><summary>Island business · openings, moves and ownership</summary><ul id="business-stories"></ul></details>
     <details id="local-extra"><summary>Island notices &amp; programmes</summary><ul id="island-stories"></ul></details>
   </section>
   <section id="yours"  aria-labelledby="yours-title">
@@ -324,6 +325,8 @@ function show(data, message = '') {
   const waitingForMusic = live && !listening && !document.hidden && !deck && performance.now()<musicReadyUntil && data.lineup.some(youtubeOnly);
   button.disabled = (!live || waitingForMusic) && !listening;
   debatePlay.disabled=button.disabled;
+  document.getElementById('cut-in').disabled=button.disabled;
+  document.getElementById('go-live').disabled=button.disabled;
   button.textContent = listening ? 'Stop listening' : older && !fresh ? (editionName ? 'Play '+editionName+' edition' : 'Play earlier edition') : 'Listen live';
   if (waitingForMusic) button.textContent='Preparing music…';
   current.textContent = live ? data.current.title : 'Broadcast unavailable';
@@ -339,7 +342,7 @@ function show(data, message = '') {
     : headlines ? ['unchecked', 'Publisher headlines · not yet checked by Manxer']
     : music ? ['', data.current.video ? 'Music · official YouTube upload' : 'Music · station recording']
     : data.current.publisher === 'Island Work' ? ['', 'Island Work · see the Jobs tab for original adverts']
-    : data.current.kind === 'ad' ? ['', 'Advertisement'] : data.current.moods ? ['', 'Presenters']
+    : data.current.moods ? ['', 'Presenters']
     : data.current.kind === 'clock' ? ['', data.current.source ? 'Time check · forecast from Open-Meteo' : 'Time check']
     : data.current.kind === 'link' ? ['', 'Kit & Ellie']
     : data.current.verification ? ['reviewed', 'Manxer update · corroborated and reviewed']
@@ -364,7 +367,7 @@ function show(data, message = '') {
   }
   source.hidden = !live || !data.current.source || headlines;
   const references = document.getElementById('other-sources');
-  const refs = [...(data?.current?.citations || []),...(data?.current?.verification?.sources || [])];
+  const refs = [...(data?.current?.citations || []),...(data?.current?.relatedSources || []),...(data?.current?.verification?.sources || [])];
   const extra = [...new Map(refs.filter(c => (headlines || c.url !== data.current.source) && /^https:\/\//.test(c.url)).map(c=>[c.url,c])).values()];
   references.hidden = extra.length === 0;
   if (references.dataset.track !== (data?.current?.id || '')) {
@@ -376,14 +379,14 @@ function show(data, message = '') {
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.href = c.url;
-      a.textContent = c.label || new URL(c.url).hostname;
+      a.textContent = (c.date ? niceDay(c.date)+' · ' : '') + (c.label || new URL(c.url).hostname);
       li.append(a);
       return li;
     }));
   }
   if (!source.hidden) {
     source.href = data.current.source;
-    source.textContent = data.current.kind==='ad' ? 'Visit '+data.current.publisher : data.current.kind==='clock' ? 'Forecast data · Open-Meteo' : data.current.video ? 'Open the official recording on YouTube' : music ? 'Recording and credits' : 'Read the original source';
+    source.textContent = data.current.kind==='clock' ? 'Forecast data · Open-Meteo' : data.current.video ? 'Open the official recording on YouTube' : music ? 'Recording and credits' : 'Read the original source';
   }
   nextDesk.hidden = !live;
   next.textContent = live ? data.next.title : '';
@@ -404,6 +407,7 @@ async function readStatus() {
   }
   const measured = performance.now();
   const now = Date.now() / 1000;
+  for(const k of ['tracks','library','cues','jukebox'])manifest[k]=(manifest[k]||[]).filter(t=>t.kind!=='ad');
   if (!manifest.tracks.length) {
     return {data:{state:'off-air',message:'Waiting for a current edition.'}, measured};
   }
@@ -413,7 +417,7 @@ async function readStatus() {
   const editionDate = tracks[0].date || new Date(manifest.updated * 1000).toISOString().slice(0, 10);
   const cycle = tracks.reduce((total, track) => total + track.duration, 0);
   let offset = Math.max(0, now - manifest.epoch) % cycle;
-  const extras = {modes:manifest.modes,world:manifest.world,localDesk:manifest.localDesk,sourceTotal:manifest.sourceTotal,feedCount:manifest.feedCount,clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
+  const extras = {modes:manifest.modes,world:manifest.world,business:manifest.business,localDesk:manifest.localDesk,sourceTotal:manifest.sourceTotal,feedCount:manifest.feedCount,clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
   for (let i = 0; i < tracks.length; i++) {
     if (offset < tracks[i].duration) {
       return {data:{state:'on-air',now,offset,replay,editionDate,publishedThrough:manifest.updated,current:tracks[i],next:tracks[(i+1)%tracks.length],lineup:tracks,...extras},measured};
@@ -1199,7 +1203,7 @@ let steer = null;            // {text, words, until, found, toldNone}
 const isNews = t => Boolean(t) && (!t.kind || t.kind === 'headlines');
 const filtering = () => chosenTypes.size < allTypes.length;
 const steering = () => Boolean(steer && Date.now() < steer.until);
-const wantedType = t => !isNews(t) || !t.category || chosenTypes.has(t.category);
+const wantedType = t => !isNews(t) || !t.category || (t.categories||[t.category]).some(type=>chosenTypes.has(type));
 const heardWithin = (t, minutes) => heardAt.has(t.id) && Date.now() - heardAt.get(t.id) < minutes * 60000;
 function markHeard(t) {
   if(t?.id) heardAt.set(t.id, Date.now());
@@ -1225,7 +1229,7 @@ const TYPE_WORDS = {government:/tynwald|govern|politic|minister|keys|mhk|council
   health:/health|hospital|doctor|school|educat|nurs/, environment:/weather|environment|farm|climate|wind|wildlife|animal|nature/};
 function score(t, words, types) {
   const hay = ' ' + [t.title, t.publisher, ...(t.citations || []).map(c => c.label)].join(' ').toLowerCase().replace(/[’']/g, '');
-  return words.reduce((n, w) => n + (new RegExp('[^a-z0-9]' + w).test(hay) ? 2 : 0), 0) + (types.includes(t.category) ? 1 : 0);
+  return words.reduce((n, w) => n + (new RegExp('[^a-z0-9]' + w).test(hay) ? 2 : 0), 0) + ((t.categories||[t.category]).some(x=>types.includes(x)) ? 1 : 0);
 }
 function dueClock(d) {
   if (!timeChecks) return null;
@@ -1501,7 +1505,7 @@ function showContext(d) {
     document.getElementById('debate-script').replaceChildren(...lines);
   }
   const section=document.getElementById('beyond');
-  section.hidden=!(d.world?.length || d.localDesk?.length);
+  section.hidden=!(d.world?.length || d.localDesk?.length || d.business?.length);
   if(section.hidden || section.dataset.time===String(d.publishedThrough))return;
   section.dataset.time=String(d.publishedThrough);
   document.getElementById('coverage').textContent=d.feedCount+' of '+d.sourceTotal+' feeds responded. Dates refer to the source. Local connections are context, not predictions.';
@@ -1512,6 +1516,8 @@ function showContext(d) {
     row.append(credit,link);if(x.context)row.append(x.context);return row;
   });
   document.getElementById('world-stories').replaceChildren(...rows(d.world));
+  document.getElementById('business-extra').hidden=!d.business?.length;
+  document.getElementById('business-stories').replaceChildren(...rows(d.business));
   document.getElementById('local-extra').hidden=!d.localDesk?.length;
   document.getElementById('island-stories').replaceChildren(...rows(d.localDesk));
 }
@@ -1527,7 +1533,7 @@ function renderDirector(d) {
     rundown.dataset.edition = key;
     const picked = rundownPicked && rundown.value;
     rundown.replaceChildren();
-    for (const item of d.lineup) rundown.add(new Option(({music:'Music · ',ad:'',banter:'Presenters · ',headlines:item.onDemand ? 'Headline · ' : '',clock:'',link:'Presenters · '}[item.kind] ?? 'News · ')+item.title,item.id));
+    for (const item of d.lineup) rundown.add(new Option(({music:'Music · ',banter:'Presenters · ',headlines:item.onDemand ? 'Headline · ' : '',clock:'',link:'Presenters · '}[item.kind] ?? 'News · ')+item.title,item.id));
     delete rundown.dataset.current;
     // A pick that survives into the new edition stays chosen; otherwise follow the programme again.
     rundownPicked = Boolean(picked) && d.lineup.some(t => t.id === picked);

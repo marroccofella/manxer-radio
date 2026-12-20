@@ -2,6 +2,8 @@
 import base64, hashlib, json, logging, os, re, time, wave
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import NamedTuple
+from itertools import accumulate
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from urllib.parse import urlsplit
 from urllib.error import HTTPError
@@ -89,38 +91,153 @@ SPOKEN = {'HoK': 'the House of Keys', 'IoM': 'Isle of Man', 'DoI': 'Department o
 
 KNOWN_INITIALS = {'TT', 'MHK', 'MHKS', 'UK', 'MLC', 'EU', 'NHS', 'BBC', 'FA', 'MGP', 'RNLI', 'DJ', 'TV', 'AI', 'VAT', 'GP'}
 
-def headline_segments(items, today, hour=0):
-    """Two short readings, each naming the publisher of every headline."""
-    day = date.fromisoformat(today)
-    names = tuple(HOSTS)
-    half = (len(items) + 1) // 2
-    for part, group in enumerate([items[:half], items[half:]]):
-        if not group:
-            continue
-        opening = (("The latest from the island's newsrooms. These are their headlines, and Manxer hasn't checked them yet.",
-                    "Here's what the island's newsrooms are reporting. We're still checking these headlines.",
-                    "A look at the local headlines. These reports await independent checks by Manxer.",
-                    "From the island press, these are reports we haven't independently confirmed.",
-                    "Across the newsrooms now. We're bringing you their headlines, pending our own checks.",
-                    "Some headlines from around the island, still to be verified by our desk.")[hour%6]
-                   if part==0 else
-                   ("Back to the local papers and broadcasters.", "What else is making the news?",
-                    "Elsewhere on the island today.", "A little more from the island press.",
-                    "And these reports have caught our attention.", "Another look at the headlines.")[hour%6])
-        lines=[opening]
-        frames=('{} reports: {}.', 'From {}: {}.', '{} has this headline. {}.', 'In the news at {}. {}.',
-                'According to {}, {}.', 'Also from the island, {} reports. {}.', 'Here’s one from {}. {}.',
-                'This from {}. {}.')
-        for n,item in enumerate(group):
-            line=frames[(hour+part*half+n)%len(frames)].format(item['publisher'],item['title'])
-            lines.append(line[0].upper()+line[1:])
-        turns = [(names[(part + n) % 2], line) for n, line in enumerate(lines)]
-        types = [item.get('category') for item in group if item.get('category')]
-        yield {'kind': 'headlines', 'title': f"Latest headlines · {day.day} {day:%B}" + (' · more' if part else ''),
-               **({'category': max(set(types), key=types.count)} if types else {}),
-               'date': today, 'source': group[0]['url'], 'publisher': group[0]['publisher'], 'hosts': 'Kit and Ellie',
-               'citations': [{'label': f"{item['publisher']}: {item['title']}", 'url': item['url']} for item in group],
-               'script': turns}
+PROMOTION = re.compile(
+    r'^sponsored\b\s*[:|–-]|\b(?:sponsored (?:by|content|post|article|feature|story|partner|public meeting)|advertising feature|advertorial|advertisement|paid (?:for|post|partnership|content)|'
+    r'partner content|commercial feature|content partner|paid-for|promotional (?:content|post|feature)|special offer|book now|buy now|sign up now|'
+    r'limited time offer|win tickets|chance to win|promo code|giveaway)\b',re.I)
+COMPANY = re.compile(
+    r'\b(?:(?:new |more )?(?:UK )?franchises?\b|takeover|acqui(?:res?|red|sition)|new ownership|changes? hands|merger|'
+    r'(?:hotel|restaurant|caf[eé]|shop|company|business|firm|store|chain|retailer|factory|supermarket)s?'
+    r'\b.{0,45}\b(?:opens?\b|opening(?! hours)|moves?\b|moving|expand|relocat|launch|reopen|sold|for sale)|'
+    r'(?:open(?:ing|s|ed)?|mov(?:e|es|ing|ed)|expand\w*|relocat\w*|launch\w*|new)\b.{0,36}\b(?:premises|headquarters|offices?|stores?|shops?|branches?|business|company|factory)\b)',re.I)
+
+def newsroom(name):
+    if name.startswith('Manx Radio '):return 'Manx Radio'
+    if name.startswith('Government news'):return 'Isle of Man Government'
+    return 'Manx News' if name=='Manx.News' else name
+
+def headline_segments(items,today,hour=0):
+    """One credit per newsroom. Keep the running order, date and link of each spoken item."""
+    groups={}
+    for a in items:
+        if not PROMOTION.search(a['title']):
+            groups.setdefault(newsroom(a['publisher']),[]).append(a)
+    frames=('{} reports:','Here’s what {} has been covering.','Over to the headlines from {}.',
+            'Here’s what we’re reading from {}.', 'Here’s the latest coverage from {}.', 'From {}.')
+    speaker=hour%2
+    for n,(publisher,group) in enumerate(groups.items()):
+        group.sort(key=lambda a:(bool(a.get('exchange')),a.get('date') or today))
+        lines=[]
+        if not n:
+            lines.append(("The island headlines. Manxer hasn't checked them yet.",
+                          "Here’s the press round-up. These reports await our own checks.",
+                          "Across the island’s newsrooms. We haven’t independently verified these reports.")[hour%3])
+        prev=None
+        for j,a in enumerate(group):
+            prefix=''
+            if not j:prefix=frames[(hour+n)%len(frames)].format(publisher)+' '
+            elif a.get('category')!=prev and not a.get('exchange'):
+                prefix={'sport':'In sport, ','travel':'On travel, ','business':'On the business pages, ',
+                        'environment':'On the environment, ','entertainment':'In the arts, '}.get(a.get('category'),'')
+            prev=a.get('category')
+            if a.get('exchange'):
+                lines.extend([prefix+a['exchange'][0],*a['exchange'][1:]])
+            else:
+                day=date.fromisoformat(a.get('date') or today)
+                if day.isoformat()==today and j and (group[j-1].get('date') or today)!=today:
+                    prefix+='Today. '
+                elif day.isoformat()!=today and (not j or a['date']!=group[j-1].get('date')):
+                    prefix+=f"From {day.day} {day:%B}. "
+                lines.append(prefix+a['title'].rstrip('.')+'.')
+        turns=[(('Kit','Ellie')[(speaker+i)%2],line) for i,line in enumerate(lines)]
+        speaker=(speaker+len(lines))%2
+        last=group[-1]
+        types=list(dict.fromkeys(a.get('category','general') for a in group))
+        yield dict(kind='headlines',sourceGroup=publisher,publisher=publisher,
+                   title=publisher+' · '+(str(len(group))+' stories · ' if len(group)>1 else '')+last['title'],
+                   lastHeadline=last['title'],source=last['url'],date=today,hosts='Kit and Ellie',
+                   category=last.get('category','general'),categories=types,
+                   citations=[dict(label=f"{a['publisher']}: {a['title']}",url=a['url'],date=a.get('date') or today) for a in group],
+                   relatedSources=[c for a in group for c in a.get('relatedSources',[])],
+                   script=turns)
+
+# Dated, manually written local business coverage. Never substitute a company's publicity copy.
+class BusinessReport(NamedTuple):
+    published:str
+    until:str
+    rest:int
+    publisher:str
+    url:str
+    title:str
+    pattern:str
+    exchange:tuple
+    secondary:tuple|None
+
+BUSINESS_REPORTS=(
+    BusinessReport('2026-12-19','2026-12-24',18,'Manx Radio',
+     'https://www.manxradio.com/news/isle-of-man-news/more-uk-franchises-to-arrive-on-island-in-2027/',
+     'Douglas Waitrose plan and hopes for more franchises',r'\b(?:waitrose|franchises?)\b',
+     ('In a report published on the nineteenth of December, Heron and Brearley spoke of hopes to bring more UK franchises to the island next year.',
+      'Hang on. Which one actually has a site?',
+      'Waitrose. The plan is for Saint George’s Hall in Douglas. You might remember it as Bar George.',
+      'So there’s a building we can put on the map. The other names can wait.'),
+     ('Manx.News · Douglas store announcement','https://www.manx.news/waitrose-to-open-in-douglas/','2026-12-11')),
+    BusinessReport('2026-12-19','2026-12-24',18,'Manx Radio',
+     'https://www.manxradio.com/news/isle-of-man-news/new-home-same-little-fish/',
+     'Little Fish plans a move on North Quay',r'\blittle fish\b',
+     ('A change of address on North Quay. A report on the nineteenth of December set out plans for Little Fish to move.',
+      'How far along the quay are we talking?',
+      'From number thirty to the former Fourteen North premises. The restaurant plans to serve its last meal at the old address on the second of January, twenty twenty-seven.',
+      'And what goes into number thirty? That’s the bit I’d follow up.'),None),
+    BusinessReport('2026-11-27','2026-12-27',168,'Isle of Man Today',
+     'https://www.iomtoday.co.im/news/isle-of-man-hotel-owner-retires-after-48-years-975938',
+     'November in review · The Welbeck Hotel handover in Douglas',r'\bwelbeck\b',
+     ('A look back at November in Douglas. A disclosure first. Manxer has carried adverts for the Welbeck Hotel.',
+      'On the twenty-seventh of November, the paper reported the end of forty-eight years of family ownership there.',
+      'How far back does that take us?',
+      'To nineteen seventy-eight. The family said the hotel would carry on under new ownership.'),
+     ('Manx Radio · Earlier offer accepted','https://www.manxradio.com/news/isle-of-man-news/welbeck-owners-accept-offer-from-buyer/','2026-11-12')),
+)
+
+for report in BUSINESS_REPORTS:
+    if date.fromisoformat(report.until)<date.fromisoformat(report.published) or report.rest<1:
+        raise ValueError('Invalid report window')
+
+def business_updates(day,articles,state,hour):
+    history=state.setdefault('businessReports',{})
+    results=[]
+    queued=set()
+    for published,until,rest,publisher,url,title,pattern,exchange,secondary in BUSINESS_REPORTS:
+        if not published<=day<=until:continue
+        if any(a['url']!=url and re.search(pattern,a['title'],re.I) and (not a.get('date') or a['date']>=published) for a in articles):continue
+        if any(a['url']==url and a.get('date')!=published for a in articles):continue
+        air=publisher not in queued and (history.get(url)==hour or hour-history.get(url,-1000)>=rest)
+        links=[dict(label=secondary[0],url=secondary[1],date=secondary[2])] if secondary else []
+        results.append(dict(title=title,url=url,publisher=publisher,date=published,category='business',
+                            method='Business background' if rest>=168 else 'Business report',
+                            air=air,exchange=exchange,relatedSources=links,stamp=datetime.fromisoformat(published).replace(tzinfo=ISLAND).timestamp()))
+        if air:
+            history[url]=hour
+            queued.add(publisher)
+    return results
+
+def choose_news(pool,last,count,reserved=()):
+    selected=[]
+    sizes={}
+    for item in reserved:
+        name=newsroom(item['publisher'])
+        sizes[name]=sizes.get(name,0)+1
+    while len(selected)<count:
+        options=[a for a in pool if a not in selected and sizes.get(newsroom(a['publisher']),0)<4]
+        if not options:break
+        def priority(a):
+            return (last.get(a['url'],-1),not COMPANY.search(a['title']) if not selected else False,
+                    sizes.get(newsroom(a['publisher']),0),-a['stamp'])
+        a=min(options,key=priority)
+        key=newsroom(a['publisher'])
+        sizes[key]=sizes.get(key,0)+1
+        selected.append(a)
+    return selected
+
+def render_groups(items,day,hour,library=False):
+    clips=[]
+    for meta in headline_segments(items,day,hour):
+        script=meta.pop('script')
+        if library:meta['onDemand']=True
+        clips.append(render(meta,script))
+    return clips
+
+
 
 
 ISLAND = ZoneInfo('Europe/Isle_of_Man')
@@ -164,7 +281,8 @@ SOURCE_CATEGORY = {'Manx Radio sport news': 'sport', 'Manx Radio TT and Grand Pr
 def category(title, summary='', source=''):
     if source=='Manx Radio Sport': return 'sport'
     if source=='Manx Radio Business': return 'business'
-    if source=='Isle of Man Government': return 'government'
+    if source=='Isle of Man Government' or source.startswith('Government news'): return 'government'
+    if COMPANY.search(title):return 'business'
     text = f'{title} {summary}'
     if source in SOURCE_CATEGORY:
         return SOURCE_CATEGORY[source]
@@ -613,7 +731,9 @@ def news(now):
                 if item.tag.split('}')[-1] not in ('item','url'): continue
                 f = {el.tag.split('}')[-1]:(el.text or '').strip() for el in item.iter()}
                 url = f.get('link') or f.get('loc','')
-                title = ' '.join(f.get('title','').split()).rstrip('.')
+                title = ' '.join(unescape(f.get('title','')).split()).rstrip('.')
+                labels=' '.join((tag.text or '') for tag in item.iter() if tag.tag.split('}')[-1]=='category')
+                if PROMOTION.search(title+' '+labels) or re.search(r'\bsponsored\b',labels,re.I) or re.match(r'^sponsored\b\s*[:|–-]',title,re.I):continue
                 try:
                     stamp = (parsedate_to_datetime(f['pubDate']) if f.get('pubDate') else
                              datetime.fromisoformat(f['publication_date'])).timestamp()
@@ -842,9 +962,6 @@ MUSIC=[('aviation',
     'duration': 243,
     'video': 'aAkMkVFwAoo'}])]
 
-FRAMES=('{} reports, {}.', 'From {}. {}.', 'A headline from {}. {}.', 'In the news at {}. {}.',
-               'Reported by {}. {}.', 'According to {}, {}.')
-
 def records_for_day(day,feeds):
     records=[]
     for label,url in DOCUMENTS.items():
@@ -893,7 +1010,7 @@ def assemble_jobs(day,rows,state,hour):
     for t in rows:
         # A block ends with one attributed headline. Other headlines are not context for this join.
         block=t.get('kind')=='headlines' and not t.get('single')
-        title=t['citations'][-1]['label'].split(': ',1)[-1] if block else t['title']
+        title=t.get('lastHeadline') or (t['citations'][-1]['label'].split(': ',1)[-1] if block else t['title'])
         stories.append(dict(title=title,source=t['source'],summary=t.get('summary','') or '',clip=t))
     raw=json.loads(read_public(DATA,4000000))
     if not raw.get('roles'): raise ValueError('Empty dataset')
@@ -1032,7 +1149,58 @@ WORLD = {
     **{'GOV.UK · '+term:'https://www.gov.uk/search/news-and-communications.atom?keywords='+term.replace(' ','+')
        for term in ('Isle of Man','Crown Dependencies','Irish Sea','Heysham')}
 }
+LOCAL_PAGES={
+    'Isle of Man Chamber of Commerce':'https://www.iomchamber.org.im/news',
+    'Onchan District Commissioners':'https://www.onchan.org.im/news',
+    'Isle of Man Ship Registry':'https://www.iomshipregistry.com/news/',
+    'Isle of Man Post Office':'https://www.iompost.com/news',
+    'Douglas City Council':'https://www.douglas.gov.im/feed/',
+    'Castletown Commissioners':'https://www.castletown.gov.im/feed/',
+}
+
+def public_index(name,raw,now):
+    today=datetime.fromtimestamp(now,ISLAND).date()
+    host=urlsplit(LOCAL_PAGES[name]).netloc
+    text=raw.decode('utf8')
+    rows=[]
+    if name in ('Douglas City Council','Castletown Commissioners'):
+        if b'<!ENTITY' in raw.upper():raise ValueError('Unsafe council feed')
+        for item in ET.fromstring(raw).findall('./channel/item'):
+            try:
+                when=parsedate_to_datetime(item.findtext('pubDate') or '')
+                if when.timestamp()>now+120:continue
+                path=urlsplit(item.findtext('link') or '')
+                if path.scheme!='https' or path.netloc!=host:continue
+                if path.query and not re.fullmatch(r'(?:p|page_id)=\d+',path.query):continue
+                rows.append((path.path+('?'+path.query if path.query else ''),item.findtext('title') or '',when.astimezone(ISLAND).date().isoformat()))
+            except (ValueError,TypeError,OverflowError):continue
+    elif name=='Isle of Man Post Office':
+        for label,slug,stamp in re.findall(r'"([^"\\<>]{12,155})","([a-z0-9-]{5,180})","(\d{4}-\d\d-\d\d)"',text):
+            path='/news/'+slug
+            if 'href="'+path+'"' in text:rows.append((path,label,stamp))
+    elif name=='Isle of Man Ship Registry':
+        for path,label,when in re.findall(r'<h2><a href="(/news/[\w/-]+)">([^<>]+)</a></h2>\s*<span><time>([^<>]+)</time>',text):
+            try:rows.append((path,label,datetime.strptime(when,'%A %d %B %Y').date().isoformat()))
+            except ValueError:continue
+    elif name=='Isle of Man Chamber of Commerce':
+        for stamp,path,label in re.findall(r'<time datetime="(\d{4}-\d\d-\d\d)T[^"]+">[^<]+</time></span></div>\s*<div class="views-field views-field-title"><span class="field-content">\s*<a href="(/news/[\w-]+)"[^>]*>([^<>]+)</a>',text):
+            rows.append((path,label,stamp))
+    elif name=='Onchan District Commissioners':
+        for card in text.split('</li>'):
+            m=re.search(r'<a href="(/news/[\w/-]+)">.{0,1600}?<div class="title">([^<>]+)</div>.{0,800}?<time datetime="(\d{4}-\d\d-\d\d)"',card,re.S)
+            if m:rows.append(m.groups())
+    if not rows:raise ValueError('Missing public announcements')
+    for path,label,stamp in rows[:24]:
+        try:age=(today-date.fromisoformat(stamp)).days
+        except ValueError:continue
+        title=clean_heading(label)
+        if not title or PROMOTION.search(title) or not 0<=age<14 or not re.fullmatch(r'/(?:[\w][\w/-]*)?(?:\?(?:p|page_id)=\d+)?',path) or path=='/':continue
+        yield dict(publisher=name,url='https://'+host+path,date=stamp,title=title,method='Announcement')
+
+
+
 ISLAND_DESK = {
+    **LOCAL_PAGES,
     'Tynwald newsroom':'https://tynwald.org.im/about/news',
     'Manx consultations':'https://consult.gov.im/consultation_finder/',
     **{name:'https://www.manxradio.com/podcasts/'+slug+'/' for name,slug in (
@@ -1100,6 +1268,9 @@ def world_rows(name,raw,now):
         except (ValueError,TypeError,OverflowError):continue
 
 def island_rows(name,raw,now):
+    if name in LOCAL_PAGES:
+        yield from public_index(name,raw,now)
+        return
     text=raw.decode('utf-8')
     if name=='Tynwald newsroom':
         pattern=r'href="(https://tynwald\.org\.im/news/[\w-]+)"><div class="serif">([^<>]+)<span>(\d{4}/\d\d/\d\d)</span>'
@@ -1188,7 +1359,20 @@ def wider_reports(world,local,tracks,state,hour,day):
 
 def island_notice(local,state,hour,day):
     last=state.setdefault('localNotices',{})
-    for x in local:
+    for x in sorted(local,key=lambda x:(last.get(x['url'],-100),-date.fromisoformat(x['date']).toordinal())):
+        if x['method']=='Announcement':
+            # Notices stay attributed. Hold commercial copy and conflict stories off automated speech.
+            if (hour-last.get(x['url'],-100)<48 or (date.fromisoformat(day)-date.fromisoformat(x['date'])).days>7
+                or not re.search(r'opening hours|refuse|collections?|consultation|board statement|community champions|office hours|recycling|public meeting',x['title'],re.I)
+                or re.search(r'warning|disrupt|emergency|cancel|closure|risk|concern|security|delay|safety|today|tomorrow',x['title'],re.I)):continue
+            stamp=date.fromisoformat(x['date'])
+            script=[('Kit',f"Island notices. On {stamp.day} {stamp:%B}, {x['publisher']} issued this update."),
+                    ('Ellie',x['title']+'. The original notice is linked with this bulletin.')]
+            clip=render(dict(title=x['title'],kind='headlines',single=True,date=day,reportDate=x['date'],
+                   category='community',publisher=x['publisher'],source=x['url'],hosts='Kit and Ellie',
+                   citations=[dict(label=x['publisher']+' · '+x['date'],url=x['url'])]),script)
+            last[x['url']]=hour
+            return clip
         if x['method'] not in ('Opened','Published') or hour-last.get(x['url'],-100)<18:continue
         stamp=date.fromisoformat(x['date'])
         if (date.fromisoformat(day)-stamp).days>10:continue
@@ -1213,6 +1397,14 @@ DIRECTIONS=('Conversational, attentive and curious. Give the answer room.',
     'Clearly make-believe studio detective sketch. Whisper the joke, then debunk it in plain English.')
 
 DEBATES={
+'retail':(r'\b(?:franchises?|new store|new shop|store to open|shop to open)\b',[
+ 'If you ran a shop nearby, what would you want to know?|Would people stay and walk along the street afterwards?|Exactly. A busy doorway is one thing. A busy street is another.',
+ 'I’ve worked out the effect on the entire high street.|Already? How many shoppers did you count?|One. Me. And I’d forgotten my wallet.|Shall we leave the forecast there?',
+ 'My shopping list just says, milk, bread, local economic impact.|Which aisle is that in?|I was hoping you’d know.|Try asking the shop next door whether it’s any busier.',
+ 'A new name on a shopfront would get me into town.|But would you spend any more, Kit? Or move the same tenner down the road?|I might stay for lunch.|Now that’s the bit worth measuring.',
+ 'Every time I hear the word footfall I want to scream!|All right. Put it in plain English.|Do more people come down the street? And do they go into the next shop?|Much better. Slightly quieter next time.',
+ 'An entirely fictional case. Someone’s moved the high street.|Evidence, detective?|My map ends at the edge of the page.|Unfold it, Kit. Mystery solved.']),
+
 'rates':(r'\bSterling rates\b',[
  'What does a hold mean for a household in Peel?|First question, Kit. Which rate is their deal linked to?|So the vote tells us what happened in London. The terms tell us what happens at home.',
  'Four per cent. Shall I explain everybody’s mortgage in one number?|Lovely. And shall I measure every house in Douglas with one ruler?|Point taken. The contract matters.',
@@ -1300,7 +1492,7 @@ SPORT_TERMS=re.compile(
 SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Douglas weather|icy patches)\b',re.I)
 
 def debate_topic(t):
-    if t.get('publisher')=='Manx consultations':return
+    if t.get('publisher') in LOCAL_PAGES or t.get('publisher')=='Manx consultations':return
     if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
     title=t.get('lastHeadline') or t['title']
@@ -1345,9 +1537,10 @@ def add_discussions(tracks,state,hour):
 
 
 def select_music(tracks,library,manifest,state,hour):
-    alts={s['alternative']['song']:s['alternative'] for s in manifest['tracks']+manifest['jukebox'] if s.get('alternative')}
+    alts={s['alternative']['song']:s['alternative'] for s in manifest['tracks']+manifest.get('jukebox',[]) if s.get('alternative')}
     last=state.setdefault('music',{})
     def match(t):
+        if t.get('publisher') in LOCAL_PAGES or (t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t['citations'])):return
         title=t.get('lastHeadline') or t['title']
         if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
         if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search(
@@ -1365,27 +1558,27 @@ def select_music(tracks,library,manifest,state,hour):
                 return dict(r,kind='music',following=t['title'],cueHeadline=title,theme=topic,selectionReason=reason,
                             alternative=dict(alts[backup],theme=topic,reason=reason))
     candidates=[]
+    elapsed=list(accumulate((x['duration'] for x in tracks),initial=0))
     for i,t in enumerate(tracks):
-        if i<4 or sum(x['duration'] for x in tracks[:i+1])<120 or (t.get('kind') and not t.get('single') and not t.get('lastHeadline')) or t.get('bulletinHash') or not t.get('source'):continue
-        if i+1>=len(tracks) or tracks[i+1].get('bulletinHash') or tracks[i+1].get('kind')=='ad':continue
-        if tracks[i-1].get('kind')=='ad':continue
+        if i<4 or elapsed[i+1]<120 or (t.get('kind') and not t.get('single') and not t.get('lastHeadline')) or t.get('bulletinHash') or not t.get('source'):continue
+        if i+1>=len(tracks) or tracks[i+1].get('bulletinHash'):continue
         if song:=match(t):candidates.append((i,song))
     # If the only match is in the news library, bring that whole report forward.
     # No songs on their own, and no interruption between a report and related vacancies.
-    if not candidates and sum(t['duration'] for t in tracks)>=150:
-        slots=[i for i in range(4,len(tracks)) if sum(x['duration'] for x in tracks[:i])>=120
-               and not tracks[i].get('bulletinHash') and tracks[i].get('kind')!='ad'
-               and tracks[i-1].get('kind')!='ad']
+    if not candidates and elapsed[-1]>=150:
+        slots=[i for i in range(4,len(tracks)) if elapsed[i]>=120
+               and not tracks[i].get('bulletinHash')]
         for story in sorted(library,key=lambda t:state.get('news',{}).get(t['source'],-1)):
+            if story.get('sourceGroup') and any(t.get('sourceGroup')==story['sourceGroup'] for t in tracks):continue
             song=match(story)
             if not slots or not song:continue
             i=slots[0]
             tracks.insert(i,dict(story,single=True,onDemand=False))
             library.remove(story)
-            state.setdefault('news',{})[story['source']]=hour
+            for c in story.get('citations') or [dict(url=story['source'])]:state.setdefault('news',{})[c['url']]=hour
             candidates.append((i,song))
             break
-    if candidates and sum(t['duration'] for t in tracks)>=150:
+    if candidates and elapsed[-1]>=150:
         i,song=min(candidates,key=lambda pair:last.get(pair[1]['video'],-1))
         last[song['video']]=hour
         tracks.insert(i+1,song)
@@ -1420,6 +1613,7 @@ def main():
         state['vacancies']={'aired':{ref['url']:hour-1 for t in prev if t.get('bulletinHash')
                                    for ref in t.get('citations',[]) if '/role.php?id=' in ref['url']}}
     articles,feeds=news(now)
+    articles=[a for a in articles if a.get('date')]
     records=records_for_day(day,feeds)
     world,local=wider_desk(now,feeds)
     desk=[t for t in old if not t.get('kind') and t.get('source') and not t.get('bulletinHash') and t.get('date')==day]
@@ -1443,33 +1637,23 @@ def main():
     def duplicate(article):
         keys=words(article['title'])
         return article['url'] in covered or any(len(words(d['title'])&keys)>=2 for d in desk)
-    pool=[a for a in articles if not duplicate(a)] or articles
+    reports=business_updates(day,articles,state,hour)
+    updates=[u for u in reports if u['air']]
+    written={u['url'] for u in reports}
+    pool=[a for a in articles if not duplicate(a) and a['url'] not in written]
     last=state.get('news',{})
-    # Unheard first, then least recently broadcast. Break ties by publisher diversity and age.
-    used=set()
-    chosen=[]
-    for _ in range(min(6,len(pool))):
-        item=min((a for a in pool if a not in chosen),key=lambda a:(last.get(a['url'],-1),a['publisher'] in used,-a['stamp']))
-        chosen.append(item)
-        used.add(item['publisher'])
-    state['news']={a['url']:hour if a in chosen else last.get(a['url'],-1) for a in articles}
-    segments=[]
-    for segment in headline_segments(chosen,day,hour):
-        segment['lastHeadline']=segment['citations'][-1]['label'].split(': ',1)[-1]
-        script=segment.pop('script')
-        segments.append(render(segment,script))
-    # Always carry a pair of fresh individually attributed stories when supply permits.
-    # Fill missing desk slots with dated, clearly attributed headlines, never yesterday's features.
-    fillers=[a for a in pool if a not in chosen][:max(2,6-len(desk))]
-    for n,a in enumerate(fillers):
-        host=('Kit','Ellie')[n%2]
-        frame=('{} reports, {}.', 'From {}. {}.', 'A headline from {}. {}.', 'In the news at {}. {}.',
-               'Reported by {}. {}.', 'According to {}, {}.')[n%6]
-        desk.append(render(dict(kind='headlines',single=True,title=a['title'],date=day,category=a['category'],
-             publisher=a['publisher'],source=a['url'],hosts=host,
-             citations=[dict(label=a['publisher']+': '+a['title'],url=a['url'])]),
-             frame.format(a['publisher'],a['title']),host))
-        state['news'][a['url']]=hour
+    chosen=choose_news(pool,last,max(8,12-len(desk)),updates)
+    aired={a['url'] for a in chosen+updates}
+    state['news']={a['url']:hour if a['url'] in aired else last.get(a['url'],-1) for a in articles}
+    # End the block on a specific story. It is the only possible cue for the next exchange.
+    segments=render_groups([*chosen,*updates],day,hour)
+    if not segments and not desk:raise ValueError('No current reporting')
+    business=[{k:v for k,v in u.items() if k not in ('air','exchange')} for u in reports]
+    indexed=[a for a in articles if a['url'] not in written]+business
+    for a in articles:
+        if a['url'] not in written and COMPANY.search(a['title']) and a.get('category')=='business':
+            business.append(dict(a,method='Reported'))
+    business.sort(key=lambda a:a['date'],reverse=True)
     # Preserve every jobs handover by including the new reports before planning the joins.
     overseas=international(world,day,state,hour) or wider_reports(world,local,desk,state,hour,day)
     if overseas:desk.insert(1 if desk else 0,overseas)
@@ -1477,30 +1661,24 @@ def main():
     if civic:desk.append(civic)
     # Each headline block can lead into a vacancy on the subject of the final headline only.
     middle=(len(desk)+1)//2
-    rows=[segments[0],*desk[:middle],*segments[1:],*desk[middle:]]
+    rows=[*segments[:1],*desk[:middle],*segments[1:],*desk[middle:]]
     woven,complete=safe_jobs(day,rows,state,hour)
     if not complete:print('::warning::Employment coverage incomplete')
     tracks=[lead,*woven]
-    updates=[t for t in woven if t.get('bulletinHash')]
+    job_clips=[t for t in woven if t.get('bulletinHash')]
     if document:=notice(records,state,hour,day):
         place=2
         while place<len(tracks) and tracks[place].get('bulletinHash'):place+=1
         tracks.insert(place,document)
-    spots=[t for t in old if t.get('kind')=='ad']
-    gaps=[i for i in range(4,len(tracks)) if not tracks[i].get('bulletinHash') and not tracks[i-1].get('bulletinHash')]
-    if spots and gaps and len(tracks)>=8:
-        tracks.insert(gaps[len(gaps)//2],spots[hour%len(spots)])
-    library=[]
-    for n,a in enumerate([x for x in pool if x not in chosen and x not in fillers][:30]):
-        frame=FRAMES[n%len(FRAMES)]
-        host=('Kit','Ellie')[n%2]
-        library.append(render(dict(kind='headlines',title=a['title'],date=a['date'],category=a['category'],
-             publisher=a['publisher'],source=a['url'],hosts=host,onDemand=True,
-             citations=[dict(label=a['publisher']+': '+a['title'],url=a['url'])]),
-             frame.format(a['publisher'],a['title']),host))
+    remaining=choose_news([a for a in pool if a not in chosen],last,30)
+    library=render_groups(remaining,day,hour+3,library=True)
     add_discussions(tracks,state,hour)
     select_music(tracks,library,manifest,state,hour)
-    if not library:library=[dict(t,onDemand=True) for t in segments]
+    if not library:library=[dict(t,onDemand=True) for t in (segments or desk)]
+    groups=[t['sourceGroup'] for t in tracks if t.get('sourceGroup')]
+    if len(set(groups))!=len(groups):raise ValueError('Repeated publisher block')
+    if any(t.get('kind')=='ad' for t in tracks+library+manifest.get('cues',[])+manifest['jukebox']):
+        raise ValueError('Advertising is disabled')
 
 
     current=time.time()
@@ -1513,20 +1691,26 @@ def main():
     if time.time()-current>1800: raise ValueError('Build too old')
     # No cached data enters the site except validated public audio and the last two playlists.
     manifest.update(updated=current,expires=current+3*3600,epoch=current,tracks=tracks,library=library,clock=clock,run=os.environ.get('GITHUB_RUN_ID','local'),jobsComplete=complete)
-    manifest.update(modes=MODES,world=world,localDesk=local,feedCount=len(feeds),
+    manifest.update(modes=MODES,world=world,business=business,localDesk=local,feedCount=len(feeds),
                     sourceTotal=len(FEEDS)+len(DOCUMENTS)+len(WORLD)+len(ISLAND_DESK))
     raw=encode(manifest)
     name='edition-'+hashlib.sha256(raw).hexdigest()+'.json'
     (CACHE/name).write_bytes(raw)
     keep=set()
     playlists=sorted(CACHE.glob('edition-*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
+    # The pinned base predates the ad-free rundown. Exclude those static playlists too.
+    for legacy in RADIO.glob('edition-*.json'):
+        rows=json.loads(legacy.read_bytes()).get('tracks')
+        if not rows or any(t.get('kind')=='ad' for t in rows):
+            legacy.unlink()
     for i,p in enumerate(playlists):
         if i>=3:
             p.unlink()
             continue
         if p.name!='edition-'+hashlib.sha256(p.read_bytes()).hexdigest()+'.json':raise ValueError('Invalid playlist')
-        (RADIO/p.name).write_bytes(p.read_bytes())
         prev=json.loads(p.read_bytes())
+        if not prev.get('tracks') or any(t.get('kind')=='ad' for t in prev['tracks']):continue
+        (RADIO/p.name).write_bytes(p.read_bytes())
         for key in ('tracks','library','clock','cues','jukebox'):
             for t in prev.get(key,[]):
                 for variant in t.get('discussion',{}).values():
@@ -1539,8 +1723,12 @@ def main():
         if f.name in keep: (RADIO/'audio'/f.name).write_bytes(f.read_bytes())
         else: f.unlink()
     if any(not (RADIO/'audio'/file).is_file() for file in keep):raise ValueError('Missing audio')
+    for ad in old:
+        # Only prune obsolete advert copies inside the temporary build output.
+        if ad.get('kind')=='ad' and re.fullmatch('[a-f0-9]{64}',ad['id']) and ad['id']+'.wav' not in keep:
+            (RADIO/'audio'/(ad['id']+'.wav')).unlink(missing_ok=True)
     (RADIO/'manifest.json').write_bytes(raw)
-    (RADIO/'sources.json').write_bytes(encode(dict(date=day,items=articles+records+world+local,checked=now,feeds=feeds,run=manifest['run'])))
+    (RADIO/'sources.json').write_bytes(encode(dict(date=day,items=indexed+records+world+local,checked=now,feeds=feeds,run=manifest['run'])))
     page=SITE_DIR/'index.html'
     text,n=re.subn(r'manifest.updated < [\d.]+','manifest.updated < '+str(current),Path('player.html').read_text(encoding='utf8'))
     text,m=re.subn(r'edition-[a-f0-9]{64}.json',name,text)
@@ -1549,7 +1737,7 @@ def main():
     page.write_text(text.replace("'PAGE_BUILD_ID'",json.dumps(version)),encoding='utf8')
     (RADIO/'page.json').write_bytes(encode(dict(page=version)))
     memory.write_bytes(encode(state))
-    print(day,'feeds',len(feeds),'items',len(articles),'bulletins',len(updates),'clock',len(clock),'library',len(library))
+    print(day,'feeds',len(feeds),'items',len(articles),'bulletins',len(job_clips),'clock',len(clock),'library',len(library))
 
 if __name__=='__main__':
     main()
