@@ -1257,6 +1257,24 @@ def notice(records,state,hour,day):
          ('Ellie',' '.join(notes) or 'The published papers are linked on our programme page.')])
 
 
+# Withdrawn after audio review: a generated postscript contradicted the employer listing.
+WITHDRAWN_JOB_AUDIO = frozenset({'000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193'})
+
+def withdrawn_playlist(document):
+    content=encode(document)
+    return any(key.encode('ascii') in content for key in WITHDRAWN_JOB_AUDIO)
+
+
+def vacancy_turns(turns):
+    script=[]
+    for i,line in enumerate(turns):
+        cue=job_delivery(line)+' Speak only the supplied words. Never supply extra figures or dates.'
+        if i==len(turns)-1:
+            cue+=' Finish on the last printed word. No further dialogue or commentary.'
+        script.append((('Kit','Ellie')[i%2],line,cue))
+    return script
+
+
 def assemble_jobs(day,rows,state,hour):
     stories=[]
     for t in rows:
@@ -1285,7 +1303,8 @@ def assemble_jobs(day,rows,state,hour):
         if first:
             item['jobSheet']=sheet
             first=False
-        clip=render(dict(item,hosts='Kit and Ellie'),[(('Kit','Ellie')[i%2],line,job_delivery(line)) for i,line in enumerate(turns)])
+        clip=render(dict(item,hosts='Kit and Ellie'),vacancy_turns(turns))
+        if withdrawn_playlist(clip):raise ValueError('Withdrawn vacancy read')
         result.append(clip)
     if sum(bool(t.get('bulletinHash')) for t in result)!=len(bulletin.get('parts') or [bulletin]):
         raise ValueError('Incomplete jobs sequence')
@@ -2282,6 +2301,7 @@ def main():
     manifest.update(updated=current,expires=current+3*3600,epoch=current,tracks=tracks,library=library,clock=clock,run=os.environ.get('GITHUB_RUN_ID','local'),jobsComplete=complete)
     manifest.update(modes=MODES,world=world,business=business,localDesk=local,feedCount=len(feeds),
                     sourceTotal=len(FEEDS)+len(DOCUMENTS)+len(WORLD)+len(ISLAND_DESK))
+    if withdrawn_playlist(manifest):raise ValueError('Withdrawn recording in current playlist')
     raw=encode(manifest)
     name='edition-'+hashlib.sha256(raw).hexdigest()+'.json'
     (CACHE/name).write_bytes(raw)
@@ -2289,8 +2309,9 @@ def main():
     playlists=sorted(CACHE.glob('edition-*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
     # The pinned base predates the ad-free rundown. Exclude those static playlists too.
     for legacy in RADIO.glob('edition-*.json'):
-        rows=json.loads(legacy.read_bytes()).get('tracks')
-        if not rows or any(t.get('kind')=='ad' for t in rows):
+        document=json.loads(legacy.read_bytes())
+        rows=document.get('tracks')
+        if withdrawn_playlist(document) or not rows or any(t.get('kind')=='ad' for t in rows):
             legacy.unlink()
     for i,p in enumerate(playlists):
         if i>=3:
@@ -2298,7 +2319,7 @@ def main():
             continue
         if p.name!='edition-'+hashlib.sha256(p.read_bytes()).hexdigest()+'.json':raise ValueError('Invalid playlist')
         prev=json.loads(p.read_bytes())
-        if not prev.get('tracks') or any(t.get('kind')=='ad' for t in prev['tracks']):continue
+        if withdrawn_playlist(prev) or not prev.get('tracks') or any(t.get('kind')=='ad' for t in prev['tracks']):continue
         (RADIO/p.name).write_bytes(p.read_bytes())
         for key in ('tracks','library','clock','cues','jukebox'):
             for t in prev.get(key,[]):
@@ -2311,6 +2332,8 @@ def main():
                 if not t.get('video') and not t.get('audioUrl'):
                     if not re.fullmatch('[a-f0-9]{64}',t['id']):raise ValueError('Invalid clip')
                     keep.add(t['id']+'.wav')
+    for key in WITHDRAWN_JOB_AUDIO:
+        (RADIO/'audio'/(key+'.wav')).unlink(missing_ok=True)
     for f in CACHE.glob('*.wav'):
         if f.name in keep: (RADIO/'audio'/f.name).write_bytes(f.read_bytes())
         else: f.unlink()
