@@ -107,7 +107,7 @@ def newsroom(name):
     if name.startswith('Government news'):return 'Isle of Man Government'
     return 'Manx News' if name=='Manx.News' else name
 
-def headline_segments(items,today,hour=0):
+def headline_segments(items,today,hour=0,history=None):
     """One credit per newsroom. Keep the running order, date and link of each spoken item."""
     groups={}
     for a in items:
@@ -118,12 +118,14 @@ def headline_segments(items,today,hour=0):
     speaker=hour%2
     for n,(publisher,group) in enumerate(groups.items()):
         group.sort(key=lambda a:(bool(a.get('exchange')),a.get('date') or today))
+        if history is not None:end_on_story(group,history,hour)
         lines=[]
         if not n:
             lines.append(("The island headlines. Manxer hasn't checked them yet.",
                           "Here’s the press round-up. These reports await our own checks.",
                           "Across the island’s newsrooms. We haven’t independently verified these reports.")[hour%3])
         prev=None
+        detailed={id(a) for a in sorted((x for x in reversed(group) if x.get('exchange')),key=lambda v:v.get('method')!='Business report')[:2]}
         for j,a in enumerate(group):
             prefix=''
             if not j:prefix=frames[(hour+n)%len(frames)].format(publisher)+' '
@@ -131,25 +133,28 @@ def headline_segments(items,today,hour=0):
                 prefix={'sport':'In sport, ','travel':'On travel, ','business':'On the business pages, ',
                         'environment':'On the environment, ','entertainment':'In the arts, '}.get(a.get('category'),'')
             prev=a.get('category')
-            if a.get('exchange'):
-                lines.extend([prefix+a['exchange'][0],*a['exchange'][1:]])
-            else:
+            if not a.get('method','').startswith('Business') or id(a) not in detailed:
                 day=date.fromisoformat(a.get('date') or today)
                 if day.isoformat()==today and j and (group[j-1].get('date') or today)!=today:
                     prefix+='Today. '
                 elif day.isoformat()!=today and (not j or a['date']!=group[j-1].get('date')):
-                    prefix+=f"From {day.day} {day:%B}. "
+                    prefix+=f"On {day.day} {day:%B}. "
+            if id(a) in detailed:
+                lines.extend([prefix+a['exchange'][0],*a['exchange'][1:]])
+            else:
                 lines.append(prefix+a['title'].rstrip('.')+'.')
+        # On the studio version, keep dates clear and respond to the previous thought.
         turns=[(('Kit','Ellie')[(speaker+i)%2],line) for i,line in enumerate(lines)]
         speaker=(speaker+len(lines))%2
         last=group[-1]
         types=list(dict.fromkeys(a.get('category','general') for a in group))
         yield dict(kind='headlines',sourceGroup=publisher,publisher=publisher,
                    title=publisher+' · '+(str(len(group))+' stories · ' if len(group)>1 else '')+last['title'],
-                   lastHeadline=last['title'],source=last['url'],date=today,hosts='Kit and Ellie',
+                   lastHeadline=last['title'],finalEvent=last.get('event'),source=last['url'],date=today,hosts='Kit and Ellie',
                    category=last.get('category','general'),categories=types,
                    citations=[dict(label=f"{a['publisher']}: {a['title']}",url=a['url'],date=a.get('date') or today) for a in group],
-                   relatedSources=[c for a in group for c in a.get('relatedSources',[])],
+                   depth=[a['title'] for a in group if id(a) in detailed],
+                   relatedSources=[c for a in group if id(a) in detailed for c in a.get('relatedSources',[])],
                    script=turns)
 
 # Dated, manually written local business coverage. Never substitute a company's publicity copy.
@@ -230,15 +235,179 @@ def choose_news(pool,last,count,reserved=()):
         selected.append(a)
     return selected
 
-def render_groups(items,day,hour,library=False):
+def render_groups(items,day,hour,library=False,history=None):
     clips=[]
-    for meta in headline_segments(items,day,hour):
+    for meta in headline_segments(items,day,hour,history):
         script=meta.pop('script')
         if library:meta['onDemand']=True
-        clips.append(render(meta,script))
+        directed=[(speaker,line,'Ask the other presenter directly. Pause for the reply.' if line.endswith('?') else
+                   'Answer the question straight away, then ease into the detail.' if n and script[n-1][1].endswith('?') else
+                   'Conversational newsroom pace. A small reset at a change of subject. Take time over dates and place names.')
+                  for n,(speaker,line) in enumerate(script)]
+        try:clips.append(render(meta,directed))
+        except (ValueError,OSError,HTTPException,wave.Error):
+            if not meta['depth']:raise
+            # A long take can be rejected. Retry as plain attributed headlines.
+            short=[dict(a,exchange=None,relatedSources=[]) for a in items if newsroom(a['publisher'])==meta['sourceGroup']  ]
+            print('::warning::Using shorter attributed headlines for',meta['sourceGroup'])
+            clips.extend(render_groups(short,day,hour,library,history))
     return clips
 
 
+
+
+# Short features use published material, never endorsements or invented local offices.
+# These are background pieces. Each company returns every third edition with another angle.
+FEATURES=(
+ ('Mailbox Internet','What travels with a domain name?','post',
+  [('Companies House · incorporation','https://find-and-update.company-information.service.gov.uk/company/03091862'),
+   ('Mailbox Internet · service descriptions','https://www.mailbox.net.uk/')],
+  (('A business connection to declare. Manxer is linked to Mailbox Internet. What year would you put on its company registration?',
+    'Give me a clue. Had we got as far as broadband?',
+    'August nineteen ninety-five, according to Companies House.',
+    'Imagine giving someone an email address then. How long did you spend explaining the little at sign?'),
+   ('A question about moving premises. Would a business in Peel have to change its email address if it moved to Ramsey?',
+    'The street changes. Its internet domain can go with it.',
+    'Mailbox Internet, which has a business link with Manxer, lists domains, hosting and email separately. What’s the distinction?',
+    'Think of the bit after the at sign. That’s the domain. The mailbox is where the message lands.'))),
+ ('The Welbeck Hotel','Two Victorian buildings on Mona Drive','holiday',
+  [('Hotel history · buildings and dates','https://www.welbeckhotel.com/faq/'),
+   ('Isle of Man Today · 27 November handover report','https://www.iomtoday.co.im/news/isle-of-man-hotel-owner-retires-after-48-years-975938')],
+  (('On Mona Drive in Douglas, one hotel has two histories. The Welbeck has a business connection with Manxer.',
+    'Two histories? Are we talking about the change of ownership?',
+    'Go back a bit further. The hotel’s account says the family bought the Welbeck in nineteen seventy-eight. In ninety-four they bought the Bella Casa next door.',
+    'So when you walk along those corridors, you’re crossing between two Victorian buildings.'),
+   ('From the archives in Douglas. Manxer has a business connection with the Welbeck Hotel. In November twenty twenty-six, Isle of Man Today reported the end of forty-eight years of family ownership.',
+    'Forty-eight years takes you back to nineteen seventy-eight. Was the building the same size then?',
+    'No. According to the hotel’s history, the family added the neighbouring Bella Casa in nineteen ninety-four.',
+    'Two hotel buildings. I’d love to see the old floor plans side by side.'))),
+ ('Promptus AI','What happens after the first frame?','animation',
+  [('Promptus · image-to-video comparison, 28 October','https://www.promptus.ai/blog/local-image-to-video-five-models-tested'),
+   ('Promptus · image-to-3D workflow','https://www.promptus.ai/blog/image-to-3d-game-asset-godot')],
+  (('A little experiment. Imagine a still photo of Peel Harbour. Which way does the boat move?',
+    'You can’t tell from a photograph.',
+    'Exactly. Promptus, an A I company linked to Manxer, published its own comparison. Five video models started with the same picture.',
+    'And the movement after that first frame is a guess. Worth remembering next time a clip looks like eyewitness footage.'),
+   ('This is a company demonstration from Promptus, which has a business connection with Manxer. It shows how to turn one picture into a three dimensional object for a game.',
+    'So if I give it the front of a tram on the promenade, what happens when I walk round the back?',
+    'It has to invent the view you didn’t give it.',
+    'Fine for an imaginary tram. For a museum model, I’d want another photograph.'))),
+)
+
+def company_feature(day,hour):
+    name,title,theme,links,variants=FEATURES[hour%len(FEATURES)]
+    slot=hour//len(FEATURES)
+    lines=variants[slot%len(variants)]
+    script=[(('Kit','Ellie')[(i+slot//2)%2],line,
+             'Magazine conversation. Give the question a beat. Reply to the previous thought, no sales voice.')
+            for i,line in enumerate(lines)]
+    return render(dict(kind='feature',title=name+' · '+title,company=name,featureTheme=theme,date=day,
+        category='business',publisher='Manxer Radio',hosts='Kit and Ellie',source=links[0][1],
+        citations=[dict(label=label,url=url) for label,url in links],
+        disclosure='Business linked to Manxer · background feature',lines=lines),script)
+
+# Desk-written context keyed to the exact source item. A changed headline or date retires the lines.
+# A related reference can report the same announcement. It is never counted as an independent confirmation.
+CONTEXT = {
+    ('https://www.iomtoday.co.im/news/entertainment/thousand-young-people-help-imagine-the-isle-of-man-in-2050-982027', '2026-12-20', 'Thousand young people help imagine the Isle of Man in 2050'):
+        ('future',
+         ['At the Manx Museum, you can hear what the island might sound like in twenty fifty.', 'Who are we listening to?',
+          'Twelve imagined islanders. Around a thousand teenagers helped shape the exhibition, and pupils at Castle '
+          'Rushen High School lent their voices to some of the characters.',
+          'So you hear the future in the voices of the people who’ll be living it.'],
+         [('Manx News · same exhibition', 'https://www.manx.news/future-history-exhibition-at-manx-museum/')]),
+    ('https://www.manx.news/future-history-exhibition-at-manx-museum/', '2026-12-20', 'Future History Exhibition at Manx Museum'):
+        ('future',
+         ['At the Manx Museum, you can hear what the island might sound like in twenty fifty.', 'Who are we listening to?',
+          'Twelve imagined islanders. Around a thousand teenagers helped shape the exhibition, and pupils at Castle '
+          'Rushen High School lent their voices to some of the characters.',
+          'So you hear the future in the voices of the people who’ll be living it.'],
+         [('Isle of Man Today · same exhibition',
+           'https://www.iomtoday.co.im/news/entertainment/thousand-young-people-help-imagine-the-isle-of-man-in-2050-982027')]),
+    ('https://www.iomtoday.co.im/environment/isle-of-man-biosphere-marks-10th-anniversary-with-12-highlights-from-2026-981564', '2026-12-20', 'Isle of Man Biosphere marks 10th anniversary with 12 highlights from 2026'):
+        ('decade',
+         ['The island’s Biosphere team has picked twelve highlights from its tenth anniversary year.',
+          'When we say Biosphere, are we talking about the countryside?',
+          'The designation covers the whole island. UNESCO’s UK commission describes it as the first entire '
+          'jurisdiction to be included.',
+          'That puts a street in Douglas in the same picture as the uplands.'],
+         [('UK National Commission for UNESCO · scope',
+           'https://unesco.org.uk/our-network/biospheres/biosphere-isle-of-man'),
+          ('Biosphere Isle of Man · review',
+           'https://www.biosphere.im/news/reflecting-on-a-decade-of-unesco-biosphere-status')]),
+    ('https://www.manxradio.com/news/isle-of-man-news/improvements-to-be-made-to-administration-of-reserved-parking/', '2026-12-20', 'Improvements to be made to administration of reserved parking'):
+        ('permits',
+         ['A review of reserved parking will look at applications, appeals and how permits are managed.',
+          'What about a relative who helps someone at home but lives elsewhere?',
+          'That’s one of the questions for the department. The report describes a review. It doesn’t say eligibility '
+          'has changed.'],
+         ()),
+    ('https://www.manxradio.com/news/isle-of-man-news/new-displays-planned-to-detail-villages-history/', '2026-12-20', "New displays planned to detail village's history"):
+        ('foxdale',
+         ['Foxdale Heritage has applied for two signs about the village’s history.', 'Where would they go?',
+          'One by the community garden at Mines Road. The other on the side of the Baltic Inn. Both are proposals.'],
+         ()),
+    ('https://www.manx.news/primary-schools-earn-manx-language-award/', '2026-12-20', 'Primary Schools Earn Manx Language Award'):
+        ('gaelic',
+         ['Six primary schools have picked up an award for using Manx in everyday school life.',
+          'Which schools took part?',
+          'Arbory, Ashley Hill and Ballaugh. And Dhoon, Kewaigue and Sulby. They took part in the education '
+          'department’s pilot.'],
+         ()),
+    ('https://www.manx.news/doolish-calling-gaelic-songs-given-punk-twist/', '2026-12-20', 'Doolish Calling: Gaelic Songs given Punk Twist'):
+        ('arrangement',
+         ['Two traditional Manx songs have been given new arrangements. One of the sounds in the mix is punk.',
+          'What survives when you change the whole sound of a song?',
+          'I’d listen for the shape of the tune. Then I’d try the older version and see where they part company.'],
+         [('Culture Vannin · the recordings',
+           'https://culturevannin.im/news/from-the-past-to-punk---new-adaptions-of-manx-gaelic-songs-released-966543/')]),
+    ('https://www.iomtoday.co.im/news/entertainment/new-guide-aims-to-increase-use-of-manx-gaelic-on-isle-of-man-signage-981771', '2026-12-20', 'New guide aims to increase use of Manx Gaelic on island signage'):
+        ('signage',
+         ['A new guide from Destination First looks at putting Manx Gaelic on signs.',
+          'Are we talking about street names here?',
+          'Those, and signs you’d pass on a country walk. It covers new signs and replacements, so it matters when an '
+          'old one comes down.'],
+         [('Manx.News · coverage of the same guide',
+           'https://www.manx.news/new-guide-to-adding-manx-gaelic-to-signage/')]),
+    ('https://www.iomtoday.co.im/news/douglas-mayor-recognises-duo-for-community-work-981566', '2026-12-20', 'Douglas Mayor recognises duo for community work'):
+        ('civic',
+         ['Two people in Douglas have been recognised for helping their community.', 'How were they chosen?',
+          'A panel considered nominations for the Community Champion and Young Hero awards. The council has published '
+          'the stories behind them.'],
+         [('Douglas City Council · award announcement',
+           'https://www.douglas.gov.im/2026/12/17/mayor-recognises-douglas-community-champions/')]),
+}
+
+def programme_copy(articles):
+    expanded=[]
+    seen=set()
+    for item in articles:
+        key=(item['url'],item.get('date'),item['title'])
+        if key in CONTEXT:
+            event,lines,refs=CONTEXT[key]
+            if event in seen:continue
+            seen.add(event)
+            item=dict(item,exchange=lines,event=event,relatedSources=[dict(label=l,url=u) for l,u in refs])
+        elif item.get('detail'):
+            item=dict(item,exchange=[item['title'].rstrip('.')+'.',item['detail']])
+        expanded.append(item)
+    return expanded
+
+def feed_detail(title,description):
+    """Use narrowly defined factual fields from the same public RSS item, never an unchecked paragraph."""
+    if not description or len(description)>1200 or HEADLINE_HOLD.search(title) or HEALTH_SERVICE.search(title):return
+    text=' '.join(unescape(re.sub(r'<[^>]*>',' ',description)).split())
+    if (not text or PROMOTION.search(text) or HEADLINE_HOLD.search(text) or
+        re.search(r'not |never |may |might |could |cancel|postpon|warning|alleg|disrupt|unless|except|delay|expected|propos|question|[?]',text,re.I)):return
+    if re.search(r'\b(?:concert|festival|performance|exhibition|recital|talk|workshop|show|market|event|race)\b',title,re.I):
+        m=re.fullmatch(r'(?:The )?(?:event|concert|festival|performance|exhibition|recital|talk|workshop|show|market|race) (?:takes place|will be held|is being held|is taking place|will take place) at (?:the )?(Manx Museum|Villa Marina|Gaiety Theatre|Erin Arts Centre|National Sports Centre|Peel Centenary Centre|Castle Rushen|Palace Cinema|Laxey Working Men’s Institute)(?: on (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))?[.!]?',text,re.I)
+        if m and m[1].lower() not in title.lower():
+            return 'The venue in the listing is '+m[1]+'.'
+    if re.search(r'\b(?:planning|plans|application|proposal)\b',title,re.I) and re.fullmatch(
+            r'(?:A )?planning application (?:has been )?(?:submitted|lodged)[.]?',text,re.I):
+        return 'The report puts this at the application stage. A decision is a separate step.'
+    if re.search(r'\bretirement\b',title,re.I) and re.fullmatch(r'Recruitment for successor will commence in 20\d\d[.]?',text,re.I):
+        return 'The search for a replacement is due to start in '+text.rstrip('.')[-4:]+'.'
 
 
 ISLAND = ZoneInfo('Europe/Isle_of_Man')
@@ -769,7 +938,8 @@ def news(now):
                 for word, spoken in SPOKEN.items(): title = re.sub(rf'\b{word}\b', spoken, title)
                 if any(w.upper() not in KNOWN_INITIALS for w in re.findall(r'\b[A-Z]{2,6}s?\b',title)): continue
                 seen.add(url)
-                items.append(dict(title=title,url=url,publisher='Isle of Man Government' if publisher.startswith('Government news') else publisher,method='feed',
+                detail=feed_detail(title,f.get('description',''))
+                items.append(dict(title=title,url=url,detail=detail,publisher='Isle of Man Government' if publisher.startswith('Government news') else publisher,method='feed',
                                   date=datetime.fromtimestamp(stamp,ISLAND).date().isoformat(),
                                   category=category(title, source=publisher),stamp=stamp))
             feeds.append(publisher)
@@ -866,7 +1036,7 @@ MUSIC=[('aviation',
     'duration': 214.581,
     'video': 'HgzGwKwLmgM'}]),
  ('sea',
-  '\\b(ferry|ferries|sailing|steam packet|manxman)\\b',
+  '\\b(ferry|ferries|sailing|steam packet|manxman|sea services agreement)\\b',
   'Sidewalk Shade',
   [{'id': 'd46cbf829c84c6cb0d11f98884c2e8243b574f87331e81073a2b3bde1711d68c',
     'title': 'Christopher Cross — Sailing',
@@ -1168,6 +1338,11 @@ WORLD = {
        for term in ('Isle of Man','Crown Dependencies','Irish Sea','Heysham')}
 }
 LOCAL_PAGES={
+    'Culture Vannin':'https://culturevannin.im/news/',
+    'Manx Wildlife Trust':'https://www.mwt.im/news',
+    'Isle of Man Arts Council':'https://www.iomarts.com/news',
+    'Isle of Man TT':'https://www.iomttraces.com/latest/news/',
+    'Manx SPCA':'https://www.manxspca.com/feed/',
     'Isle of Man Chamber of Commerce':'https://www.iomchamber.org.im/news',
     'Onchan District Commissioners':'https://www.onchan.org.im/news',
     'Isle of Man Ship Registry':'https://www.iomshipregistry.com/news/',
@@ -1181,7 +1356,7 @@ def public_index(name,raw,now):
     host=urlsplit(LOCAL_PAGES[name]).netloc
     text=raw.decode('utf8')
     rows=[]
-    if name in ('Douglas City Council','Castletown Commissioners'):
+    if name in ('Douglas City Council','Castletown Commissioners','Manx SPCA'):
         if b'<!ENTITY' in raw.upper():raise ValueError('Unsafe council feed')
         for item in ET.fromstring(raw).findall('./channel/item'):
             try:
@@ -1192,6 +1367,25 @@ def public_index(name,raw,now):
                 if path.query and not re.fullmatch(r'(?:p|page_id)=\d+',path.query):continue
                 rows.append((path.path+('?'+path.query if path.query else ''),item.findtext('title') or '',when.astimezone(ISLAND).date().isoformat()))
             except (ValueError,TypeError,OverflowError):continue
+    elif name=='Culture Vannin':
+        for card in text.split('</li>'):
+            m=re.search(r'href="(/news/[\w/-]+)"[^>]*>.{0,1800}?<h3>([^<]+)</h3>\s*<p class="date">\s*\w+, (\d+ \w+ \d{4})',card,re.S)
+            if m:
+                for fmt in ('%d %b %Y','%d %B %Y'):
+                    try:published=datetime.strptime(m[3],fmt)
+                    except ValueError:continue
+                    rows.append((m[1],m[2],published.date().isoformat()))
+                    break
+    elif name=='Manx Wildlife Trust':
+        rows=re.findall(r'href="(/news/[\w/-]+)" rel="bookmark"\s*><span>([^<]+)</span>\s*</a>\s*</h2>.{0,440}?<time datetime="(\d{4}-\d\d-\d\d)T',text,re.S)
+    elif name=='Isle of Man Arts Council':
+        for path,label,stamp in re.findall(r'href="https://www\.iomarts\.com(/news/[\w/-]+)">.{0,800}?<h2 class="name">([^<]+)</h2>\s*<h3 class=" position">(\d{4}/\d\d/\d\d)',text,re.S):
+            rows.append((path,label,stamp.replace('/','-')))
+    elif name=='Isle of Man TT':
+        for stamp,label,path in re.findall(r'"editorialPublishedAt":"(\d{4}-\d\d-\d\d)T[^"]+".{0,320}?"title":"([^"<>]{12,155})".{0,940}?"pagePath":"(/latest/news/[\w/-]+)"',text.replace('\\"','"'),re.S):
+            rows.append((path,label,stamp))
+
+
     elif name=='Isle of Man Post Office':
         for label,slug,stamp in re.findall(r'"([^"\\<>]{12,155})","([a-z0-9-]{5,180})","(\d{4}-\d\d-\d\d)"',text):
             path='/news/'+slug
@@ -1510,7 +1704,7 @@ SPORT_TERMS=re.compile(
 SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Douglas weather|icy patches)\b',re.I)
 
 def debate_topic(t):
-    if t.get('publisher') in LOCAL_PAGES or t.get('publisher')=='Manx consultations':return
+    if t.get('publisher') in LOCAL_PAGES or t.get('kind')=='feature' or t.get('publisher')=='Manx consultations':return
     if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
     title=t.get('lastHeadline') or t['title']
@@ -1554,56 +1748,255 @@ def add_discussions(tracks,state,hour):
         if len(done)>=3:break
 
 
+MUSIC=[('future',
+  '\\b(?:2050|future history)\\b',
+  'George Street Shuffle',
+  [{'artist': 'Fleetwood Mac',
+    'duration': 224,
+    'id': '801d85cc433107266382918acdab119da67523c66ddb7d79387cc47bcca7ce44',
+    'provider': 'Fleetwood Mac',
+    'releaseYear': 1977,
+    'song': "Don't Stop",
+    'source': 'https://www.youtube.com/watch?v=QV9JJmSCiI8',
+    'title': "Fleetwood Mac — Don't Stop",
+    'video': 'QV9JJmSCiI8'}]),
+ ('post',
+  '\\b(?:postal|post office|mailbox|mail delivery)\\b',
+  'George Street Shuffle',
+  [{'artist': 'The Police',
+    'duration': 261,
+    'id': '2ba0c67c024aaa7bae049d5c02ef418178db4e1101b184bbb3e9af142a18e1b5',
+    'provider': 'ThePoliceVEVO',
+    'releaseYear': 1979,
+    'song': 'Message in a Bottle',
+    'source': 'https://www.youtube.com/watch?v=MbXWrmQW-OE',
+    'title': 'The Police — Message in a Bottle',
+    'video': 'MbXWrmQW-OE'}]),
+ ('animation',
+  '\\b(?:animation|animated films?|music videos?)\\b',
+  'Highlight Reel',
+  [{'artist': 'a-ha',
+    'duration': 244,
+    'id': 'd2b5dd255988d98c10c61d16f456d7e45c798dd6c0375b6e79d65ac66618fe24',
+    'provider': 'a-ha',
+    'releaseYear': 1985,
+    'song': 'Take On Me',
+    'source': 'https://www.youtube.com/watch?v=djV11Xbc914',
+    'title': 'a-ha — Take On Me',
+    'video': 'djV11Xbc914'}]),
+ ('move',
+  '\\b(?:relocat(?:ion|ing|es?)|move on North Quay|new premises)\\b',
+  'Sidewalk Shade',
+  [{'artist': 'M People',
+    'duration': 213,
+    'id': '000c7edbc3142bd784df075e49a1139b5a135426cd817b02151eb37a273027aa',
+    'provider': 'MPeopleVEVO',
+    'releaseYear': 1993,
+    'song': 'Moving On Up',
+    'source': 'https://www.youtube.com/watch?v=zkHOVJINRD8',
+    'title': 'M People — Moving On Up',
+    'video': 'zkHOVJINRD8'}]),
+ ('holiday',
+  '\\b(?:hotels?|holidaymakers?|tourism)\\b',
+  'Adding the Sun',
+  [{'artist': 'Madonna',
+    'duration': 259,
+    'id': 'b8e28f7424a1dd4e07021224a70b6017a0c83473397fdfcf0d845061d77d87a8',
+    'provider': 'Madonna',
+    'releaseYear': 1983,
+    'song': 'Holiday',
+    'source': 'https://www.youtube.com/watch?v=p7cjMjgPHzM',
+    'title': 'Madonna — Holiday',
+    'video': 'p7cjMjgPHzM'}]),
+ ('office',
+  '(?!)',
+  'Sidewalk Shade',
+  [{'artist': 'Dolly Parton',
+    'duration': 154,
+    'id': '285fd958fd37aa505950ae0626cabbcd9b11230beb2d3ddb98e9275f71303133',
+    'provider': 'DollyPartonVEVO',
+    'releaseYear': 1980,
+    'song': '9 to 5',
+    'source': 'https://www.youtube.com/watch?v=UbxUSsFXYo4',
+    'title': 'Dolly Parton — 9 to 5',
+    'video': 'UbxUSsFXYo4'}])]+MUSIC
+
+# The final spoken story or the final advertised role must supply the musical idea.
+# Music is a separate item. It never changes the jobs recording or an approved report.
+MUSIC.append(('history', '\\b(?:village.s history|heritage trail)\\b', 'George Street Shuffle', [{'artist': 'Take That', 'duration': 218, 'id': '5aa5ab510fbf601d7b855e8174ecfaf97026abf74e853548cf3bde93611e9c2a', 'provider': 'Take That', 'releaseYear': 1993, 'song': 'Everything Changes', 'source': 'https://www.youtube.com/watch?v=QzHIxigdlgQ', 'title': 'Take That — Everything Changes', 'video': 'QzHIxigdlgQ'}]))
+THEME_LINES={
+    'history':'Think of a street you knew as a child. How much of it would you recognise today?',
+    'future':'We’ve just been imagining tomorrow. There’s a record with its eyes on exactly that.',
+    'time':'All that looking back. If you could have just one of those days again, which would it be?',
+    'post':'For the next message, forget the inbox. How about a bottle and a very patient postman?',
+    'animation':'From pictures that move to a music video where pencil drawings came to life.',
+    'holiday':'That’s got me thinking about time off. What would you put on for the first day of a holiday?',
+    'office':'One last thing about those hours. The title of the next record is purely musical.',
+    'move':'A change of address calls for a little moving music.',
+    'aviation':'We’ve been talking aviation. I’ve got just the record for take-off.',
+    'sport':'What would you want to hear when you’ve just won? I’d have this one.',
+    'racing':'From the race circuit to a track that barely draws breath.',
+    'sea':'From the island’s sea links to a record with salt air in it.',
+    'rail':'There’s a train in the story, and another in the title of this one.',
+    'road':'If we’re taking the long way round, let’s put something on for the drive.',
+    'weather':'There’s a little more weather in the title of this next one.',
+    'christmas':'You can put the tinsel away for a minute. I’ve got Christmas on the turntable.',
+    'music':'What makes a tune stick with you? Sometimes all it takes is the first line.',
+    'dance':'If you’ve got a bit of room in the kitchen, now’s your moment.',
+    'school':'From the classroom to a song about the things they teach us.',
+    'housing':'After that story about homes, I think you’ll recognise this address.',
+    'telephone':'From the telephone to the record that’s still waiting for someone to pick up.',
+}
+SPECIAL_LINES={
+    ('foxdale','history'):'Those two signs in Foxdale could show how the village has changed. I think I know the title you’re reaching for.',
+    ('future', 'future'):'Twelve stories from twenty fifty. Which way do we go from here?',
+    ('arrangement', 'music'):'Take a tune you know and give it a different sound. That’s quite a love letter to music.',
+    ('decade', 'time'):'Ten years of the island as a Biosphere. If you could go back to the start, what would you do differently?',
+    ('gaelic', 'school'):'Six primary schools, and a language that belongs in the playground too. That’s got me thinking about what we learn at school.',
+}
+JOB_THEMES=(
+    ('post',r'\b(?:postal|postman|postwoman|postperson|mail sorter|post office)\b'),
+    ('aviation',r'\b(?:airport|aviation|aircraft|flight attendant|pilot)\b'),
+    ('rail',r'\b(?:railway|tramway|train driver|locomotive)\b'),
+    ('sea',r'\b(?:ferry|seafarer|deckhand|steam packet|harbour master)\b'),
+    ('school',r'\b(?:teacher|teaching assistant|school|classroom assistant)\b'),
+    ('road',r'\b(?:driver|highways|driving instructor)\b'),
+    ('office',r'\b(?:administrator|administration officer|office manager|finance officer|secretary|office assistant|clerical)\b'),
+)
+JOB_LINES={
+    'post':'That last vacancy put the post in my head. Here’s a decidedly less reliable way to send a message.',
+    'aviation':'A job in aviation. What would you put on for the journey to your first shift?',
+    'rail':'Working on the railway sounds like my cue to dig out a train song.',
+    'sea':'A job with a maritime connection. Let’s stay out on the water for this one.',
+    'school':'From a job in education to a song about what we learn in a classroom.',
+    'road':'For anyone who drives for a living, this is my pick for the road.',
+    'office':'That office job gave me an idea. Don’t take the song title as the working hours, though.',
+}
+
+music_keys={k for k,_,_,_ in MUSIC}
+if (music_keys!=set(THEME_LINES) or not ({k for k,_ in JOB_THEMES}|{a[2] for a in FEATURES}|{'school'})<=music_keys
+        or set(JOB_LINES)!={k for k,_ in JOB_THEMES} or any(t not in music_keys for _,t in SPECIAL_LINES)):
+    raise ValueError('Music and presenter themes disagree')
+
+def cue_title(track):
+    if track.get('bulletinHash'):
+        refs=track.get('citations') or []
+        if not refs or '/role.php?id=' not in refs[-1]['url']:return ''
+        return refs[-1]['label']
+    return track.get('lastHeadline') or track['title']
+
+def cue_topic(t):
+    title=cue_title(t)
+    if t.get('bulletinHash'):
+        if re.search('care|nurs|health|abuse|medical|hospice|emergency|safety|police|funeral|mental|hospital|prison',title,re.I):return
+        return next((k for k,pattern in JOB_THEMES if re.search(pattern,title,re.I)),None)
+    if t.get('featureTheme'):return t['featureTheme']
+    if t.get('publisher') in LOCAL_PAGES or t.get('international') or t.get('verification'):return
+    if t.get('kind') and not (t.get('lastHeadline') or t.get('single')):return
+    if not t.get('source') or HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
+    if t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t.get('citations',[])):return
+    if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search(
+        r'safety|injur|emergency|hardship|evict|unaffordable|concern|complaint|security|incident|hospice|accident|patient|charity|memorial|funeral|'
+        r'crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
+    if (t.get('finalEvent') or t.get('event'))=='gaelic':return 'school'
+    for key,pattern,_,_ in MUSIC:
+        if key=='road' and re.search('cycli|road race|marathon|walking|athletics',title,re.I):continue
+        if key=='sport' and re.search('former|reigning|visiting|legal|funding|election',title,re.I):continue
+        if key=='christmas' and (t.get('category')=='sport' or SPORT_TERMS.search(title)):continue
+        if re.search(pattern,title,re.I):return key
+
+def end_on_story(group,history,hour):
+    # Move a suitable report to the end before recording. Its date and credit move with it.
+    choices=[]
+    for n,a in enumerate(group):
+        key=cue_topic(dict(a,source=a.get('url')))
+        if not key:continue
+        songs=next(r[3] for r in MUSIC if r[0]==key)
+        age=min(history.get(song['video'],-100) for song in songs)
+        if hour-age>=8:choices.append((not a.get('event'),age,n))
+    if choices:group.append(group.pop(min(choices)[2]))
+
+def record_intro(song,story,hour):
+    theme=song['theme']
+    text=(JOB_LINES[theme] if story.get('bulletinHash') else
+          SPECIAL_LINES.get((story.get('finalEvent'),theme)) or THEME_LINES[theme])
+    artist=song['artist'].replace('&','and')
+    title=song['song'].replace('9 to 5','Nine to Five')
+    replies=(f'My pick is {artist}, with {title}.',f'I’d go for {title}, by {artist}.',
+             f'That brings me to {artist}. {title}.',f'On the record deck, {title}. That’s {artist}.')
+    speakers=('Kit','Ellie') if hour%2 else ('Ellie','Kit')
+    lines=[text,replies[hour%len(replies)]]
+    script=[(host,line,'A short, warm music handover. Let the title land, then leave the downbeat clear.')
+            for host,line in zip(speakers,lines)]
+    return render(dict(kind='link',title='Kit and Ellie introduce '+song['song'],lines=lines),script)
+
+def feature_safe(tracks):
+    return all(any(x.get('sourceGroup') for x in tracks[i+1:]) for i,t in enumerate(tracks) if t.get('kind')=='feature')
+
 def select_music(tracks,library,manifest,state,hour):
     alts={s['alternative']['song']:s['alternative'] for s in manifest['tracks']+manifest.get('jukebox',[]) if s.get('alternative')}
     last=state.setdefault('music',{})
     def match(t):
-        if t.get('publisher') in LOCAL_PAGES or (t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t['citations'])):return
-        title=t.get('lastHeadline') or t['title']
-        if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
-        if HEADLINE_HOLD.search(title) or SOLEMN.search(title) or re.search(
-            r'safety|injur|emergency|hardship|'
-            r'evict|unaffordable|concern|complaint|security|incident|hospice|accident|patient|charity|memorial|funeral|'
-            r'crisis|disaster|redundan|closure|tariff|delay|warning|evacuat|cancel|layoff|disrupt|price rise',title,re.I):return
-        for topic,pattern,backup,choices in MUSIC:
-            if topic=='road' and re.search('cycli|road race|marathon|walking|athletics',title,re.I):continue
-            if topic=='sport' and re.search('former|reigning|visiting|legal|funding|election',title,re.I):continue
-            if topic=='christmas' and (t.get('category')=='sport' or SPORT_TERMS.search(title)):continue
-            if not re.search(pattern,title,re.I) or backup not in alts:continue
-            for r in sorted(choices,key=lambda c:last.get(c['video'],-1)):
-                if hour-last.get(r['video'],-100)<8:continue
-                reason=f'Chosen for “{title}” · {topic}.'
-                return dict(r,kind='music',following=t['title'],cueHeadline=title,theme=topic,selectionReason=reason,
-                            alternative=dict(alts[backup],theme=topic,reason=reason))
-    candidates=[]
-    elapsed=list(accumulate((x['duration'] for x in tracks),initial=0))
-    for i,t in enumerate(tracks):
-        if i<4 or elapsed[i+1]<120 or (t.get('kind') and not t.get('single') and not t.get('lastHeadline')) or t.get('bulletinHash') or not t.get('source'):continue
-        if i+1>=len(tracks) or tracks[i+1].get('bulletinHash'):continue
-        if song:=match(t):candidates.append((i,song))
-    # If the only match is in the news library, bring that whole report forward.
-    # No songs on their own, and no interruption between a report and related vacancies.
-    if not candidates and elapsed[-1]>=150:
-        slots=[i for i in range(4,len(tracks)) if elapsed[i]>=120
-               and not tracks[i].get('bulletinHash')]
-        for story in sorted(library,key=lambda t:state.get('news',{}).get(t['source'],-1)):
-            if story.get('sourceGroup') and any(t.get('sourceGroup')==story['sourceGroup'] for t in tracks):continue
-            song=match(story)
-            if not slots or not song:continue
-            i=slots[0]
-            tracks.insert(i,dict(story,single=True,onDemand=False))
-            library.remove(story)
-            for c in story.get('citations') or [dict(url=story['source'])]:state.setdefault('news',{})[c['url']]=hour
-            candidates.append((i,song))
-            break
-    if candidates and elapsed[-1]>=150:
-        i,song=min(candidates,key=lambda pair:last.get(pair[1]['video'],-1))
-        last[song['video']]=hour
-        tracks.insert(i+1,song)
+        key=cue_topic(t)
+        if not key:return
+        _,_,backup,choices=next(row for row in MUSIC if row[0]==key)
+        if backup not in alts:return
+        for r in sorted(choices,key=lambda c:last.get(c['video'],-100)):
+            if hour-last.get(r['video'],-100)<8:continue
+            title=cue_title(t)
+            kind='vacancy' if t.get('bulletinHash') else 'feature' if t.get('company') else 'story'
+            reason=f'Chosen for “{title}” · {key}.'
+            return dict(r,kind='music',following=t['title'],cueHeadline=title,theme=key,cueKind=kind,
+                        cueSource=t['citations'][-1]['url'] if kind=='vacancy' else t['source'],selectionReason=reason,
+                        alternative=dict(alts[backup],theme=key,reason=reason))
+    def options(tracks):
+        elapsed=list(accumulate((x['duration'] for x in tracks),initial=0))
+        # Aim for two minutes of speech. Short editions can play one record after 90 seconds
+        # if there is still a report to come. Do not move a jobs exchange away from its report.
+        candidates=[]
+        for i,t in enumerate(tracks[:-1]):
+            if i<3 or elapsed[i+1]<90 or tracks[i+1].get('bulletinHash'):continue
+            if not any(not x.get('bulletinHash') and x.get('kind') in (None,'headlines') for x in tracks[i+1:]):continue
+            song=match(t)
+            if song:
+                rank=(0 if t.get('finalEvent') else 1 if t.get('bulletinHash') else 3 if t.get('company') else 2)
+                candidates.append(((rank,last.get(song['video'],-100),abs(elapsed[i+1]-155)),i,song))
+        return candidates if elapsed[-1]>=120 else []
+    best=options(tracks)
+    order=tracks
+    if not best:
+        # Move complete report blocks only. Keep the jobs sequence intact.
+        before=[id(x) for x in tracks if x.get('bulletinHash')]
+        for i in range(len(tracks)-1,3,-1):
+            if not tracks[i].get('sourceGroup'):continue
+            stop=i+1
+            while stop<len(tracks) and tracks[stop].get('bulletinHash'):stop+=1
+            for j in range(i-1,2,-1):
+                if not tracks[j].get('sourceGroup'):continue
+                test=tracks[:j]+tracks[i:stop]+tracks[j:i]+tracks[stop:]
+                if not feature_safe(test) or before!=[id(x) for x in test if x.get('bulletinHash')]:continue
+                if candidates:=options(test):
+                    order,best=test,candidates
+                    break
+            if best:break
+    if best:
+        _,i,song=min(best,key=lambda option:option[0])
+        try:song['presenterIntro']=record_intro(song,order[i],hour)
+        except (OSError,ValueError,HTTPException,wave.Error):
+            print('::warning::Music introduction unavailable')
+        else:
+            last[song['video']]=hour
+            tracks[:]=order[:i+1]+[song]+order[i+1:]
     choices={}
     for item in library:
-        if song:=match(item): choices.setdefault(song['video'],song)
+        if len(choices)>=8:break
+        song=match(item)
+        if song and song['video'] not in choices:
+            try:song['presenterIntro']=record_intro(song,item,hour)
+            except (OSError,ValueError,HTTPException,wave.Error):continue
+            choices[song['video']]=song
     manifest['jukebox']=list(choices.values())[:8]
+
 
 
 def check_day(day):
@@ -1613,7 +2006,7 @@ def check_day(day):
 def main():
     CACHE.mkdir(exist_ok=True)
     now=time.time()
-    hour=int(now//3600)
+    hour=int(now//3600)  # UTC hours since the Unix epoch, continuous across midnight
     day=datetime.fromtimestamp(now,ISLAND).date().isoformat()
     manifest=json.loads((RADIO/'manifest.json').read_bytes())
     memory=CACHE/'rotation.json'
@@ -1656,15 +2049,15 @@ def main():
         keys=words(article['title'])
         return article['url'] in covered or any(len(words(d['title'])&keys)>=2 for d in desk)
     reports=business_updates(day,articles,state,hour)
-    updates=[u for u in reports if u['air']]
+    updates=[u for u in reports if u['air'] and u['method']!='Business background']
     written={u['url'] for u in reports}
-    pool=[a for a in articles if not duplicate(a) and a['url'] not in written]
+    pool=programme_copy([a for a in articles if not duplicate(a) and a['url'] not in written])
     last=state.get('news',{})
     chosen=choose_news(pool,last,max(8,12-len(desk)),updates)
     aired={a['url'] for a in chosen+updates}
     state['news']={a['url']:hour if a['url'] in aired else last.get(a['url'],-1) for a in articles}
     # End the block on a specific story. It is the only possible cue for the next exchange.
-    segments=render_groups([*chosen,*updates],day,hour)
+    segments=render_groups([*chosen,*updates],day,hour,history=state.get('music',{}))
     if not segments and not desk:raise ValueError('No current reporting')
     business=[{k:v for k,v in u.items() if k not in ('air','exchange')} for u in reports]
     indexed=[a for a in articles if a['url'] not in written]+business
@@ -1689,7 +2082,17 @@ def main():
         while place<len(tracks) and tracks[place].get('bulletinHash'):place+=1
         tracks.insert(place,document)
     remaining=choose_news([a for a in pool if a not in chosen],last,30)
-    library=render_groups(remaining,day,hour+3,library=True)
+    library=render_groups(remaining,day,hour+3,library=True,history=state.get('music',{}))
+    # A feature is separate from the editorial rundown and the two immutable vacancy reads.
+    # Leave a full report after it. Do not displace either story-to-jobs join.
+    places=[i for i in range(2,len(tracks)) if not tracks[i].get('bulletinHash')
+            and any(x.get('sourceGroup') for x in tracks[i:])]
+    if places:
+        try:feature=company_feature(day,hour)
+        except (OSError,ValueError,HTTPException,wave.Error):
+            print('::warning::Business feature unavailable')
+        else:
+            tracks.insert(places[-1],feature)
     add_discussions(tracks,state,hour)
     select_music(tracks,library,manifest,state,hour)
     if not library:library=[dict(t,onDemand=True) for t in (segments or desk)]
@@ -1731,6 +2134,9 @@ def main():
         (RADIO/p.name).write_bytes(p.read_bytes())
         for key in ('tracks','library','clock','cues','jukebox'):
             for t in prev.get(key,[]):
+                if intro:=t.get('presenterIntro'):
+                    if not re.fullmatch('[a-f0-9]{64}',intro['id']):raise ValueError('Invalid introduction audio')
+                    keep.add(intro['id']+'.wav')
                 for variant in t.get('discussion',{}).values():
                     if not re.fullmatch('[a-f0-9]{64}',variant['id']):raise ValueError('Invalid discussion audio')
                     keep.add(variant['id']+'.wav')

@@ -337,8 +337,10 @@ function show(data, message = '') {
   if (live && data.current.moods) current.textContent='Kit & Ellie · '+mood.value;
   const music = live && data.current.kind === 'music';
   const headlines = live && data.current.kind === 'headlines';
+  const profile=live && data.current.kind==='feature';
   const evidence = document.getElementById('evidence');
   const kind = !live ? null : data.current.international ? ['unchecked','International source · '+niceDay(data.current.reportDate)+' · Manx context']
+    : data.current.kind==='feature' ? ['unchecked',data.current.disclosure]
     : headlines ? ['unchecked', 'Publisher headlines · not yet checked by Manxer']
     : music ? ['', data.current.video ? 'Music · official YouTube upload' : 'Music · station recording']
     : data.current.publisher === 'Island Work' ? ['', 'Island Work · see the Jobs tab for original adverts']
@@ -365,16 +367,16 @@ function show(data, message = '') {
     companion.href = data.current.companionUrl;
     companion.textContent = data.current.companionLabel;
   }
-  source.hidden = !live || !data.current.source || headlines;
+  source.hidden = !live || !data.current.source || headlines || profile;
   const references = document.getElementById('other-sources');
   const refs = [...(data?.current?.citations || []),...(data?.current?.relatedSources || []),...(data?.current?.verification?.sources || [])];
-  const extra = [...new Map(refs.filter(c => (headlines || c.url !== data.current.source) && /^https:\/\//.test(c.url)).map(c=>[c.url,c])).values()];
+  const extra = [...new Map(refs.filter(c => (headlines || profile || c.url !== data.current.source) && /^https:\/\//.test(c.url)).map(c=>[c.url,c])).values()];
   references.hidden = extra.length === 0;
   if (references.dataset.track !== (data?.current?.id || '')) {
     references.dataset.track = data?.current?.id || '';
     const jobs = data?.current?.publisher === 'Island Work';
-    references.open = Boolean(headlines || jobs);
-    references.querySelector('summary').textContent = jobs ? 'Open vacancies and employment sources' : headlines ? 'Read each report at its publisher' : 'More reporting in this segment';
+    references.open = Boolean(headlines || jobs || profile);
+    references.querySelector('summary').textContent = jobs ? 'Open vacancies and employment sources' : profile ? 'Background and business sources' : headlines ? 'Read each report at its publisher' : 'More reporting in this segment';
     references.querySelector('ul').replaceChildren(...extra.map(c => {
       const li = document.createElement('li');
       const a = document.createElement('a');
@@ -481,7 +483,7 @@ function bufferPlan(track) {
   const lead = !track.verification && track.moodLinks?.[mood.value];
   const take = reading || track.moods?.[mood.value] || track.id;
   const response = !track.verification && selectedDiscussion(track,mood.value);
-  const pattern = response || track.bulletinHash || ['clock','headlines','ad'].includes(track.kind) || track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
+  const pattern = response || track.bulletinHash || ['clock','headlines','ad','feature','link'].includes(track.kind) || track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
   const key = [take,response?.id || '',lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
   return {reading, lead, take, pattern, key, response};
 }
@@ -800,6 +802,45 @@ async function rebaseCursor() {
     : null;
   status = data;
 }
+// A presenter handover belongs to the music player, never to the standalone Jobs audio.
+// Stop, seek and another user selection all invalidate the session token.
+async function introduceRecord(d, measured, token) {
+  const song=d.current, intro=song.presenterIntro;
+  const previous=d.lineup[d.lineup.findIndex(t=>t.id===song.id)-1];
+  if (!intro || d.offset>2 || !previous || previous.title!==song.following || !heardWithin(previous,10)) {
+    return playStudio(d,measured,token);
+  }
+  const valid=()=>session===token && listening && status?.current?.id===song.id;
+  const start=()=>{
+    if(!valid())return;
+    const at=performance.now();
+    if(cursor)cursor={edition:d,position:startOf(d,song.id),started:at};
+    speechClock=null;
+    statusTime=at;
+    status={...d,offset:0};
+    playStudio(status,at,token).catch(()=>{if(valid())skipSong(d,song,'Recording unavailable.');});
+  };
+  try {
+    const audio=await bufferFor(intro);
+    if(!valid()){ releaseBuffer(intro); return; }
+    if(document.hidden && song.alternative)bufferFor(song.alternative).catch(()=>{});
+    const node=context.createBufferSource();
+    node.buffer=audio;
+    node.connect(gain);
+    playback=node;
+    speechClock={id:song.id,offset:0,time:context.currentTime,scale:0};
+    studioStatus.textContent='Kit and Ellie · '+intro.lines.join(' ');
+    node.onended=()=>{
+      node.disconnect();
+      releaseBuffer(intro);
+      if(playback===node)playback=null;
+      start();
+    };
+    node.start();
+  } catch {
+    if(valid())start();
+  }
+}
 async function playStudio(d, measured, token) {
   cancelPrime?.();
   resetMusic();
@@ -981,6 +1022,7 @@ const youtubeOnly = track => Boolean(track?.video && !track.audioUrl);
 function prefetchAhead(d) {
   if (d.next.kind !== 'music') bufferFor(d.next).catch(() => {});
   else if (youtubeOnly(d.next)) {
+    if(d.next.presenterIntro)bufferFor(d.next.presenterIntro).catch(()=>{});
     // Screen off: YouTube can't play, so have the station's own short edit ready instead.
     if (document.hidden && d.next.alternative) bufferFor(d.next.alternative).catch(() => {});
     // Have the segment after the song ready in case the song has to be skipped.
@@ -1025,7 +1067,7 @@ async function connect(token) {
       if (data.current.kind !== 'music') refreshDeck(data);
       if (data.current.video) {
         prefetchAhead(data);
-        await playStudio(data, measured, token);
+        await introduceRecord(data, measured, token);
         return;
       }
       if (data.current.kind === 'music') {
@@ -1063,8 +1105,8 @@ async function connect(token) {
           if(data.next.id===data.lineup.at(-1)?.id){nextCycle(token);return;}
           direct(startOf(data,following.id),true);return;
         }
-        // Let the music slot choose the licensed recording on a hidden page.
-        if (document.hidden && youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
+        // Rebase to the song boundary to keep its introduction intact even after a slow fetch.
+        if (youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
         if ((speech && Math.abs(media.duration-data.current.duration)>.05) || needsDetour(data, data.next)) {
           direct(startOf(data,data.next.id),true);
         } else connect(token);
@@ -1200,10 +1242,11 @@ let timeChecks = localStorage.getItem('manxer-time-checks') !== 'off';
 const heardAt = new Map();   // segment id → when this listener last started it
 let lastSongAt=-Infinity;
 let steer = null;            // {text, words, until, found, toldNone}
-const isNews = t => Boolean(t) && (!t.kind || t.kind === 'headlines');
+const isNews = t => Boolean(t) && (!t.kind || t.kind === 'headlines' );
+const isFeature = t => t?.kind==='feature';
 const filtering = () => chosenTypes.size < allTypes.length;
 const steering = () => Boolean(steer && Date.now() < steer.until);
-const wantedType = t => !isNews(t) || !t.category || (t.categories||[t.category]).some(type=>chosenTypes.has(type));
+const wantedType = t => (!isNews(t) && !isFeature(t)) || !t.category || (t.categories||[t.category]).some(type=>chosenTypes.has(type));
 const heardWithin = (t, minutes) => heardAt.has(t.id) && Date.now() - heardAt.get(t.id) < minutes * 60000;
 function markHeard(t) {
   if(t?.id) heardAt.set(t.id, Date.now());
@@ -1212,9 +1255,9 @@ function markHeard(t) {
 function musicFits(d,t) {
   const now=Date.now()/1000;
   return !heardWithin(t,90) && Date.now()-lastSongAt>=12*60000 &&
-    !(timeChecks && (d.clock||[]).some(c=>c.at>now && c.at<=now+t.duration+12));
+    !(timeChecks && (d.clock||[]).some(c=>c.at>now && c.at<=now+t.duration+(t.presenterIntro?.duration||0)+12));
 }
-const repeatSoon = t => isNews(t) ? heardAt.has(t.id) : t.kind === 'music' ? heardWithin(t, 90) : t.kind !== 'clock' && heardWithin(t, 30);
+const repeatSoon = t => isNews(t) || isFeature(t) ? heardAt.has(t.id) : t.kind === 'music' ? heardWithin(t, 90) : t.kind !== 'clock' && heardWithin(t, 30);
 const STOP = new Set(('about after again also and any anything are can could for from give have hear how into isle island its just know latest let like '
   + 'man manx more much news next please some tell than that the their them then there these this today told update want what whats when where which '
   + 'who why will with would you your minutes play happen happening going story stories say said anything something').split(' '));
@@ -1250,7 +1293,7 @@ function detour(d, from) {
   const body = [];
   let keep = true;   // a record stays only with the story it was picked for
   for (const t of rest) {
-    if (isNews(t)) { keep = wantedType(t) && !heardAt.has(t.id); if (keep) body.push(t); }
+    if (isNews(t) || isFeature(t)) { keep = wantedType(t) && !heardAt.has(t.id); if (keep) body.push(t); }
     else if (t.kind === 'music') { if (keep && !clock && musicFits(d,t) && (body.at(-1) || d.current)?.title===t.following) body.push(t); }
     else if (t.kind !== 'clock' && !heardWithin(t, 30)) body.push(t);
   }
@@ -1263,7 +1306,7 @@ function detour(d, from) {
       if (seconds > limit) break;
       out.push(t); seconds += t.duration; since++;
       const record = records.find(r => r.following === t.title && !out.some(x=>x.kind==='music'));
-      if (record && since >= 5 && seconds >= 120 && !t.bulletinHash) { out.push(record); seconds += record.duration; since = 0; }
+      if (record && since >= 3 && seconds >= 90 && !t.bulletinHash) { out.push(record); seconds += record.duration; since = 0; }
     }
   };
   if (steering()) {
@@ -1505,7 +1548,7 @@ function showContext(d) {
     document.getElementById('debate-script').replaceChildren(...lines);
   }
   const section=document.getElementById('beyond');
-  section.hidden=!(d.world?.length || d.localDesk?.length || d.business?.length);
+  section.hidden=!(d.world?.length || d.localDesk?.length || d.business?.length || d.lineup.some(t=>t.kind==='feature'));
   if(section.hidden || section.dataset.time===String(d.publishedThrough))return;
   section.dataset.time=String(d.publishedThrough);
   document.getElementById('coverage').textContent=d.feedCount+' of '+d.sourceTotal+' feeds responded. Dates refer to the source. Local connections are context, not predictions.';
@@ -1516,8 +1559,19 @@ function showContext(d) {
     row.append(credit,link);if(x.context)row.append(x.context);return row;
   });
   document.getElementById('world-stories').replaceChildren(...rows(d.world));
-  document.getElementById('business-extra').hidden=!d.business?.length;
-  document.getElementById('business-stories').replaceChildren(...rows(d.business));
+  const features=d.lineup.filter(t=>t.kind==='feature').map(t=>{
+    const li=document.createElement('li'),title=document.createElement('strong'),label=document.createElement('small');
+    title.textContent=t.title;
+    label.textContent=t.disclosure;
+    li.append(label,title);
+    for(const c of t.citations){
+      const link=document.createElement('a'); link.href=c.url;link.target='_blank';link.rel='noopener';
+      link.textContent=c.label+' ↗'; li.append(link);
+    }
+    return li;
+  });
+  document.getElementById('business-extra').hidden=!(features.length || d.business?.length);
+  document.getElementById('business-stories').replaceChildren(...features,...rows(d.business));
   document.getElementById('local-extra').hidden=!d.localDesk?.length;
   document.getElementById('island-stories').replaceChildren(...rows(d.localDesk));
 }
@@ -1533,7 +1587,7 @@ function renderDirector(d) {
     rundown.dataset.edition = key;
     const picked = rundownPicked && rundown.value;
     rundown.replaceChildren();
-    for (const item of d.lineup) rundown.add(new Option(({music:'Music · ',banter:'Presenters · ',headlines:item.onDemand ? 'Headline · ' : '',clock:'',link:'Presenters · '}[item.kind] ?? 'News · ')+item.title,item.id));
+    for (const item of d.lineup) rundown.add(new Option(({music:'Music · ',feature:'Business feature · ',banter:'Presenters · ',headlines:item.onDemand ? 'Headline · ' : '',clock:'',link:'Presenters · '}[item.kind] ?? 'News · ')+item.title,item.id));
     delete rundown.dataset.current;
     // A pick that survives into the new edition stays chosen; otherwise follow the programme again.
     rundownPicked = Boolean(picked) && d.lineup.some(t => t.id === picked);
@@ -1575,7 +1629,8 @@ async function nextCycle(token) {
       const report=data.library.find(t=>t.title===record.following);
       const lead=next.filter(t=>t.id!==report.id);
       if(!lead.length)lead.push(...data.lineup.filter(t=>isNews(t) && t.source && !t.bulletinHash && wantedType(t) && !heardWithin(t,10)).slice(0,5));
-      if(lead.length>=3 && !clock)next=[...lead,report,record];
+      if(lead.length>=2 && !clock && report.duration+lead.reduce((n,t)=>n+t.duration,0)>=90)
+        next=[...lead,report,record];
     }
   }
   if(!next.length) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
