@@ -2228,7 +2228,9 @@ def main():
             business.append(dict(a,method='Reported'))
     business.sort(key=lambda a:a['date'],reverse=True)
     # Preserve every jobs handover by including the new reports before planning the joins.
-    overseas=international(world,day,state,hour) or wider_reports(world,local,desk,state,hour,day)
+    # Keep the full international index, but never read the feed headline over a desk correction.
+    unreported_world=[row for row in world if row['url'] not in covered]
+    overseas=international(unreported_world,day,state,hour) or wider_reports(unreported_world,local,desk,state,hour,day)
     if overseas:desk.insert(1 if desk else 0,overseas)
     civic=island_notice(local,state,hour,day)
     if civic:desk.append(civic)
