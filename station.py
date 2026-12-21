@@ -1705,7 +1705,7 @@ SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Dougl
 
 def debate_topic(t):
     if t.get('publisher') in LOCAL_PAGES or t.get('kind')=='feature' or t.get('publisher')=='Manx consultations':return
-    if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
+    if t.get('briefingHash') or t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
     title=t.get('lastHeadline') or t['title']
     if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
@@ -1891,7 +1891,7 @@ def cue_topic(t):
         if re.search('care|nurs|health|abuse|medical|hospice|emergency|safety|police|funeral|mental|hospital|prison',title,re.I):return
         return next((k for k,pattern in JOB_THEMES if re.search(pattern,title,re.I)),None)
     if t.get('featureTheme'):return t['featureTheme']
-    if t.get('publisher') in LOCAL_PAGES or t.get('international') or t.get('verification'):return
+    if t.get('publisher') in LOCAL_PAGES or t.get('international') or t.get('briefingHash') or t.get('verification'):return
     if t.get('kind') and not (t.get('lastHeadline') or t.get('single')):return
     if not t.get('source') or HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
     if t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t.get('citations',[])):return
@@ -1999,6 +1999,63 @@ def select_music(tracks,library,manifest,state,hour):
 
 
 
+def released_briefing(day,folder=None):
+    # Only the public, same-day, hash-released script. Never read the local review queue.
+    directory=Path(__file__).resolve().parent/'radio-desk' if folder is None else folder
+    index=directory/'broadcast-releases.json'
+    if not index.exists():return []
+    stage='index'
+    try:
+        digest=json.loads(index.read_bytes()).get(day)
+        if digest is None:return []
+        stage='file or digest'
+        raw=(directory/f'briefing-{day}.json').read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('Desk digest mismatch')
+        stage='document format'
+        rows=json.loads(raw)
+        if not isinstance(rows,list):raise ValueError('Bad briefing')
+        def host(url):
+            u=urlsplit(url)
+            if u.scheme!='https' or not u.hostname or u.username is not None or u.password is not None:
+                raise ValueError('Bad source link')
+            return u.hostname
+        reports=[]
+        for row in rows:
+            stage='story fields'
+            if not all(isinstance(row[k],str) and row[k].strip() for k in ('headline','summary','publisher','url')):
+                raise ValueError('Incomplete script')
+            stage='source links'
+            primary=host(row['url'])
+            if not isinstance(row['citations'],list):raise ValueError('Bad citations')
+            refs=[dict(url=c['url'],label=c['label']) for c in row['citations']
+                  if isinstance(c,dict) and isinstance(c.get('label'),str) and c['label'].strip() and host(c['url'])!=primary]
+            if not refs:raise ValueError('Incomplete evidence')
+            stage='summary length'
+            if len(row['summary'].encode())>2500:raise ValueError('Copy too long')
+            stage='story metadata'
+            reports.append(dict(title=row['headline'],publisher=row['publisher'],source=row['url'],
+                                citations=refs,date=day,hosts='Kit and Ellie',briefingHash=digest,
+                                category=category(row['headline'],source=row['publisher']),
+                                script=[(('Kit','Ellie')[n%2],line,'Conversational reporting. Keep dates and conditions clear.')
+                                        for n,line in enumerate(row['summary'].split('\n\n'))]))
+        return reports
+    except (OSError,ValueError,TypeError,KeyError,AttributeError):
+        print('::warning::Daily briefing withheld. Check',stage)
+        return []
+
+def merge_briefing(desk,approved):
+    # Discard old rendered desk clips, even on correction or withdrawal. render() caches exact takes.
+    sources={item['source'] for item in approved}
+    desk=[t for t in desk if not t.get('briefingHash') and t['source'] not in sources]
+    covered={url for d in desk+approved for url in [d['source'],*(c['url'] for c in d.get('citations',[]))]}
+    for item in approved:
+        meta=dict(item)
+        script=meta.pop('script')
+        try:desk.append(render(meta,script))
+        except (OSError,ValueError,HTTPException,wave.Error):
+            print('::warning::Reviewed briefing audio unavailable')
+    return desk,covered
+
 def check_day(day):
     if datetime.now(ISLAND).date().isoformat()!=day: raise ValueError('Rebuild after midnight')
 
@@ -2028,6 +2085,7 @@ def main():
     records=records_for_day(day,feeds)
     world,local=wider_desk(now,feeds)
     desk=[t for t in old if not t.get('kind') and t.get('source') and not t.get('bulletinHash') and t.get('date')==day]
+    desk,covered=merge_briefing(desk,released_briefing(day))
     if desk:
         pivot=hour%len(desk)
         desk=desk[pivot:]+desk[:pivot]
@@ -2041,8 +2099,6 @@ def main():
                      'I’m Ellie. Kit and I are your synthetic hosts on Manxer Radio.',
                      'And Ellie here. You’re hearing the synthetic voices of Manxer Radio.',
                      'I’m Ellie, alongside Kit. We’re both synthetic voices.')[hour%4])])
-    covered={d['source'] for d in desk}
-    covered.update(c['url'] for d in desk for c in d.get('citations',[]))
     def words(title):
         return set(re.findall(r'[a-z]{4,}|20[0-9]{2}',title.lower()))-{'island','manx','isle','from','with','after','into','year','2026'}
     def duplicate(article):
