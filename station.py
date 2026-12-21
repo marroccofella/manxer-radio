@@ -117,8 +117,13 @@ def headline_segments(items,today,hour=0,history=None):
             'Here’s what we’re reading from {}.', 'Here’s the latest coverage from {}.', 'From {}.')
     speaker=hour%2
     for n,(publisher,group) in enumerate(groups.items()):
-        group.sort(key=lambda a:(bool(a.get('exchange')),a.get('date') or today))
-        if history is not None:end_on_story(group,history,hour)
+        group.sort(key=lambda a:(a.get('date')!=today,-a.get('stamp',0)))
+        if history is not None:
+            # Keep the lead first and never backtrack across dates just to cue a song.
+            if len({a.get('date') for a in group})==1 and len(group)>2:
+                tail=group[1:]
+                end_on_story(tail,history,hour)
+                group[1:]=tail
         lines=[]
         if not n:
             lines.append(("The island headlines. Manxer hasn't checked them yet.",
@@ -217,7 +222,11 @@ def business_updates(day,articles,state,hour):
             queued.add(publisher)
     return results
 
-def choose_news(pool,last,count,reserved=()):
+def choose_news(pool,last,count,reserved=(),*,today=None,now=None):
+    if today:
+        if now is None:now=time.time()
+        pool=[a for a in pool if a.get('date') and isinstance(a.get('stamp'),(int,float))]
+        older_limit=2 if any(a['date']==today for a in pool) else 4
     selected=[]
     sizes={}
     for item in reserved:
@@ -225,8 +234,15 @@ def choose_news(pool,last,count,reserved=()):
         sizes[name]=sizes.get(name,0)+1
     while len(selected)<count:
         options=[a for a in pool if a not in selected and sizes.get(newsroom(a['publisher']),0)<4]
+        if today and sum(x.get('date')!=today for x in selected)>=older_limit:
+            options=[a for a in options if a.get('date')==today]
         if not options:break
         def priority(a):
+            if today:
+                age=max(0,now-a['stamp'])
+                tier=0 if age<3*3600 and a.get('date')==today else 1 if a.get('date')==today else 2
+                if not selected and tier<2:return (tier,-a['stamp'],last.get(a['url'],-1),0)
+                return (tier,last.get(a['url'],-1),-a['stamp'],sizes.get(newsroom(a['publisher']),0))
             return (last.get(a['url'],-1),not COMPANY.search(a['title']) if not selected else False,
                     sizes.get(newsroom(a['publisher']),0),-a['stamp'])
         a=min(options,key=priority)
@@ -630,9 +646,16 @@ def select(data,stories,state,hour):
         topical=any(u not in already for u in relevant) and len(chosen)<2
         return (last.get(r['url'],-1),not topical,any(j['employer']==r['employer'] for j in chosen),
                 r['deadline'],hashlib.sha256((str(hour)+r['url']).encode()).hexdigest())
+    # Reserve one slot for a priced vacancy when there is a rested option.
+    # Keep frozen slots, imminent deadlines and the jobs-to-news pairing intact.
+    priced={r['url'] for r in rows if spoken_pay(r.get('pay'))}
     while available and len(chosen)<4:
         already={u for u,t in anchors if any(disciplines[j['url']]&t for j in chosen)}
         pick=min(available,key=rank)
+        if len(chosen)==3 and not current and not any(x['url'] in priced for x in chosen):
+            rested=[x for x in available if x['url'] in priced and hour-last.get(x['url'],-100)>=4]
+            if rested and (date.fromisoformat(pick['deadline'])-date.fromisoformat(data['day'])).days>2:
+                pick=min(rested,key=rank)
         chosen.append(pick)
         available.remove(pick)
     # Try two separate story links before filling the second vacancy of each break.
@@ -667,6 +690,51 @@ def select(data,stories,state,hour):
                             newsHour=hour if news else last_news,
                             newsUrl=news['url'] if news else history.get('newsUrl'))
     return dict(day=data['day'],news=news,jobs=chosen),anchors_by_role
+
+def spoken_pay(value):
+    # Speak only a recognised amount with its original unit and any qualification.
+    # Never send the free-form vacancy pay field to the voice service.
+    if not isinstance(value,str) or len(value)>190:return ''
+    number=r'(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,6})(?:\.\d{2})?'
+    m=re.fullmatch(r'(?:Salary advertised at )?£('+number+r')(?:\s*[–—-]\s*£('+number+r'))?(.+)',value.strip())
+    if not m:return ''
+    low,high,tail=m.groups()
+    def pennies(v):
+        whole,_,fraction=v.replace(',','').partition('.')
+        return int(whole)*100+int(fraction or '0')
+    if high and pennies(high)<pennies(low):return ''
+    amount='£'+low+(' to £'+high if high and pennies(high)!=pennies(low) else '')
+    unit=tail.strip().lower().rstrip('.')
+    if unit in ('per year','a year','per annum','annually'):
+        return f'The salary is {amount} a year.'
+    if unit=='per year at full-time hours':
+        return f'For full-time hours, that’s {amount} a year.'
+    if unit in ('annual reference, pro rata','full-time annual reference, pro rata for part-time hours and term-time weeks'):
+        basis='hours and term-time weeks' if 'term-time' in unit else 'hours worked'
+        return f'The full-time rate is {amount} a year. Actual pay is pro rata for {basis}.'
+    if unit in ('per hour','an hour','per hour published in the employer salary field'):
+        return f'That pays {amount} an hour.'
+    if unit=='per hour, including rolled-up holiday pay':
+        return f'That’s {amount} an hour, including rolled-up holiday pay.'
+    extra=re.fullmatch(r'per hour plus (\d{1,2}(?:\.\d{1,2})?)% rolled-up holiday pay',unit)
+    if extra:return f'That pays {amount} an hour, plus {extra[1]} per cent rolled-up holiday pay.'
+    if unit=='per morning or afternoon session':
+        return f'The allowance is {amount} per morning or afternoon session.'
+    if (unit in ('. pay period unpublished','. pay period not stated') or
+            re.fullmatch(r'on local authority spinal points \d+–\d+\. pay period not explicitly stated in the reviewed employer advert',unit)):
+        return f'The advert lists {amount}. It doesn’t specify the pay period.'
+    return ''
+
+
+def job_delivery(line):
+    if line.startswith('From the employment desk on '):
+        return 'Read the date and the news clearly. Give statistics room to breathe, then reset before the vacancies.'
+    if '£' in line:
+        return ('Give each pound amount its own beat. Read both ends of a range in full, in British pounds and pence. '
+                'Let the pay period and any pro rata qualification land. A short breath before the deadline.')
+    if line.endswith('?'):return 'Ask your co-host directly, then leave a short beat for their answer.'
+    return 'Conversational local radio. One thought at a time. Give the employer and closing date clear stress.'
+
 
 def reading(data, day, *, hour=0, anchors=None):
     today = date.fromisoformat(day)
@@ -706,7 +774,7 @@ def reading(data, day, *, hour=0, anchors=None):
             seen.add(job['original'])
             title = f"{name} at {employer}"
             links.append({'label': title, 'url': link})
-            vacancies.append((name, employer, f"{end.day} {end:%B %Y}"))
+            vacancies.append((name, employer, f"{end.day} {end:%B %Y}",spoken_pay(job.get("pay"))))
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
     if not links:
@@ -745,27 +813,23 @@ def reading(data, day, *, hour=0, anchors=None):
                         "What have we got for people looking for work?", "Let’s check those closing dates.",
                         "Where are the opportunities this week?", "Time for another look at the vacancies.",
                         "Who’s looking for staff?", "Over to the jobs desk for a moment.")
-            name, employer, closing = group[0]
-            first = name.replace("IT Helpdesk","I T Helpdesk")
+            closing = group[0][2]
             turns.append(openings[variant])
-            forms = (f"{employer} is recruiting for the role of {first}.",f"At {employer}, the vacancy is for {first}.",
-                     f"There’s an opening with {employer}. The job title is {first}.",
-                     f"Here’s an opening for {first}. That’s with {employer}.")
-            turns.append(forms[(hour+index)%4])
-            if len(group)==2:
-                other,company,date2=group[1]
-                other=other.replace("IT Helpdesk","I T Helpdesk")
-                reply=(f"And {company} is looking to fill the role of {other}.",
-                       f"Another listing is for {other}, with {company}.",
-                       f"Over at {company}, there’s a post for {other}.",
-                       f"Island Work also lists {other} at {company}.")[(hour//2+index)%4]
-                if date2==closing:
-                    turns.extend([reply, f"Both have the same closing date, {closing}."])
-                else:
-                    turns[-1]+=f" The closing date is {closing}."
-                    turns.append(reply+f" Applications close on {date2}.")
-            else:
-                turns[-1]+=f" Applications close on {closing}."
+            same_day=len(group)==2 and group[1][2]==closing
+            for n,(role,company,deadline,rate) in enumerate(group):
+                role=role.replace("IT Helpdesk","I T Helpdesk")
+                choices=(f'{company} has a vacancy for {role}.',f'At {company}, the vacancy is for {role}.',
+                         f'{role}. That’s the opening at {company}.',f'{company} is recruiting for the role of {role}.')
+                line=choices[(hour+index*2+n)%4]
+                if n and line.startswith(company):line='And '+line
+                turns.append(line)
+                if rate:
+                    turns.append(rate)
+                if same_day and not n:continue
+                date_line=(f'Both applications close on {closing}.' if same_day else
+                          (f'Applications close on {deadline}.',f'The closing date is {deadline}.',
+                           f'The deadline is {deadline}.')[(hour+index+n)%3])
+                turns[-1]+=' '+date_line
             if index==len(groups)-1:
                 turns.append(("The original adverts are under Jobs on Manxer Radio. Do check for early closure.",
                               "Open the Jobs tab for the employer links and application details.",
@@ -777,7 +841,7 @@ def reading(data, day, *, hour=0, anchors=None):
                               "That’s from Island Work. The original adverts are a tap away under Jobs.")[hour%8])
         size = len(group) + len(report)
         label = ' · '.join(job[0] for job in group) or 'Employment news'
-        parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest,
+        parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest, vacancyRead=bool(group),
                           source=SITE + 'directory.php?board=all', category='business',
                           companionUrl=SITE, companionLabel='Search Island Work', citations=links[offset:offset+size],
                           paragraphs=turns, summary=' '.join(turns), script=' '.join(turns)))
@@ -1221,7 +1285,7 @@ def assemble_jobs(day,rows,state,hour):
         if first:
             item['jobSheet']=sheet
             first=False
-        clip=render(dict(item,hosts='Kit and Ellie'),[(('Kit','Ellie')[i%2],line) for i,line in enumerate(turns)])
+        clip=render(dict(item,hosts='Kit and Ellie'),[(('Kit','Ellie')[i%2],line,job_delivery(line)) for i,line in enumerate(turns)])
         result.append(clip)
     if sum(bool(t.get('bulletinHash')) for t in result)!=len(bulletin.get('parts') or [bulletin]):
         raise ValueError('Incomplete jobs sequence')
@@ -1703,9 +1767,44 @@ SPORT_TERMS=re.compile(
     r'\b(?:squash|rugby|football|tennis|athletics|cycling|leagues?|tournaments?|rac(?:es?|ing)|matches|match|fixtures?)\b',re.I)
 SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Douglas weather|icy patches)\b',re.I)
 
+# Separate optional commentary. Match the specific reviewed account and its complete text.
+BRIEF_DISCUSSIONS={
+    ('When the festive bus timetable changes','https://www.iombusandrail.im/plan-your-journey/timetabled-services/festive-buses/','b4594fda955aac9fcfcf32c9652e90c315902dca0bf6ad1d6ab4349d833f5c2a'): 'festive_bus',
+    ('Boxing Day football at the Bowl','https://www.manxradio.com/news/isle-of-man-news/keeping-manx-football-running-very-challenging-in-current-climate/','c83b4c7d8fd00f65435c61a355876d9ae0de088752b6a41ff4c5b300dcfdc1e4'): 'cup_return',
+}
+
+DEBATES.update({
+'festive_bus':(r'(?!)',[
+ 'Which journey would you check first, Ellie?|The one into Douglas. I’d want to make the shops.|I’d start with the bus home. Miss that and the shopping gets expensive.|Fair point. Work backwards from the last one home.',
+ 'I do love a timetable that needs a calendar beside it.|You’re thinking of Wednesday?|I’m thinking of the day I turn up with six bags and a very confident memory.|Take a picture of the return times. Give your memory Christmas off.',
+ 'How many bags can you carry on the bus, Ellie?|Two. Why?|You’ve just volunteered to come shopping with me.|I’ve suddenly remembered I’m busy.|Lovely. Check the bus home while you’re at it.',
+ 'I’d run the same timetable all week.|Even when the schools break up?|Yes. One pattern people can remember.|But if the passengers change, shouldn’t the buses change too?|Only if I can find the right times at the stop.',
+ 'The bit that drives me mad is finding the right day on a tiny screen!|What would you change?|One big date at the top. There and back, side by side.|I’d put the last bus home in bold.|Yes! Twice the size of everything else.',
+ 'A fictional mystery for you. My calendar’s hiding a day.|Which one?|The day I promised to finish the shopping.|Have you looked under the receipts?|Ah. Case closed. Entirely my fault.']),
+'cup_return':(r'(?!)',[
+ 'Would you risk a tight bus connection after a cup final?|I’d leave a bit of room. Imagine it goes to extra time.|And you’ve got one eye on your watch instead of the goal.|Exactly. I want to stay for the cup being lifted.',
+ 'There’s nothing quite like the magic of the cup.|The crowd? The noise?|Calculating the walk to the stop in injury time.|You could always check the return journey before kick-off.|Where’s the drama in that?',
+ 'Quick quiz. What’s harder than taking a penalty at the Bowl?|Watching someone else take it?|Trying to work out whether Saturday is Sunday.|It’s Saturday. The buses are on Sunday time.|Good. I’ll stick to penalties.',
+ 'I’d leave five minutes early to make the bus.|You’d miss the end of a cup final?|Better than missing the bus.|I’d plan a later journey and stay for the finish.|All right. But you’re checking the times.',
+ 'Leaving the Bowl before the final whistle? Absolutely outrageous!|Even if it’s a long walk home?|That’s why you check the bus before you go!|I see. All that fury and your answer is planning ahead.|Precisely.',
+ 'For our imaginary detective story, someone’s moved Sunday to Saturday.|Who benefits?|Anyone with a very large collection of calendars.|Or it’s just the holiday timetable.|Yes. Mystery solved before kick-off.'])})
+
+def discussion_script(lines,direction):
+    turns=[]
+    for n,line in enumerate(lines):
+        if not n:cue='Start a fresh thought after the report. Address your co-host, not the audience.'
+        elif n==len(lines)-1:cue='Let that last point change your mind or sharpen your reply. Finish cleanly without a trailing pause.'
+        elif lines[n-1].endswith('?'):cue='Answer directly, with a quick natural pickup. Stress the word that answers the question.'
+        elif line.endswith('?'):cue='Pick up the previous idea. Leave the question open for your co-host.'
+        else:cue='A short thinking beat, then respond to the point just made. Keep your volume level.'
+        turns.append((('Kit','Ellie')[n%2],line,direction+' '+cue))
+    return turns
+
 def debate_topic(t):
     if t.get('publisher') in LOCAL_PAGES or t.get('kind')=='feature' or t.get('publisher')=='Manx consultations':return
-    if t.get('briefingHash') or t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
+    if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
+    if t.get('briefingHash'):
+        return BRIEF_DISCUSSIONS.get((t['title'],t['source'],t.get('copyDigest')))
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
     title=t.get('lastHeadline') or t['title']
     if HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
@@ -1720,17 +1819,17 @@ def add_discussions(tracks,state,hour):
     # Prefer new topics, with a report between exchanges. No generic joke on unmatched or sensitive news.
     done=set()
     used=[]
-    candidates.sort(key=lambda v:(not v[1].get('international'),history.get(v[2],-100),v[0]))
+    candidates.sort(key=lambda v:(history.get(v[2],-100),not v[1].get('briefingHash'),v[0]))
     attempts=0
     for i,t,topic in candidates:
         if not topic or topic in done or any(abs(i-j)<2 for j in used):continue
-        if 0<hour-history.get(topic,-100)<5 and (done or any(hour-history.get(v[2],-100)>=5 for v in candidates if v[2])):continue
+        if 0<hour-history.get(topic,-100)<3 and (len(done)>=2 or any(hour-history.get(v[2],-100)>=3 for v in candidates if v[2] and v[2] not in done)):continue
         if attempts>=4:break
         attempts+=1
         takes={}
         for name,dialogue,direction in zip(MODES,DEBATES[topic][1],DIRECTIONS,strict=True):
             lines=dialogue.split('|')
-            script=[(('Kit','Ellie')[n%2],line,direction) for n,line in enumerate(lines)]
+            script=discussion_script(lines,direction)
             try:
                 take=render({},script)
                 takes[name]=dict(id=take['id'],duration=take['duration'],lines=lines)
@@ -2034,7 +2133,7 @@ def released_briefing(day,folder=None):
             if len(row['summary'].encode())>2500:raise ValueError('Copy too long')
             stage='story metadata'
             reports.append(dict(title=row['headline'],publisher=row['publisher'],source=row['url'],
-                                citations=refs,date=day,hosts='Kit and Ellie',briefingHash=digest,
+                                citations=refs,date=day,hosts='Kit and Ellie',briefingHash=digest,copyDigest=hashlib.sha256(row['summary'].encode()).hexdigest(),
                                 category=category(row['headline'],source=row['publisher']),
                                 script=[(('Kit','Ellie')[n%2],line,'Conversational reporting. Keep dates and conditions clear.')
                                         for n,line in enumerate(row['summary'].split('\n\n'))]))
@@ -2058,6 +2157,13 @@ def merge_briefing(desk,approved):
 
 def check_day(day):
     if datetime.now(ISLAND).date().isoformat()!=day: raise ValueError('Rebuild after midnight')
+
+
+def order_reports(desk,segments,chosen,day):
+    middle=(len(desk)+1)//2
+    if desk and not any(a.get('date')==day for a in chosen):
+        return [*desk[:middle],*segments,*desk[middle:]]
+    return [*segments[:1],*desk[:middle],*segments[1:],*desk[middle:]]
 
 
 def main():
@@ -2109,7 +2215,7 @@ def main():
     written={u['url'] for u in reports}
     pool=programme_copy([a for a in articles if not duplicate(a) and a['url'] not in written])
     last=state.get('news',{})
-    chosen=choose_news(pool,last,max(8,12-len(desk)),updates)
+    chosen=choose_news(pool,last,max(8,12-len(desk)),updates,today=day,now=now)
     aired={a['url'] for a in chosen+updates}
     state['news']={a['url']:hour if a['url'] in aired else last.get(a['url'],-1) for a in articles}
     # End the block on a specific story. It is the only possible cue for the next exchange.
@@ -2127,8 +2233,7 @@ def main():
     civic=island_notice(local,state,hour,day)
     if civic:desk.append(civic)
     # Each headline block can lead into a vacancy on the subject of the final headline only.
-    middle=(len(desk)+1)//2
-    rows=[*segments[:1],*desk[:middle],*segments[1:],*desk[middle:]]
+    rows=order_reports(desk,segments,chosen,day)
     woven,complete=safe_jobs(day,rows,state,hour)
     if not complete:print('::warning::Employment coverage incomplete')
     tracks=[lead,*woven]
