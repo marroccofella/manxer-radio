@@ -6,11 +6,12 @@ from typing import NamedTuple
 from itertools import accumulate
 from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 from urllib.parse import urlsplit
-from urllib.error import HTTPError
+import socket
+from urllib.error import HTTPError, URLError
 from io import BytesIO
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
-from http.client import HTTPException
+from http.client import HTTPException, IncompleteRead
 import xml.etree.ElementTree as ET
 
 class NoRedirect(HTTPRedirectHandler):
@@ -937,8 +938,44 @@ DOCUMENTS={'Tynwald Hansard': 'https://tynwald.org.im/rss?site=/business/hansard
 # The regulator publishes a single 4.94 MB historical RSS file.
 FEED_LIMITS={'Financial Services Authority':6_000_000}
 
+PUBLIC_READ_TIMEOUT = 15
+FEED_RETRY_PAUSE = 2
+FEED_RETRY_WINDOW = 90
+
+
+def _feed_error(error):
+    if isinstance(error, HTTPError):
+        # urllib supplies an email.message.Message with case-insensitive header lookup.
+        retry = error.code in (500, 502, 503, 504) and not (
+            error.headers is not None and error.headers.get('retry-after') is not None)
+        return retry, 'HTTP ' + str(error.code)
+    cause = error.reason if isinstance(error, URLError) else error
+    if isinstance(cause, str):
+        return False, "URLError"  # Plain text can include a private URL.
+    retry = isinstance(cause, (TimeoutError, ConnectionError, IncompleteRead)) or (
+        isinstance(cause, socket.gaierror) and cause.errno == socket.EAI_AGAIN)
+    return retry, type(cause).__name__
+
+
+def read_feed(url, limit, retry_before=None):
+    """Retry one transient GET if the shared window allows a pause and socket timeout."""
+    for attempt in range(2):
+        try:
+            return read_public(url, limit)
+        except (OSError, IncompleteRead) as error:
+            transient, reason = _feed_error(error)
+            if isinstance(error, HTTPError):
+                error.close()
+            if attempt or not transient or (
+                    retry_before is not None and time.monotonic() + FEED_RETRY_PAUSE + PUBLIC_READ_TIMEOUT >= retry_before):
+                print('Feed read failed:', urlsplit(url).hostname, reason)
+                raise
+            print('Retrying feed once:', urlsplit(url).hostname, reason)
+            time.sleep(FEED_RETRY_PAUSE)
+
+
 def read_public(url, limit):
-    with urlopen(Request(url, headers={'User-Agent':'ManxerRadio/1.0'}), timeout=15) as r:
+    with urlopen(Request(url, headers={'User-Agent':'ManxerRadio/1.0'}), timeout=PUBLIC_READ_TIMEOUT) as r:
         if r.url.split('?')[0].rstrip('/') != url.split('?')[0].rstrip('/'):
             raise ValueError('Unexpected source redirect')
         raw = r.read(limit + 1)
@@ -954,11 +991,11 @@ def sitemap_timestamp(value):
     if published.tzinfo is None:published=published.replace(tzinfo=ISLAND)
     return published.timestamp()
 
-def news(now):
+def news(now, retry_before=None):
     seen, items, feeds = set(), [], []
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=4) as executor:
-        responses=[(name,executor.submit(read_public,url,FEED_LIMITS.get(name,3_000_000)))
+        responses=[(name,executor.submit(read_feed,url,FEED_LIMITS.get(name,3_000_000),retry_before))
                    for name,url in FEEDS.items()]
     for publisher,response in responses:
         feed=FEEDS[publisher]
@@ -1214,11 +1251,11 @@ MUSIC=[('aviation',
     'duration': 243,
     'video': 'aAkMkVFwAoo'}])]
 
-def records_for_day(day,feeds):
+def records_for_day(day,feeds,retry_before=None):
     records=[]
     for label,url in DOCUMENTS.items():
         try:
-            raw=read_public(url,3000000)
+            raw=read_feed(url,3000000,retry_before)
             if b'<!ENTITY' in raw.upper(): continue
             tree=ET.fromstring(raw)
             if tree.find('channel') is None: continue
@@ -1592,11 +1629,11 @@ def island_rows(name,raw,now):
             yield dict(title=title,publisher=name,date=stamp.isoformat(),method=method,
                        url=('https://www.manxradio.com' if url.startswith('/') else '')+url)
 
-def wider_desk(now,feeds):
+def wider_desk(now,feeds,retry_before=None):
     from concurrent.futures import ThreadPoolExecutor
     world,local={},{}
     with ThreadPoolExecutor(max_workers=5) as executor:
-        tasks=[(n,executor.submit(read_public,u,2000000)) for n,u in {**WORLD,**ISLAND_DESK}.items()]
+        tasks=[(n,executor.submit(read_feed,u,2000000,retry_before)) for n,u in {**WORLD,**ISLAND_DESK}.items()]
     for n,task in tasks:
         try:
             target,parse=(world,world_rows) if n in WORLD else (local,island_rows)
@@ -2210,10 +2247,11 @@ def main():
             prev=old
         state['vacancies']={'aired':{ref['url']:hour-1 for t in prev if t.get('bulletinHash')
                                    for ref in t.get('citations',[]) if '/role.php?id=' in ref['url']}}
-    articles,feeds=news(now)
+    retry_before=time.monotonic()+FEED_RETRY_WINDOW
+    articles,feeds=news(now,retry_before=retry_before)
     articles=[a for a in articles if a.get('date')]
-    records=records_for_day(day,feeds)
-    world,local=wider_desk(now,feeds)
+    records=records_for_day(day,feeds,retry_before=retry_before)
+    world,local=wider_desk(now,feeds,retry_before=retry_before)
     desk=[t for t in old if not t.get('kind') and t.get('source') and not t.get('bulletinHash') and t.get('date')==day]
     desk,covered=merge_briefing(desk,released_briefing(day))
     if desk:
