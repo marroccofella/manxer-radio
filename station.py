@@ -395,12 +395,24 @@ CONTEXT = {
            'https://www.douglas.gov.im/2026/12/17/mayor-recognises-douglas-community-champions/')]),
 }
 
-# Both 23 December reports cite the same closure announcement. Keep both in the
+# Reports on 23 December 2026 cite one shop closure statement. Keep them in the
 # public source index, but hold the originals out of the spoken feed and library.
 SPOKEN_FEED_HOLDS = frozenset({
+    'https://www.manxradio.com/news/isle-of-man-news/strand-street-chocolate-shop-announces-closure/',
     'https://www.manx.news/strand-street-chocolatier-closes-doors-for-good/',
     'https://www.iomtoday.co.im/news/douglas-city-centre-shop-announces-permanent-closure-1337599',
 })
+
+
+def _spoken_hold_key(url):
+    # These three publishers identify the article by its path. Preserve the
+    # original link in the index and leave URL acceptance to the feed reader.
+    parts=urlsplit(url)
+    return parts.hostname,parts.path.rstrip('/')
+
+
+_SPOKEN_HOLD_KEYS=frozenset(map(_spoken_hold_key,SPOKEN_FEED_HOLDS))
+
 
 def feed_lists(articles,written,duplicate):
     # Reviewed business copy replaces its feed entry in the public index.
@@ -412,7 +424,7 @@ def programme_copy(articles):
     expanded=[]
     seen=set()
     for item in articles:
-        if item['url'] in SPOKEN_FEED_HOLDS:continue
+        if _spoken_hold_key(item['url']) in _SPOKEN_HOLD_KEYS:continue
         key=(item['url'],item.get('date'),item['title'])
         if key in CONTEXT:
             event,lines,refs=CONTEXT[key]

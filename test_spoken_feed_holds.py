@@ -1,8 +1,34 @@
 import unittest
+from urllib.parse import urlsplit
 import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_radio_report_held_by_url_only(self):
+        url = 'https://www.manxradio.com/news/isle-of-man-news/strand-street-chocolate-shop-announces-closure/'
+        held = dict(url=url, title='Strand Street chocolate shop announces closure',
+                    date='2026-12-23', publisher='Manx Radio')
+        other = dict(held, url='https://www.manxradio.com/news/isle-of-man-news/other/')
+        for date in ('2026-12-23', '2026-12-24'):
+            with self.subTest(date=date):
+                entry = dict(held, date=date)
+                indexed, pool = s.feed_lists([entry, other], set(), lambda a: False)
+                self.assertEqual(indexed, [entry, other])
+                self.assertEqual(pool, [other])
+
+    def test_tracking_parameters_do_not_release_held_reports(self):
+        for url in s.SPOKEN_FEED_HOLDS:
+            for link in (url.rstrip('/'), url.rstrip('/') + '/', url + '?utm_source=rss',
+                         url + '#story', url.replace('https://', 'http://')):
+                with self.subTest(link=link):
+                    held = dict(url=link, title='Changed headline')
+                    other = dict(held, url=url.rstrip('/') + '-update/')
+                    different_host = dict(held, url='https://example.org' + urlsplit(url).path)
+                    entries = [held, other, different_host]
+                    indexed, pool = s.feed_lists(entries, set(), lambda a: False)
+                    self.assertEqual(indexed, entries)
+                    self.assertEqual(pool, [other, different_host])
+
     def test_single_announcement_stays_indexed_only(self):
         urls = ['https://www.manx.news/strand-street-chocolatier-closes-doors-for-good/', 'https://www.iomtoday.co.im/news/douglas-city-centre-shop-announces-permanent-closure-1337599']
         def item(url, stamp):
