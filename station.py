@@ -395,10 +395,24 @@ CONTEXT = {
            'https://www.douglas.gov.im/2026/12/17/mayor-recognises-douglas-community-champions/')]),
 }
 
+# Both 23 December reports cite the same closure announcement. Keep both in the
+# public source index, but hold the originals out of the spoken feed and library.
+SPOKEN_FEED_HOLDS = frozenset({
+    'https://www.manx.news/strand-street-chocolatier-closes-doors-for-good/',
+    'https://www.iomtoday.co.im/news/douglas-city-centre-shop-announces-permanent-closure-1337599',
+})
+
+def feed_lists(articles,written,duplicate):
+    # Reviewed business copy replaces its feed entry in the public index.
+    indexed=[a for a in articles if a['url'] not in written]
+    return indexed,programme_copy([a for a in indexed if not duplicate(a)])
+
+
 def programme_copy(articles):
     expanded=[]
     seen=set()
     for item in articles:
+        if item['url'] in SPOKEN_FEED_HOLDS:continue
         key=(item['url'],item.get('date'),item['title'])
         if key in CONTEXT:
             event,lines,refs=CONTEXT[key]
@@ -2306,7 +2320,7 @@ def main():
     reports=business_updates(day,articles,state,hour)
     updates=[u for u in reports if u['air'] and u['method']!='Business background']
     written={u['url'] for u in reports}
-    pool=programme_copy([a for a in articles if not duplicate(a) and a['url'] not in written])
+    indexed,pool=feed_lists(articles,written,duplicate)
     last=state.get('news',{})
     chosen=choose_news(pool,last,max(8,12-len(desk)),updates,today=day,now=now)
     aired={a['url'] for a in chosen+updates}
@@ -2315,7 +2329,7 @@ def main():
     segments=render_groups([*chosen,*updates],day,hour,history=state.get('music',{}))
     if not segments and not desk:raise ValueError('No current reporting')
     business=[{k:v for k,v in u.items() if k not in ('air','exchange')} for u in reports]
-    indexed=[a for a in articles if a['url'] not in written]+business
+    indexed.extend(business)
     for a in articles:
         if a['url'] not in written and COMPANY.search(a['title']) and a.get('category')=='business':
             business.append(dict(a,method='Reported'))
