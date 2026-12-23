@@ -581,6 +581,15 @@ def topics(text):
     return {k for k,v in TOPICS.items() if re.search(v,text,re.I)}
 
 
+# Remove each pair once the public feed carries the employer's corrected date. A corrected listing
+# can return immediately without overriding Island Work's reviewed job sheet.
+SUPERSEDED_DEADLINES = {
+    'ifgl-group-legal-counsel-dec-26': '2027-01-04',
+    'ifgl-head-customer-services-dec-26': '2027-01-04',
+    'jobtrain-36079': '2027-01-03',
+    'jobtrain-36132': '2027-01-03',
+}
+
 def pool(data,day):
     today=date.fromisoformat(day)
     def recent(value):
@@ -593,10 +602,14 @@ def pool(data,day):
     if not isinstance(data.get('roles'),list):
         raise ValueError('Vacancy data unavailable')
     result={}
+    held=0
     for role in data['roles']:
         try:
             checked=role['verified'][:10]
             deadline=role['deadline'][:10]
+            if SUPERSEDED_DEADLINES.get(role['id']) == deadline:
+                held+=1
+                continue
             title=role['title']
             employer=role['organisation']
             pay=role['pay']['text'] or ''
@@ -615,6 +628,7 @@ def pool(data,day):
                                         pay=pay,hours=hours,url=url,original=link))
         except (TypeError,KeyError,ValueError,AttributeError):
             continue
+    if held:print('Superseded vacancy dates held:',held)
     news=None
     try:
         report=data['meta']['jobsNews']
@@ -2187,9 +2201,14 @@ def released_briefing(day,folder=None):
             stage='source links'
             primary=host(row['url'])
             if not isinstance(row['citations'],list):raise ValueError('Bad citations')
-            refs=[dict(url=c['url'],label=c['label']) for c in row['citations']
-                  if isinstance(c,dict) and isinstance(c.get('label'),str) and c['label'].strip() and host(c['url'])!=primary]
-            if not refs:raise ValueError('Incomplete evidence')
+            refs=[]
+            hosts=set()
+            for c in row['citations']:
+                if not isinstance(c,dict) or not isinstance(c.get('label'),str) or not c['label'].strip():
+                    raise ValueError('Missing citation label')
+                hosts.add(host(c['url']))
+                refs.append(dict(url=c['url'],label=c['label']))
+            if not hosts-{primary}:raise ValueError('Incomplete evidence')
             stage='summary length'
             if len(row['summary'].encode())>2500:raise ValueError('Copy too long')
             stage='story metadata'
