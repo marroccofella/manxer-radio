@@ -2261,6 +2261,37 @@ def merge_briefing(desk,approved):
             print('::warning::Reviewed briefing audio unavailable')
     return desk,covered
 
+FACTS_MAX_AGE = 120  # days since the government map was last reviewed
+
+def island_facts(day,folder=None):
+    """Office holders exported from the Britannic Atlas. Reference only: never spoken, and never able to stop a broadcast."""
+    path=(Path(__file__).resolve().parent/'radio-desk' if folder is None else folder)/'island-facts.json'
+    try:
+        document=json.loads(path.read_bytes())
+        if not 0<=(date.fromisoformat(day)-date.fromisoformat(document['reviewed'])).days<=FACTS_MAX_AGE:
+            raise ValueError('Review is out of date')
+        posts=[]
+        for row in document['posts']:
+            if not all(isinstance(row[k],str) and row[k].strip() for k in ('person','role','body','status')):
+                raise ValueError('Incomplete post')
+            if row['status'] not in ('current','acting','caretaker','elected'):raise ValueError('Not a holder')
+            if not row['sources'] or any(urlsplit(s['url']).scheme!='https' or not s['label'].strip() for s in row['sources']):
+                raise ValueError('Bad source')
+            until=row.get('until','')
+            # As on the map: a term recorded only to a year runs to its end; a month or a date is when the post passes on.
+            if until and (day[:4]>until if len(until)==4 else day[:len(until)]>=until):continue
+            if row.get('since','')>day:continue
+            posts.append({k:row[k] for k in ('person','role','body','status','since','until','sources') if k in row})
+        return dict(reviewed=document['reviewed'],source=document['source'],posts=posts) if posts else None
+    except (OSError,ValueError,KeyError,TypeError,AttributeError) as error:
+        print('::warning::Island facts withheld:',error if type(error) is ValueError else type(error).__name__)
+        return None
+
+def publish_facts(day):
+    facts=island_facts(day)
+    if facts:(RADIO/'facts.json').write_bytes(encode(facts))
+    else:(RADIO/'facts.json').unlink(missing_ok=True)
+
 def check_day(day):
     if datetime.now(ISLAND).date().isoformat()!=day: raise ValueError('Rebuild after midnight')
 
@@ -2427,6 +2458,7 @@ def main():
             (RADIO/'audio'/(ad['id']+'.wav')).unlink(missing_ok=True)
     (RADIO/'manifest.json').write_bytes(raw)
     (RADIO/'sources.json').write_bytes(encode(dict(date=day,items=indexed+records+world+local,checked=now,feeds=feeds,run=manifest['run'])))
+    publish_facts(day)
     page=SITE_DIR/'index.html'
     text,n=re.subn(r'manifest.updated < [\d.]+','manifest.updated < '+str(current),Path('player.html').read_text(encoding='utf8'))
     text,m=re.subn(r'edition-[a-f0-9]{64}.json',name,text)

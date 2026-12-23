@@ -94,6 +94,9 @@
   .ask-row{display:flex;gap:8px;flex-wrap:wrap}.ask-row input{flex:1 1 14em;min-height:44px;font:inherit;color:inherit;background:#080a0a;border:1px solid var(--field);padding:.5em .7em}
   #ask-speak,#ask-clear,#types-all{background:transparent;color:var(--accent);border-color:var(--field)}
   #ask-status:not(:empty){margin:.8em 0;color:var(--accent);line-height:1.45}#yours small{display:block;margin-top:.8em;color:var(--muted);line-height:1.45}
+  .facts,#ask-desk ul{list-style:none;padding:0;margin:.8em 0 0}.facts li,#ask-desk li{padding:.65em 0;border-top:1px solid var(--border);line-height:1.45;overflow-wrap:anywhere}
+  #ask-desk h3{margin:1em 0 0;font:600 .78rem ui-monospace,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .facts small,#yours #ask-desk small{display:block;margin:.3em 0 0;color:var(--muted);font-size:.8rem;line-height:1.45}
   #news-types{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
   #news-types label{display:inline-flex;align-items:center;gap:.45em;margin:0;min-height:40px;padding:.3em .75em;border:1px solid var(--field);color:#e6ffe6;cursor:pointer}
   #news-types label:has(input:checked){border-color:var(--accent);color:var(--accent)}#news-types input,.check input{accent-color:var(--accent)}
@@ -168,6 +171,7 @@
       <details id="song-log" hidden><summary>Song playback log</summary><ol></ol></details>
       <div id="release-player"></div>
       <a id="source" hidden>Read the original source</a>
+      <ul id="story-facts" class="facts" aria-label="People in this story" hidden></ul>
       <p id="gold-choice" hidden><a></a></p>
       <details id="other-sources" hidden><summary>More reporting in this segment</summary><ul></ul></details>
       <p id="companion-wrap" hidden><a id="companion" aria-description="Opens in a new tab" target="_blank" rel="noopener"></a></p>
@@ -206,11 +210,12 @@
     <div class="ask">
       <h2 class="label" id="yours-title">Ask Kit &amp; Ellie</h2>
       <form id="ask-form">
-        <label for="ask-box">What do you want to hear about for the next 15 minutes?</label>
-        <div class="ask-row"><input id="ask-box" type="text" maxlength="200" autocomplete="off" placeholder="e.g. the TT, ferries, jobs, Christmas events">
+        <label for="ask-box">What do you want to hear about, or who do you want to know about?</label>
+        <div class="ask-row"><input id="ask-box" type="text" maxlength="200" autocomplete="off" placeholder="e.g. ferries, the TT, who is the Chief Minister">
           <button type="submit">Ask</button><button type="button" id="ask-speak" hidden>Speak</button></div>
       </form>
       <p id="ask-status" role="status" aria-live="polite"></p>
+      <div id="ask-desk" hidden></div>
       <button type="button" id="ask-clear" hidden>Back to the full programme</button>
       <small>Kit &amp; Ellie choose from the island's latest reports. Typing never leaves your device. If you tap Speak, your browser's own speech service turns your words into text (Google in Chrome, Apple in Safari).</small>
     </div>
@@ -317,7 +322,11 @@ function show(data, message = '') {
   const editionName = editionDay ? new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})
     .format(new Date(editionDay+'T00:00:00Z')) : '';
   const fresh = live && !data.replay && data.lineup.some(t => t.kind === 'headlines' && t.date === islandDay);
-  const signalText = !live ? 'Off air' : older && fresh
+  // An edition can pass its three hours on the day it was made. It is then late, not yesterday's.
+  const lateToday = live && Boolean(data.replay) && editionDay === islandDay;
+  const madeAt = lateToday ? new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Isle_of_Man'}).format(new Date(data.publishedThrough*1000)) : '';
+  const signalText = !live ? 'Off air' : lateToday ? 'Today’s '+madeAt+' edition · next update due'
+    : older && fresh
     ? 'Today’s headlines · ' + (editionName ? editionName + ' briefing' : 'earlier briefing')
     : older ? (editionName ? editionName+' edition · not today’s news' : 'Earlier edition · not today’s news')
     : 'On air' + (editionName ? ' · '+editionName : '');
@@ -327,7 +336,7 @@ function show(data, message = '') {
   debatePlay.disabled=button.disabled;
   document.getElementById('cut-in').disabled=button.disabled;
   document.getElementById('go-live').disabled=button.disabled;
-  button.textContent = listening ? 'Stop listening' : older && !fresh ? (editionName ? 'Play '+editionName+' edition' : 'Play earlier edition') : 'Listen live';
+  button.textContent = listening ? 'Stop listening' : lateToday ? 'Play the '+madeAt+' edition' : older && !fresh ? (editionName ? 'Play '+editionName+' edition' : 'Play earlier edition') : 'Listen live';
   if (waitingForMusic) button.textContent='Preparing music…';
   current.textContent = live ? data.current.title : 'Broadcast unavailable';
   if (live && listening && navigator.mediaSession && typeof MediaMetadata==='function') {
@@ -390,6 +399,7 @@ function show(data, message = '') {
     source.href = data.current.source;
     source.textContent = data.current.kind==='clock' ? 'Forecast data · Open-Meteo' : data.current.video ? 'Open the official recording on YouTube' : music ? 'Recording and credits' : 'Read the original source';
   }
+  showStoryFacts(live && !music ? data.current : null);
   nextDesk.hidden = !live;
   next.textContent = live ? data.next.title : '';
   progress.hidden = !live;
@@ -1274,6 +1284,99 @@ function score(t, words, types) {
   const hay = ' ' + [t.title, t.publisher, ...(t.citations || []).map(c => c.label)].join(' ').toLowerCase().replace(/[’']/g, '');
   return words.reduce((n, w) => n + (new RegExp('[^a-z0-9]' + w).test(hay) ? 2 : 0), 0) + ((t.categories||[t.category]).some(x=>types.includes(x)) ? 1 : 0);
 }
+// ---- The desk: what the station has in writing. Pure functions, tested by test_ask_desk.mjs. ----
+/* desk:start */
+const deskText = value => ' ' + String(value || '').toLowerCase().replace(/[’']/g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+const deskHits = (words, text) => { const hay = deskText(text); return words.filter(w => new RegExp('[^a-z0-9]' + w).test(hay)).length; };
+/** Reports in the source index that carry every word asked for, or failing that the most of them. */
+function deskReports(items, words, limit = 5) {
+  if (!words.length) return {whole:true, items:[]};
+  const seen = new Set();
+  const scored = (items || []).filter(i => i.title && /^https:\/\//.test(i.url) && !seen.has(i.url) && seen.add(i.url))
+    .map(i => ({i, hits: deskHits(words, i.title + ' ' + (i.detail || '') + ' ' + i.publisher)})).filter(row => row.hits);
+  const best = Math.max(0, ...scored.map(row => row.hits));
+  return {whole: best === words.length, items: scored.filter(row => row.hits === best)
+    .sort((a, b) => String(b.i.date).localeCompare(String(a.i.date))).slice(0, limit).map(row => row.i)};
+}
+/** Office holders asked for by name, post or body. A place name alone ("weather in Peel") is not a question about its officers. */
+function deskPosts(posts, text, words, limit = 4) {
+  const asked = /\b(who|whos|whom|named?|minister|speaker|president|governor|mayor|chair\w*|attorney|deemster|bishop|chief|mhks?|mlcs?|treasury)\b/.test(deskText(text));
+  if (!words.length) return [];
+  return (posts || []).map(p => {
+    const name = deskHits(words, p.person), role = deskHits(words, p.role), all = deskHits(words, [p.person, p.role, p.body].join(' '));
+    const byName = name >= 2 || (name === words.length && name > 0);
+    if (!(byName || (asked && all === words.length))) return null;
+    // The post itself comes before posts that only mention it, and the shorter title before the longer.
+    return {p, rank: (byName ? 100 : 0) + role * 10 - p.role.length / 100};
+  }).filter(Boolean).sort((a, b) => b.rank - a.rank).slice(0, limit).map(row => row.p);
+}
+/** Posts still held today. An edition can stay up after a term ends, so the page checks as well as the station. */
+const heldPosts = (facts, day) => !facts || (Date.parse(day) - Date.parse(facts.reviewed)) / 864e5 > 120 ? []
+  : facts.posts.filter(p => !p.until || (p.until.length === 4 ? day.slice(0, 4) <= p.until : day.slice(0, p.until.length) < p.until));
+const postDate = iso => { const [y, m, d] = String(iso || '').split('-').map(Number);
+  return !y ? '' : new Intl.DateTimeFormat('en-GB', {year:'numeric', ...(m ? {month:'long'} : {}), ...(d ? {day:'numeric'} : {}), timeZone:'UTC'}).format(new Date(Date.UTC(y, (m || 1) - 1, d || 1))); };
+function postLine(p) {
+  const manner = p.status === 'acting' && !/acting/i.test(p.role) ? 'acting ' : p.status === 'caretaker' ? 'caretaker ' : '';
+  return p.person + ' · ' + manner + p.role + ', ' + p.body + (p.since ? (p.status === 'elected' ? ' · elected ' : ' · since ') + postDate(p.since) : '');
+}
+/** Office holders whose full name appears in the words on screen. */
+const namedPosts = (posts, text) => { const hay = deskText(text).replace(/[^a-z0-9]+/g, ' ') + ' '; const people = new Set();
+  // One line a person: an office before a seat or a committee place.
+  const minor = p => p.status === 'elected' || /\bmember\b/i.test(p.role) ? 2 : /^chief minister$/i.test(p.role) ? 0 : 1;
+  return [...(posts || [])].sort((a, b) => minor(a) - minor(b)).filter(p => { const name = deskText(p.person).replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!name.includes(' ') || !hay.includes(' ' + name + ' ') || people.has(name)) return false;
+    people.add(name); return true; }).slice(0, 3); };
+/* desk:end */
+let deskCopy = null, deskLoad = null, deskAsked = 0;
+// The whole public index is fetched, so the question itself still never leaves the device.
+function loadDesk() {
+  if (deskCopy && Date.now() - deskCopy.at < 10 * 60000) return Promise.resolve(deskCopy);
+  const read = name => fetch('./radio/' + name, {cache:'no-cache', signal:AbortSignal.timeout(10000)}).then(r => r.ok ? r.json() : null).catch(() => null);
+  return deskLoad ||= Promise.all([read('sources.json'), read('facts.json')]).then(([sources, facts]) => {
+    deskLoad = null;
+    if (!sources && !facts) return deskCopy;
+    return deskCopy = {at: Date.now(), items: sources?.items || [], indexed: Boolean(sources), facts};
+  });
+}
+const postsToday = () => heldPosts(deskCopy?.facts, new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Isle_of_Man',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+function factRow(p) {
+  const li = document.createElement('li'), credit = document.createElement('small');
+  li.append(postLine(p));
+  for (const s of p.sources.filter(s => /^https:\/\//.test(s.url)).slice(0, 2)) {
+    const a = document.createElement('a'); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = s.label + ' ↗'; credit.append(a, ' ');
+  }
+  credit.append('Checked ' + postDate(deskCopy.facts.reviewed) + ' · ' + deskCopy.facts.source);
+  li.append(credit); return li;
+}
+function showStoryFacts(track) {
+  const box = document.getElementById('story-facts');
+  if (track && !deskCopy) loadDesk().then(copy => { if (copy) showStoryFacts(status?.current?.kind === 'music' ? null : status?.current); });
+  const text = track && [track.title, ...(track.citations || []).map(c => c.label)].join(' . ');
+  const posts = text ? namedPosts(postsToday(), text) : [];
+  const key = posts.map(postLine).join('|');
+  if (box.dataset.key !== key) { box.dataset.key = key; box.replaceChildren(...posts.map(factRow)); }
+  box.hidden = !posts.length;
+}
+/** Put the written answer beside the spoken one. `heard` is what the programme found to play. */
+async function answerFromDesk(text, heard) {
+  const turn = ++deskAsked, box = document.getElementById('ask-desk'), words = topicWords(text);
+  const copy = await loadDesk();
+  if (turn !== deskAsked) return;
+  if (!copy) { box.hidden = true; if (!heard) showAsk('Nothing to play on “' + text + '” in this edition, and the source list could not be reached. Try again in a moment.'); return; }
+  const posts = deskPosts(postsToday(), text, words), reports = deskReports(copy.items, words);
+  const section = (heading, rows) => { const h = document.createElement('h3'), ul = document.createElement('ul'); h.textContent = heading; ul.append(...rows); return [h, ul]; };
+  box.replaceChildren(...(posts.length ? section('On record', posts.map(factRow)) : []),
+    ...(reports.items.length ? section(reports.whole ? 'Reports to read' : 'Closest reports', reports.items.map(i => {
+      const li = document.createElement('li'), a = document.createElement('a'), credit = document.createElement('small');
+      a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = i.title + ' ↗';
+      credit.textContent = i.publisher + ' · ' + niceDay(i.date) + ' · publisher’s report, not checked by Manxer';
+      li.append(a, credit); return li; })) : []));
+  box.hidden = !box.childElementCount;
+  if (!heard) showAsk(posts.length || reports.whole && reports.items.length
+    ? 'Nothing to play on “' + text + '” in this edition. Here is what the station has in writing.'
+    : reports.items.length ? 'No report covers all of “' + text + '” today. These come closest.'
+    : 'Nothing on “' + text + '” in today’s ' + (copy.indexed ? copy.items.length + ' source items' : 'edition') + '. Kit & Ellie will play it if a newsroom reports it in the next 15 minutes.');
+}
 function dueClock(d) {
   if (!timeChecks) return null;
   const now = Date.now() / 1000;
@@ -1359,7 +1462,7 @@ function ask(text) {
   text = text.trim().slice(0, 200);
   if (!text) return;
   steer = {text, words: topicWords(text), until: Date.now() + 15 * 60000};
-  if (status?.state !== 'on-air') { showAsk('The station is off air right now.'); return; }
+  if (status?.state !== 'on-air') { showAsk('The station is off air right now.'); answerFromDesk(text, true); return; }
   const from = status.current;
   if (listening) markHeard(status.current);
   const plan = detour(status, from);
@@ -1370,11 +1473,12 @@ function ask(text) {
   found = found.slice(0, 4);
   showAsk(steer?.found
     ? 'Kit & Ellie are on it. Next up: ' + found.map(t => t.title).join(' · ')
-    : 'Nothing on “' + text + '” in the island’s reports yet. Kit & Ellie will play it if a newsroom reports it in the next 15 minutes.');
+    : 'Checking the station’s sources for “' + text + '”…');
+  answerFromDesk(text, Boolean(steer?.found));
   if (plan) playRun(plan);
 }
 askForm.addEventListener('submit', event => { event.preventDefault(); ask(askBox.value); });
-askClear.onclick = () => { steer = null; askBox.value = ''; showAsk('Back to the full programme.'); };
+askClear.onclick = () => { steer = null; askBox.value = ''; deskAsked++; document.getElementById('ask-desk').hidden = true; showAsk('Back to the full programme.'); };
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const speak = document.getElementById('ask-speak');
 speak.hidden = !Recognition;

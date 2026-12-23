@@ -2,15 +2,38 @@ name: Manxer hourly
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 * * * *'
+    # GitHub starts only a few of the runs a schedule asks for: 3 of 24 on 21 and 22 December 2026, with gaps of up to
+    # 7.7 hours against a 3-hour edition. Four chances an hour are asked for; the first job lets one an hour through.
+    - cron: '8,23,38,53 * * * *'
 permissions:
   contents: read
 concurrency:
   group: public-radio
   cancel-in-progress: false
 jobs:
-  build:
+  due:
     if: github.ref == 'refs/heads/main' && github.repository == 'marroccofella/manxer-radio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      build: ${{ steps.age.outputs.build }}
+    steps:
+      - name: Skip a scheduled run while the edition on air is under 50 minutes old
+        id: age
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          build=true
+          if [ "$EVENT" = schedule ]; then
+            updated=$(curl -fsS --max-time 20 "https://marroccofella.github.io/manxer-radio/radio/manifest.json?due=$GITHUB_RUN_ID" | jq -r '.updated | floor' || true)
+            # An unreadable station is a reason to publish, not to wait.
+            if [[ "$updated" =~ ^[0-9]+$ ]] && (( $(date +%s) - updated < 3000 )); then build=false; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Scheduled publish needed: $build"
+  build:
+    needs: due
+    if: needs.due.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 32
     steps:
