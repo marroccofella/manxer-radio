@@ -710,18 +710,30 @@ def spoken_pay(value):
     # Speak only a recognised amount with its original unit and any qualification.
     # Never send the free-form vacancy pay field to the voice service.
     if not isinstance(value,str) or len(value)>190:return ''
+    value=value.strip()
     number=r'(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d{0,6})(?:\.\d{2})?'
-    m=re.fullmatch(r'(?:Salary advertised at )?£('+number+r')(?:\s*[–—-]\s*£('+number+r'))?(.+)',value.strip())
-    if not m:return ''
-    low,high,tail=m.groups()
     def pennies(v):
         whole,_,fraction=v.replace(',','').partition('.')
         return int(whole)*100+int(fraction or '0')
+    # The school gives an indicative starting amount for this schedule.
+    # Never derive a part-time salary from hours, weeks or the full-time scale.
+    guide=re.fullmatch(
+        r'About £('+number+r') a year plus pension at the starting point \(school guide\)\. '
+        r'£('+number+r')[–—-]£('+number+r') full-time scale, pro rata\.',value,re.ASCII)
+    if guide:
+        estimate,start,end=guide.groups()
+        if not pennies(estimate)<=pennies(start)<=pennies(end):return ''
+        return f'The school puts starting pay at about £{estimate} a year plus pension, as a guide.'
+    m=re.fullmatch(r'(?:Salary advertised at )?£('+number+r')(?:\s*[–—-]\s*£('+number+r'))?(.+)',value,re.ASCII)
+    if not m:return ''
+    low,high,tail=m.groups()
     if high and pennies(high)<pennies(low):return ''
     amount='£'+low+(' to £'+high if high and pennies(high)!=pennies(low) else '')
     unit=tail.strip().lower().rstrip('.')
     if unit in ('per year','a year','per annum','annually'):
         return f'The salary is {amount} a year.'
+    if unit in ('pro rata per annum','per annum pro rata','per annum, pro rata'):
+        return f'The full-time scale is {amount} a year. Pay for this post is pro rata.'
     if unit=='per year at full-time hours':
         return f'For full-time hours, that’s {amount} a year.'
     if unit in ('annual reference, pro rata','full-time annual reference, pro rata for part-time hours and term-time weeks'):
