@@ -587,7 +587,7 @@ def clock_scripts(now, hours=2):
 
 SOLEMN = re.compile(r'\bcourt|fatal|collision|inquest|abuse|assault|witness appeal|bird flu|\bdie[ds]\b|\bdeaths?\b|'
                     r'killed|funeral|tributes?\b|missing|\bcrash|injur|victim|\brape|murder|\bdrugs?\b|sentenc|jail|'
-                    r'prison|suicide|safeguarding|\bwar\b|ukraine|\bcull|poverty|homeless|food ?bank|cancer|arrest', re.I)
+                    r'prison|suicide|safeguarding|\bdepress(?:ions?|ed|ive)\b|\bmental[\s_\u2010-\u2014-]*(?:ill[\s_\u2010-\u2014-]*)?(?:health|illness)|\banti[\s\u2010-\u2014-]*depressants?\b|\bwar\b|ukraine|\bcull|poverty|homeless|food ?bank|cancer|arrest', re.I)
 SITE = 'https://manx-employment.42.uk/'
 DATA = SITE + 'api.php?resource=dataset'
 TOPICS = {
