@@ -4,6 +4,24 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_laxey_hope_is_not_a_confirmed_reopening(self):
+        headline = dict(url='https://www.manx.news/christmas-cheer-laxey-pub-to-reopen-in-new-year/',
+                        title='Christmas Cheer: Laxey Pub to Reopen in New Year!')
+        qualified = dict(url='https://www.iomtoday.co.im/news/laxey-pub-hoping-to-re-open-in-2027-1416203',
+                         title='Laxey pub hoping to re-open in 2027')
+        for suffix in ('', '?ref=feed', '#top'):
+            with self.subTest(suffix=suffix):
+                pair = [dict(headline, url=headline['url']+suffix), dict(qualified)]
+                indexed, spoken = s.feed_lists(pair, set(), lambda a: False)
+                self.assertEqual(indexed, pair)
+                self.assertEqual(spoken, [qualified])
+        link = headline['url']
+        for variant in (link.rstrip('/'), link.replace('https://', 'http://'),
+                        link.replace('www.manx.news', 'WWW.MANX.NEWS')):
+            with self.subTest(variant=variant):
+                entry = dict(headline, url=variant)
+                self.assertEqual(s.feed_lists([entry], set(), lambda a: False), ([entry], []))
+
     def test_radio_report_held_by_url_only(self):
         url = 'https://www.manxradio.com/news/isle-of-man-news/strand-street-chocolate-shop-announces-closure/'
         held = dict(url=url, title='Strand Street chocolate shop announces closure',
