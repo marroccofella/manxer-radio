@@ -19,6 +19,10 @@
       {
         "url": "https://weather.gov.im/weather/rss5dayforecast",
         "label": "Ronaldsway · five in the morning on 24 December · wind and temperature forecast"
+      },
+      {
+        "url": "https://www.manx.news/weather-warnings-for-coastal-overtopping/",
+        "label": "Manx.News · 24 December · reporting the same Ronaldsway alert"
       }
     ],
     "summary": "Ronaldsway issued a yellow warning at a quarter past six this morning. It’s for coastal overtopping from nine on Christmas Eve morning until half past one on Christmas morning.\n\nWhat should people look out for on the prom?\n\nStrong southwesterlies could bring a little seawater and debris over the sea defences. The warning singles out Douglas and Castletown promenades and Shore Road at Gansey. There’s a smaller risk on Laxey and Ramsey proms.\n\nSo when do the tides come into it?\n\nAround ten past eleven in the morning and twenty to midnight on Christmas Eve. Those are the approximate high tides in Douglas.\n\nRonaldsway’s forecast high was thirteen degrees. Sounds mild, doesn’t it?\n\nIt does. But it’s the wind and the high tides together that matter on the seafront. Check the latest warning before you set off."
@@ -60,20 +64,20 @@
     "summary": "Picture this. It’s Christmas Eve in Douglas. Your friend says, meet me on Lord Street for the ten past ten bus tonight. What’s the first thing you ask?\n\nCan I have a lift instead?\n\nI was thinking, which stand? Bus Vannin’s Christmas Eve timetable has two buses leaving at exactly that time. One goes north, the other south.\n\nThat’s quite a long way to go to find out you’ve picked the wrong one. Which one takes me to Port Erin?\n\nThe number twelve from stand C, via Castletown. For Ramsey via Laxey, it’s the three A from stand D. Both are timetabled for ten past ten at night.\n\nAnd tomorrow, Christmas Day?\n\nBus Vannin lists no service on Christmas Day. For Christmas Eve, check your own route before you travel. It’s broadly a Saturday service by day, with fewer buses in the evening."
   },
   {
-    "headline": "Manxman’s overnight sailing from Heysham confirmed in Douglas",
-    "publisher": "Isle of Man Steam Packet Company",
-    "url": "https://www.steam-packet.com/sailing-status",
+    "headline": "Ship tracking showed Manxman under way for Heysham just after eight on Christmas Eve",
+    "publisher": "VesselFinder",
+    "url": "https://www.vesselfinder.com/vessels/details/9917244",
     "citations": [
       {
         "url": "https://vtweb.vtprod.vesseltracker.com/en/Ships/Manxman-9917244.html",
-        "label": "VesselTracker · Manxman in Douglas Port · 24 December"
+        "label": "VesselTracker · 24 December · same AIS signal, moving in Irish Sea"
       },
       {
-        "url": "https://www.vesselfinder.com/vessels/details/9917244",
-        "label": "VesselFinder · 24 December · AIS port call"
+        "url": "https://www.steam-packet.com/sailing-status",
+        "label": "Steam Packet · 24 December · 08:10 sailing board still listed the crossing as scheduled"
       }
     ],
-    "summary": "The Manxman made it back to Douglas on Christmas Eve. The Steam Packet’s update at twenty past six this morning marked the overnight sailing from Heysham as arrived.\n\nHow early did she get in, Kit?\n\nA little before six. The ferry board and the ship-tracking site VesselFinder differ by a few minutes, but both put her in Douglas before six this morning.\n\nI always think the time you really want is when the person you’re meeting gets off the boat.\n\nThat’s the message I’d wait for, Ellie. Neither of those times tells you when someone stepped ashore."
+    "summary": "The Manxman got into Douglas before six on Christmas Eve morning. Just after eight, ship tracking showed her back at sea for Heysham.\n\nKit, I thought the Steam Packet board still had that eight o’clock crossing down as scheduled?\n\nIt did at ten past eight. A minute later, the ship-tracking site VesselFinder showed she’d left Douglas just after eight, bound for Heysham. VesselTracker showed her moving in the Irish Sea.\n\nAnd do those two sites count as two separate confirmations?\n\nThey both use signals from the ship, Ellie. That’s one source for her position. For the sailing status, check the Steam Packet’s latest update."
   },
   {
     "headline": "Douglas City Library at 140. Three streets and free membership for Island residents",
@@ -142,5 +146,45 @@
       }
     ],
     "summary": "Three hours on a bike. Ellie, would you want a team-mate?\n\nI’d want one before I’d even got my gloves on. Are we talking about the Boxing Day Enduro?\n\nWe are. Ramsey Motor Cycle Club has added a solo class at West Kimmeragh this year. They call it the Iron Man.\n\nSo, one rider for the whole three hours?\n\nThat’s the idea. There’s still a race for pairs. And the club lists a youth race too.\n\nThat’s Saturday, the twenty-sixth of December, at West Kimmeragh."
+  },
+  {
+    "headline": "Christmas Eve and New Year’s Eve bring different closing times for Treasury calls",
+    "publisher": "Isle of Man Government",
+    "url": "https://www.gov.im/news/2026/dec/14/closure-of-government-offices-christmasnew-year-period-20262027",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/closure-of-government-offices-over-festive-period/",
+        "label": "Manx Radio · 24 December · reporting the government notice"
+      },
+      {
+        "url": "https://manxwire.im/business/2026-12-10-corporate-tax-returns-for-2025-year-ends-accepted-until-midnight-on-4/",
+        "label": "Manx Wire · 10 December · separate Income Tax Division timetable"
+      }
+    ],
+    "summary": "Two Thursdays, two different closing times. If you need to ring the Isle of Man Treasury, its Christmas Eve cut-off is two in the afternoon.\n\nAnd if I go in person, Kit?\n\nSame time. The Cabinet Office lists both the phone lines and public counters. They reopen at nine on Wednesday the thirtieth of December.\n\nIt’s the Tuesday that might catch people out. Most government offices are closed on the twenty-ninth as well as the twenty-eighth.\n\nExactly. Now, the following Thursday, New Year’s Eve, the Treasury closes an hour later, at three.\n\nAnd after that, the next opening on the timetable is nine on Monday morning, the fourth of January."
+  },
+  {
+    "headline": "Douglas New Year’s Day Dip requires sign-up, with a paper option on the day",
+    "publisher": "Douglas Dip",
+    "url": "https://www.douglasdip.im/",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/sign-up-for-douglas-new-years-day-dip/",
+        "label": "Manx Radio · 24 December · Douglas sign-up and start time"
+      },
+      {
+        "url": "https://www.three.fm/island-info/event/douglas-new-years-day-dip2/",
+        "label": "3FM · Douglas event listing · 1 January 2027"
+      },
+      {
+        "url": "https://www.douglasdip.im/wp-content/uploads/2026/11/SignUp2027.pdf",
+        "label": "Organisers · 2027 paper entry form · check the year before printing"
+      },
+      {
+        "url": "https://www.douglasdip.im/wp-content/uploads/2026/11/Douglas-Dip-2027-Poster.pdf",
+        "label": "Organisers · 2027 event poster · planned start and optional fancy dress"
+      }
+    ],
+    "summary": "I’ve found a New Year’s Day event where fancy dress is optional, Ellie. Signing up is compulsory.\n\nYou’ve been looking at the superhero poster for the Douglas Dip.\n\nGuilty. The organisers’ poster gives a start time of one in the afternoon on New Year’s Day. The Breast Cancer Now volunteers say everyone taking part must register.\n\nCan you still bring a paper form?\n\nYes. On Douglas Dip dot I M, look for Paper Signup. Check the form says January twenty twenty-seven. Fill it in beforehand and bring it to the sign-on point on Queen’s Promenade. You can register online too.\n\nOne more thing before you get the costume out. It depends on the weather. The organisers say they’ll post their decision on the morning of the dip."
   }
 ]
