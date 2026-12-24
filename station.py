@@ -779,10 +779,25 @@ def spoken_pay(value):
     return ''
 
 
+def voice_pay(line):
+    """Expand validated decimal sterling amounts in pay turns only."""
+    def expand(match):
+        pounds=int(match[1].replace(',', ''))
+        pence=int(match[2])
+        words=f'{pounds:,} pound' + ('' if pounds==1 else 's')
+        if pence:
+            coins='one penny' if pence==1 else f'{pence} pence'
+            words=words+' and '+coins if pounds else coins
+        return words
+    return re.sub(r'£([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.([0-9]{2})(?![0-9])',expand,line)
+
+
 def job_delivery(line):
     if line.startswith('From the employment desk on '):
         return 'Read the date and the news clearly. Give statistics room to breathe, then reset before the vacancies.'
-    if '£' in line:
+    if '£' in line or (line.startswith(('That pays ', 'That’s ', 'The salary is ', 'The full-time ',
+                                        'For full-time hours, ', 'The school puts ', 'The advert lists ', 'The allowance is '))
+                       and re.search(r'\b[0-9][0-9,]* pounds?\b',line)):
         return ('Give each pound amount its own beat. Read both ends of a range in full, in British pounds and pence. '
                 'Let the pay period and any pro rata qualification land. A short breath before the deadline.')
     if line.endswith('?'):return 'Ask your co-host directly, then leave a short beat for their answer.'
@@ -851,6 +866,7 @@ def reading(data, day, *, hour=0, anchors=None):
     for index, group in enumerate(groups):
         report = lines if not index else []
         turns = []
+        pay_turns = set()
         variant = (hour*2 + index) % 16
         if report:
             turns.extend([("What do the latest local employment figures tell us?",
@@ -877,6 +893,7 @@ def reading(data, day, *, hour=0, anchors=None):
                 if n and line.startswith(company):line='And '+line
                 turns.append(line)
                 if rate:
+                    pay_turns.add(len(turns))
                     turns.append(rate)
                 if same_day and not n:continue
                 date_line=(f'Both applications close on {closing}.' if same_day else
@@ -892,12 +909,16 @@ def reading(data, day, *, hour=0, anchors=None):
                               "Before applying, check the original listing. We’ve linked it in the Jobs tab.",
                               "All the application links are on our Jobs page, courtesy of Island Work.",
                               "That’s from Island Work. The original adverts are a tap away under Jobs.")[hour%8])
+        speech=[voice_pay(v) if i in pay_turns else v for i,v in enumerate(turns)]
+        if report and speech[0]=='What do the latest local employment figures tell us?':
+            speech[0]='What have you picked out from the employment desk?'
         size = len(group) + len(report)
         label = ' · '.join(job[0] for job in group) or 'Employment news'
         parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest, vacancyRead=bool(group),
                           source=SITE + 'directory.php?board=all', category='business',
                           companionUrl=SITE, companionLabel='Search Island Work', citations=links[offset:offset+size],
-                          paragraphs=turns, summary=' '.join(turns), script=' '.join(turns)))
+                          paragraphs=speech,
+                          summary=' '.join(turns), script=' '.join(turns)))
         if group and anchors is not None:
             anchor=anchors.get(jobs[index*2]['url'])
             if anchor:
@@ -1346,8 +1367,11 @@ def notice(records,state,hour,day):
          ('Ellie',' '.join(notes) or 'The published papers are linked on our programme page.')])
 
 
-# Withdrawn after audio review: a generated postscript contradicted the employer listing.
-WITHDRAWN_JOB_AUDIO = frozenset({'000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193'})
+# Keep withdrawn job reads out of new and retained programmes.
+WITHDRAWN_JOB_AUDIO = frozenset({
+    'c7de7e5de1de3450ef009496119f5075f0b7dee977e9cdf6513b4bb17e04c8bb',  # Hourly pounds read as pence.
+    '000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193',  # Unscripted postscript contradicted the advert.
+})
 
 def withdrawn_playlist(document):
     content=encode(document)
