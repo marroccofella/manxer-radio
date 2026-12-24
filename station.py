@@ -782,16 +782,16 @@ def spoken_pay(value):
 
 
 def voice_pay(line):
-    """Expand validated decimal sterling amounts in pay turns only."""
+    """Expand validated sterling amounts in pay turns only."""
     def expand(match):
         pounds=int(match[1].replace(',', ''))
-        pence=int(match[2])
+        pence=int(match[2] or '0')
         words=f'{pounds:,} pound' + ('' if pounds==1 else 's')
         if pence:
             coins='one penny' if pence==1 else f'{pence} pence'
             words=words+' and '+coins if pounds else coins
         return words
-    return re.sub(r'£([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.([0-9]{2})(?![0-9])',expand,line)
+    return re.sub(r'£([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{2}))?(?=\s|[.,!?](?=\s|[)”’"\x27]|$)|[;:)\]”’"\x27–—-]|$)',expand,line)
 
 
 def job_delivery(line):
@@ -1371,6 +1371,7 @@ def notice(records,state,hour,day):
 
 # Keep withdrawn job reads out of new and retained programmes.
 WITHDRAWN_JOB_AUDIO = frozenset({
+    '09057113b8dce77072e73450b980f127eed9096fe4ec7d1448a79f33598a143f',  # Annual salary read with the wrong currency.
     'c7de7e5de1de3450ef009496119f5075f0b7dee977e9cdf6513b4bb17e04c8bb',  # Hourly pounds read as pence.
     '000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193',  # Unscripted postscript contradicted the advert.
 })
