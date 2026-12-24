@@ -765,6 +765,8 @@ def spoken_pay(value):
     if unit in ('annual reference, pro rata','full-time annual reference, pro rata for part-time hours and term-time weeks'):
         basis='hours and term-time weeks' if 'term-time' in unit else 'hours worked'
         return f'The full-time rate is {amount} a year. Actual pay is pro rata for {basis}.'
+    if high and pennies(low)<pennies(high) and unit=='per hour depending on experience (role profile)':
+        return f'That pays {amount} an hour, depending on experience.'
     if unit in ('per hour','an hour','per hour published in the employer salary field'):
         return f'That pays {amount} an hour.'
     if unit=='per hour, including rolled-up holiday pay':
