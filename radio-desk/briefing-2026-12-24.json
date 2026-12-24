@@ -1,5 +1,29 @@
 [
   {
+    "headline": "Christmas Eve yellow warning for coastal overtopping around two high tides",
+    "publisher": "Ronaldsway Met Office",
+    "url": "https://weather.gov.im/",
+    "citations": [
+      {
+        "url": "https://iomfloodhub.im/",
+        "label": "Isle of Man Floodhub · same yellow alert displayed on 24 December"
+      },
+      {
+        "url": "https://www.tidetimes.org.uk/douglas-tide-times-20261224",
+        "label": "Tide Times · Douglas · 24 December · tidal predictions"
+      },
+      {
+        "url": "https://www.tideschart.com/Isle-of-Man/Douglas/Douglas/",
+        "label": "Tideschart · Douglas · 24 December · separate tide estimates"
+      },
+      {
+        "url": "https://weather.gov.im/weather/rss5dayforecast",
+        "label": "Ronaldsway · five in the morning on 24 December · wind and temperature forecast"
+      }
+    ],
+    "summary": "Ronaldsway issued a yellow warning at a quarter past six this morning. It’s for coastal overtopping from nine on Christmas Eve morning until half past one on Christmas morning.\n\nWhat should people look out for on the prom?\n\nStrong southwesterlies could bring a little seawater and debris over the sea defences. The warning singles out Douglas and Castletown promenades and Shore Road at Gansey. There’s a smaller risk on Laxey and Ramsey proms.\n\nSo when do the tides come into it?\n\nAround ten past eleven in the morning and twenty to midnight on Christmas Eve. Those are the approximate high tides in Douglas.\n\nRonaldsway’s forecast high was thirteen degrees. Sounds mild, doesn’t it?\n\nIt does. But it’s the wind and the high tides together that matter on the seafront. Check the latest warning before you set off."
+  },
+  {
     "headline": "Christmas Day bins scheduled for collection on Christmas Eve in Onchan and Castletown",
     "publisher": "Onchan District Commissioners",
     "url": "https://www.onchan.org.im/news/onchan-news/christmas-and-new-year-refuse-notice-2026-27",
@@ -36,24 +60,20 @@
     "summary": "Picture this. It’s Christmas Eve in Douglas. Your friend says, meet me on Lord Street for the ten past ten bus tonight. What’s the first thing you ask?\n\nCan I have a lift instead?\n\nI was thinking, which stand? Bus Vannin’s Christmas Eve timetable has two buses leaving at exactly that time. One goes north, the other south.\n\nThat’s quite a long way to go to find out you’ve picked the wrong one. Which one takes me to Port Erin?\n\nThe number twelve from stand C, via Castletown. For Ramsey via Laxey, it’s the three A from stand D. Both are timetabled for ten past ten at night.\n\nAnd tomorrow, Christmas Day?\n\nBus Vannin lists no service on Christmas Day. For Christmas Eve, check your own route before you travel. It’s broadly a Saturday service by day, with fewer buses in the evening."
   },
   {
-    "headline": "Manxman shown moored in Douglas after the overnight Christmas Eve crossing",
-    "publisher": "VesselTracker",
-    "url": "https://vtweb.vtprod.vesseltracker.com/en/Ships/Manxman-9917244.html",
+    "headline": "Manxman’s overnight sailing from Heysham confirmed in Douglas",
+    "publisher": "Isle of Man Steam Packet Company",
+    "url": "https://www.steam-packet.com/sailing-status",
     "citations": [
       {
-        "url": "https://www.steam-packet.com/sailing-status",
-        "label": "Steam Packet · 24 December, 6.05am · departure and estimated arrival"
+        "url": "https://vtweb.vtprod.vesseltracker.com/en/Ships/Manxman-9917244.html",
+        "label": "VesselTracker · Manxman in Douglas Port · 24 December"
       },
       {
         "url": "https://www.vesselfinder.com/vessels/details/9917244",
-        "label": "VesselFinder · Manxman · 24 December · last port and mooring status"
-      },
-      {
-        "url": "https://www.manxradio.com/news/isle-of-man-news/manxman-sailings-expected-to-operate-as-scheduled/",
-        "label": "Manx Radio · 23 December · earlier Steam Packet warning"
+        "label": "VesselFinder · 24 December · AIS port call"
       }
     ],
-    "summary": "On the overnight crossing from Heysham, the Steam Packet board still said expected just after six on Christmas Eve morning. Vessel Tracker showed the Manxman moored in Douglas Port.\n\nTwo different answers, Kit?\n\nTwo different questions. The board gave an estimated arrival time. The tracker showed where the ship was.\n\nWhat about the other ship tracker?\n\nVessel Finder showed her moored as well. But both sites use signals from the same ship. And neither tells you when the first car came off.\n\nWhich is the time you really want if you’re outside waiting for someone."
+    "summary": "The Manxman made it back to Douglas on Christmas Eve. The Steam Packet’s update at twenty past six this morning marked the overnight sailing from Heysham as arrived.\n\nHow early did she get in, Kit?\n\nA little before six. The ferry board and the ship-tracking site VesselFinder differ by a few minutes, but both put her in Douglas before six this morning.\n\nI always think the time you really want is when the person you’re meeting gets off the boat.\n\nThat’s the message I’d wait for, Ellie. Neither of those times tells you when someone stepped ashore."
   },
   {
     "headline": "Douglas City Library at 140. Three streets and free membership for Island residents",
@@ -84,23 +104,43 @@
     "summary": "A hundred and forty years of Douglas City Library. How many different streets do you reckon it’s called home?\n\nDuke Street, of course. Wasn’t it on Victoria Street as well?\n\nTwo down, one to go. The library started on Ridgeway Street on the twenty-ninth of November, eighteen eighty-six. It moved to Victoria Street in two thousand and three, then to Duke Street in twenty sixteen.\n\nSo the birthday was in November. What caught your eye in the Christmas Eve piece in Isle of Man Today?\n\nWho can join. Say I live in Peel. What would it cost me to join in Douglas?\n\nNothing. Membership is free for everyone who lives on the Isle of Man. And members can use a library computer free for up to two hours.\n\nSo I can walk out without borrowing a single book?\n\nYou can. Though I reckon you’d come out with three."
   },
   {
-    "headline": "Could this be the mildest Christmas Eve on record? Ronaldsway forecasts 13 degrees",
-    "publisher": "Ronaldsway Met Office",
-    "url": "https://weather.gov.im/weather/rss5dayforecast",
+    "headline": "When will the Isle of Man Government’s audited accounts be ready for signing?",
+    "publisher": "Tynwald",
+    "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0086.pdf",
     "citations": [
       {
-        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast",
-        "label": "Ronaldsway Met Office · 24 December, 5am · tide table"
+        "url": "https://tynwald.org.im/questions",
+        "label": "Tynwald · written question register · W-202631-0086"
       },
       {
-        "url": "https://www.manx.news/it-could-be-the-mildest-christmas-eve-on-record/",
-        "label": "Manx News · 24 December · reporting the Christmas Eve forecast"
+        "url": "https://www.manx.news/government-accounts-for-2024-25-to-be-published-next-year/",
+        "label": "Manx.News · 24 December · the headline goes beyond the reply, which gives no publication date"
       },
       {
-        "url": "https://api.open-meteo.com/v1/forecast?latitude=54.15&longitude=-4.48&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,wind_direction_10m&wind_speed_unit=mph&timezone=Europe%2FLondon&start_date=2026-12-24&end_date=2026-12-24",
-        "label": "Open-Meteo · Douglas model for 24 December · temperature and wind only"
+        "url": "https://auditvannin.im/wp-content/uploads/2026/04/Directory-of-Audit-Appointments-202425.pdf",
+        "label": "Audit Vannin · audit appointments for 2024–25 · central government"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/welcome-boost-for-government-coffers-as-latest-accounts-published-814103",
+        "label": "Isle of Man Today · 19 July 2025 · unaudited management figures"
       }
     ],
-    "summary": "Thirteen degrees on Christmas Eve. Ellie, would you put the word record in the headline?\n\nOnly with a question mark. Ronaldsway’s five o’clock forecast this morning said it could be the mildest Christmas Eve on record. Thirteen was the forecast high.\n\nSo we’d need the actual temperature before we could say the record had gone.\n\nExactly. And mild doesn’t mean calm. The Ronaldsway Met Office expected southwesterly winds to strengthen and said a little water could come over the sea defences around high tide.\n\nWhat times did they give?\n\nAbout eleven oh eight in the morning and eleven thirty-nine at night, both on Christmas Eve."
+    "summary": "The Treasury expects the Isle of Man Government’s audited accounts for the year ending March twenty twenty-five to be ready for signing in the first half of January twenty twenty-seven. That’s from a written answer published by Tynwald on the twenty-second of December.\n\nHang on, Kit. Weren’t there figures for that year back in July twenty twenty-five?\n\nYes. Those were management figures. They hadn’t been audited. This is about the consolidated accounts.\n\nSo will we actually get to read them in January?\n\nThat’s the distinction. Ready for signing is what the Treasury said. The answer gives no publication date. The external auditors still had checks to finish.\n\nAnd why does a delay in one year matter for the next?\n\nThink of the last line of one year’s books becoming the first line of the next. And the Treasury says it can’t settle those opening balances for twenty twenty-five to twenty twenty-six until the earlier issues are resolved."
+  },
+  {
+    "headline": "Boxing Day Enduro adds a three-hour solo class at West Kimmeragh",
+    "publisher": "Ramsey Motor Cycle Club",
+    "url": "https://ramseymcc.com/event/boxing-day-enduro/",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/sport/motor-sport/christmas-weekend-events-1180273",
+        "label": "Isle of Man Today · 24 December 2026 · Boxing Day Enduro preview"
+      },
+      {
+        "url": "https://nextevent.im/events?club=RMCC",
+        "label": "Isle of Man Motorcycle Events calendar · 26 December 2026"
+      }
+    ],
+    "summary": "Three hours on a bike. Ellie, would you want a team-mate?\n\nI’d want one before I’d even got my gloves on. Are we talking about the Boxing Day Enduro?\n\nWe are. Ramsey Motor Cycle Club has added a solo class at West Kimmeragh this year. They call it the Iron Man.\n\nSo, one rider for the whole three hours?\n\nThat’s the idea. There’s still a race for pairs. And the club lists a youth race too.\n\nThat’s Saturday, the twenty-sixth of December, at West Kimmeragh."
   }
 ]
