@@ -398,6 +398,8 @@ CONTEXT = {
 # Reports on 23 December 2026 cite one shop closure statement. Keep them in the
 # public source index, but hold the originals out of the spoken feed and library.
 SPOKEN_FEED_HOLDS = frozenset({
+    'https://www.manxradio.com/news/isle-of-man-news/all-set-for-christmas-eve-super-moon/',
+    'https://www.manxradio.com/news/isle-of-man-news/barber-holding-pay-what-you-can-evening-ahead-of-christmas/',
     # The 24 December 2026 Laxey pub headline states a reopening that the post only hopes for.
     'https://www.manx.news/christmas-cheer-laxey-pub-to-reopen-in-new-year/',
     'https://www.manxradio.com/news/isle-of-man-news/strand-street-chocolate-shop-announces-closure/',
