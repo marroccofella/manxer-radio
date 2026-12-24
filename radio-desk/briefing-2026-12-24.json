@@ -23,6 +23,14 @@
       {
         "url": "https://www.manxradio.com/news/isle-of-man-news/weather-warning-for-coastal-overtopping-for-next-two-high-tides/",
         "label": "Manx Radio · 24 December 2026, 8.47am GMT · earlier Ronaldsway yellow warning"
+      },
+      {
+        "url": "https://www.manx.news/weather-warnings-for-coastal-overtopping/",
+        "label": "Manx.News · 24 December 2026 · same Ronaldsway yellow warning until 1.30am on Christmas Day"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/met-office-issues-four-hour-amber-weather-warning-for-christmas-day-1432397",
+        "label": "Isle of Man Today · 24 December 2026, 3.50pm GMT · both Ronaldsway warnings"
       }
     ],
     "summary": "An amber warning for the Manx coast on Christmas Day. Ronaldsway issued it at three this afternoon. It runs from ten in the morning until two in the afternoon on Christmas Day.\n\nKit, the warning for tonight was yellow. Has that changed?\n\nTonight’s still yellow. There’s a risk of slight overtopping, with seawater and minor debris coming over the sea defences around high tide, about twenty to midnight in Douglas. That warning ends at half past one on Christmas morning.\n\nSo there are two separate warnings. What makes the lunchtime tide different?\n\nIt’s a big tide, due around noon on Christmas Day. Strong southwesterly winds could drive waves and debris over the sea defences for a few hours either side of it.\n\nWhere’s the amber warning focused?\n\nShore Road in Rushen, Castletown promenade, the central and northern stretches of Douglas prom, and Laxey prom. Ramsey promenade is also on the list, to a lesser extent.\n\nThat’s worth knowing if you’re planning a walk along the front. Check the latest warning from Ronaldsway before you set off."
@@ -72,20 +80,20 @@
     "summary": "Picture this. It’s Christmas Eve in Douglas. Your friend says, meet me on Lord Street for the ten past ten bus tonight. What’s the first thing you ask?\n\nCan I have a lift instead?\n\nI was thinking, which stand? Bus Vannin’s Christmas Eve timetable has two buses leaving at exactly that time. One goes north, the other south.\n\nThat’s quite a long way to go to find out you’ve picked the wrong one. Which one takes me to Port Erin?\n\nThe number twelve from stand C, via Castletown. For Ramsey via Laxey, it’s the three A from stand D. Both are timetabled for ten past ten at night.\n\nAnd tomorrow, Christmas Day?\n\nBus Vannin lists no service on Christmas Day. For Christmas Eve, check your own route before you travel. It’s broadly a Saturday service by day, with fewer buses in the evening."
   },
   {
-    "headline": "Correction · Manxman tracking check just after noon on Christmas Eve",
+    "headline": "Manxman left Heysham for Douglas on Christmas Eve · correction to earlier tracker time",
     "publisher": "Isle of Man Steam Packet Company",
     "url": "https://www.steam-packet.com/sailing-status",
     "citations": [
       {
-        "url": "https://vtweb.vtprod.vesseltracker.com/en/Ships/Manxman-9917244.html",
-        "label": "VesselTracker · 24 December, shortly after noon · moored at Heysham"
+        "url": "https://www.vesselfinder.com/vessels/details/9917244",
+        "label": "VesselFinder · 24 December 2026, 4.18pm GMT · Manxman under way from Heysham to Douglas, ship tracking data"
       },
       {
-        "url": "https://www.vesselfinder.com/vessels/details/9917244",
-        "label": "VesselFinder · 24 December · older observation, Douglas destination · same ship signal"
+        "url": "https://vtweb.vtprod.vesseltracker.com/en/Ships/Manxman-9917244.html",
+        "label": "VesselTracker · 24 December 2026, 4.18pm GMT · moving in the Irish Sea, same ship signal"
       }
     ],
-    "summary": "A correction to our earlier report on the Manxman. You heard us say midnight. We checked the ship trackers just after noon on Christmas Eve.\n\nAnd where was she, Kit?\n\nVesselTracker showed her moored in Heysham. An older observation on VesselFinder showed Douglas as the destination.\n\nBoth trackers use the ship’s own signal. A destination alone doesn’t tell us she’s left.\n\nSo what did the Steam Packet have down for the crossing?\n\nIts update at eleven forty-five that morning gave her arrival in Heysham as eleven thirty-four. The return was scheduled for a quarter to two, due in Douglas at half past five.\n\nWhether you’re travelling or meeting somebody, check the Steam Packet’s sailing board before heading out."
+    "summary": "The Manxman left Heysham for Douglas on Christmas Eve. The Steam Packet’s afternoon update put her departure at half past one.\n\nHang on, Kit. Didn’t we say a quarter to two?\n\nThat was the timetable, Ellie. The sailing board was updated at six minutes to four. It showed she’d left.\n\nAnd a correction to our earlier report. We said midnight. We checked the ship trackers just after noon on Christmas Eve.\n\nSo what did the trackers show when we looked again?\n\nAt eighteen minutes past four, VesselFinder showed the Manxman heading for Douglas. VesselTracker showed her moving in the Irish Sea.\n\nTwo sites. Does that give us two independent checks?\n\nBoth sites use the same signal from the ship. It backs up the Steam Packet’s report that she sailed. VesselFinder and the Steam Packet differ on the exact minute.\n\nIf you’re meeting someone off the boat, check the Steam Packet’s sailing board for the latest arrival status."
   },
   {
     "headline": "Douglas City Library at 140. Three streets and free membership for Island residents",
