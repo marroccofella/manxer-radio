@@ -397,7 +397,15 @@ CONTEXT = {
 
 # Reports on 23 December 2026 cite one shop closure statement. Keep them in the
 # public source index, but hold the originals out of the spoken feed and library.
+# Remove a hold only after editorial review of a corrected or withdrawn source.
+# Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 25 Dec 2026: Headline guarantees participation. The report only expects it.
+    'https://www.iomtoday.co.im/sport/cycling/rigid-turkey-race-will-include-three-members-of-the-cavendish-family-1180399',
+    # 25 Dec 2026: Same Onchan election interview first published on 15 December.
+    'https://www.iomtoday.co.im/news/new-vice-chair-of-onchan-commissioners-announced-1356471',
+    # 25 Dec 2026: The Friday report describes Wednesday as tomorrow.
+    'https://www.iomtoday.co.im/sport/golf/peters-to-the-fore-in-christmas-roll-up-1179029',
     'https://www.manxradio.com/news/isle-of-man-news/all-set-for-christmas-eve-super-moon/',
     'https://www.manxradio.com/news/isle-of-man-news/barber-holding-pay-what-you-can-evening-ahead-of-christmas/',
     # The 24 December 2026 Laxey pub headline states a reopening that the post only hopes for.
@@ -412,7 +420,9 @@ def _spoken_hold_key(url):
     # These three publishers identify the article by its path. Preserve the
     # original link in the index and leave URL acceptance to the feed reader.
     parts=urlsplit(url)
-    return parts.hostname,parts.path.rstrip('/')
+    host=parts.hostname
+    if host=='iomtoday.co.im':host='www.iomtoday.co.im'
+    return host,parts.path.rstrip('/')
 
 
 _SPOKEN_HOLD_KEYS=frozenset(map(_spoken_hold_key,SPOKEN_FEED_HOLDS))

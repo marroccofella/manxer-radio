@@ -34,6 +34,16 @@ class SpokenFeedHolds(unittest.TestCase):
                 self.assertEqual(indexed, [entry, other])
                 self.assertEqual(pool, [other])
 
+    def test_iomtoday_apex_and_case_variants(self):
+        for url in s.SPOKEN_FEED_HOLDS:
+            if urlsplit(url).hostname != 'www.iomtoday.co.im':
+                continue
+            for host in ('IOMTODAY.CO.IM', 'WWW.IOMTODAY.CO.IM', 'iomtoday.co.im'):
+                item = dict(url=url.replace('www.iomtoday.co.im',host),title='Republished')
+                other = dict(item,url=url.replace('www.iomtoday.co.im','news.iomtoday.co.im'))
+                entries = [item, other]
+                self.assertEqual(s.feed_lists(entries, set(), lambda a: False), (entries, [other]))
+
     def test_tracking_parameters_do_not_release_held_reports(self):
         for url in s.SPOKEN_FEED_HOLDS:
             for link in (url.rstrip('/'), url.rstrip('/') + '/', url + '?utm_source=rss',
