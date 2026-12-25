@@ -2190,10 +2190,36 @@ def end_on_story(group,history,hour):
         if hour-age>=8:choices.append((not a.get('event'),age,n))
     if choices:group.append(group.pop(min(choices)[2]))
 
+# These are presentation links, never a claim that the forecast record was broken.
+CHRISTMAS_LINKS = {
+    'Driving Home for Christmas': (
+        'If you had one last record for the road home, what would you choose?',
+        'Suppose it’s a mild Christmas and you’re a mile from home. What would you put on the radio?'),
+    'Step into Christmas': (
+        'I fancy something with a bit of bounce. What have you got for Christmas?',
+        'If it’s too warm for a Christmas jumper, how about a record to dance to?'),
+    'Wonderful Christmastime': (
+        'Which record makes it feel like Christmas as soon as the music starts?',
+        'Could a record make it feel like Christmas even without a frost? Give me one.'),
+    'All I Want for Christmas Is You': (
+        'One Christmas request, just one. What would yours be?',
+        'If it’s too mild for snow, what else would you put on your Christmas wish list?'),
+}
+
+
 def record_intro(song,story,hour):
     theme=song['theme']
-    text=(JOB_LINES[theme] if story.get('bulletinHash') else
-          SPECIAL_LINES.get((story.get('finalEvent'),theme)) or THEME_LINES[theme])
+    if story.get('bulletinHash'):
+        text = JOB_LINES[theme]
+    elif special := SPECIAL_LINES.get((story.get('finalEvent'), theme)):
+        text = special
+    elif (theme == 'christmas' and song.get('cueKind') == 'story'
+          and (links := CHRISTMAS_LINKS.get(song['song']))):
+        headline = song.get('cueHeadline')
+        mild = isinstance(headline, str) and headline.strip() == 'A Mild Christmas Day Could Break Records'
+        text = links[1] if mild else links[0]
+    else:
+        text = THEME_LINES[theme]
     artist=song['artist'].replace('&','and')
     title=song['song'].replace('9 to 5','Nine to Five')
     replies=(f'My pick is {artist}, with {title}.',f'I’d go for {title}, by {artist}.',
