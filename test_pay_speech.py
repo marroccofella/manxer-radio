@@ -4,6 +4,59 @@ import station as st
 
 
 class VacancyPaySpeech(unittest.TestCase):
+    def test_dated_news_is_read_once_before_the_vacancy(self):
+        day = '2026-12-25'
+        text = 'Manx Radio reported on 22 December that recruitment was planned.'
+        news = dict(date='2026-12-22', text=text, url='https://example.org/story')
+        job = dict(title='Assistant', employer='Firm', checked=day, deadline='2027-01-05',
+                   pay='£25,342–£27,941 per annum', original='https://example.org/job',
+                   url=st.SITE+'role.php?id=1')
+        sheet = dict(day=day, news=news, jobs=[job])
+        for hour in range(24):
+            item = st.reading(sheet, day, hour=hour)
+            lines = item['paragraphs']
+            self.assertEqual(lines[1], text)
+            vacancies = st.reading(dict(sheet, news=None), day, hour=hour)
+            self.assertEqual(lines[2], vacancies['paragraphs'][0])
+            self.assertIn('5 January 2027', ' '.join(lines[3:]))
+            self.assertEqual(item['bulletinHash'], '62117b1f01ebc65152ee6ecdcb71834ff1384555980bda7f960b7052f6c00cd2')
+            self.assertEqual(item['summary'].count('22 December'), 1)
+            self.assertLessEqual(item['summary'].count('employment desk'), 1)
+            self.assertIn('Read the date', st.job_delivery(lines[1]))
+            self.assertEqual(item['citations'][0]['url'], news['url'])
+            self.assertIn('25,342 pounds to 27,941 pounds', ' '.join(lines[2:]))
+        for body in ['Applications open on 22 December.', 'A reported on 21 December that plans changed.',
+                     'A reported on 22 December 2025 that plans changed.',
+                     '--- reported on 22 December that plans changed.',
+                     'News. Radio reported on 22 December that plans changed.']:
+            item = st.reading(dict(sheet, news=dict(news, text=body)), day)
+            fallback = item['paragraphs'][1]
+            self.assertEqual(fallback, 'A report from 22 December. '+body)
+            self.assertIn('Read the date', st.job_delivery(fallback))
+        for body in ['Manx Radio reported on 22 December 2026 that plans changed.',
+                     'Gef.im reported on 22 December that plans changed.',
+                     'gov.im reported on 22 December that plans changed.']:
+            item = st.reading(dict(sheet, news=dict(news, text=body)), day)
+            self.assertEqual(item['paragraphs'][1], body)
+            self.assertIn('Read the date', st.job_delivery(body))
+        self.assertIn('pound amount', st.job_delivery('The panel reported on 2 roles that pay £30,000.'))
+        self.assertIn('pound amount', st.job_delivery('A report from 4 jobs. £10 an hour.'))
+
+    def test_report_across_new_year(self):
+        day = '2027-01-02'
+        for year in ('', ' 2026', ' 2025', ' 2027'):
+            body = f'Manx Radio reported on 29 December{year} that recruitment was planned.'
+            news = dict(date='2026-12-29', text=body, url='https://example.org/story')
+            line = st.reading(dict(day=day, news=news, jobs=[]), day)['paragraphs'][1]
+            self.assertEqual(line, ('A report from 29 December 2026. ' if year in (' 2025', ' 2027') else '')+body)
+            self.assertIn('Read the date', st.job_delivery(line))
+
+        news = dict(news, text='Applications will open next week.')
+        line = st.reading(dict(day=day, news=news, jobs=[]), day)['paragraphs'][1]
+        self.assertEqual(line, 'A report from 29 December 2026. Applications will open next week.')
+        for digits in ('2٢ December', '22 December ٢٠٢٦'):
+            self.assertNotIn('Read the date', st.job_delivery(f'Manx Radio reported on {digits} that plans changed.'))
+
     def test_temporary_annual_rate_is_not_the_contract_total(self):
         value = '£31,000 annual rate for a six-month contract. Total contract pay unspecified.'
         text = st.voice_pay(st.spoken_pay(value))

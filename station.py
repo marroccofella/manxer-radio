@@ -814,8 +814,17 @@ def voice_pay(line):
     return re.sub(r'£([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.([0-9]{2}))?(?=\s|[.,!?](?=\s|[)”’"\x27]|$)|[;:)\]”’"\x27–—-]|$)',expand,line)
 
 
+_JOB_MONTHS = tuple('January February March April May June July August September October November December'.split())
+_JOB_DATE = rf"(?P<when>(?:[1-9]|[12][0-9]|3[01]) (?:{'|'.join(_JOB_MONTHS)}))(?P<year> [0-9]{{4}})?"
+# Permit dots inside a domain, never across a sentence break.
+_JOB_OUTLET = r"\w(?:(?:[\w &’'-]|(?<=\w)\.(?=\w)){0,88}\w)?"
+_JOB_ATTRIBUTION = re.compile(rf"^{_JOB_OUTLET} reported on {_JOB_DATE} that ")
+_JOB_REPORT = re.compile(rf"^A report from {_JOB_DATE}\. ")
+
+
 def job_delivery(line):
-    if line.startswith('From the employment desk on '):
+    if (line.startswith('From the employment desk on ') or
+            _JOB_REPORT.match(line) or _JOB_ATTRIBUTION.match(line)):
         return 'Read the date and the news clearly. Give statistics room to breathe, then reset before the vacancies.'
     if '£' in line or (line.startswith(('That pays ', 'That’s ', 'The salary is ', 'The full-time ',
                                         'For full-time hours, ', 'The school puts ', 'The advert lists ', 'The allowance is '))
@@ -846,7 +855,15 @@ def reading(data, day, *, hour=0, anchors=None):
     try:
         if news and recent(news['date']) and clean(news['text'], 420) and safe(news['url']):
             stamp = date.fromisoformat(news['date'])
-            lines.append(f"From the employment desk on {stamp.day} {stamp:%B}. {news['text']}")
+            # Keep the reviewed report verbatim. Its reporting date can supply the time cue.
+            when = f'{stamp.day} {_JOB_MONTHS[stamp.month-1]}'
+            year = '' if stamp.year == today.year else f' {stamp.year}'
+            lead = _JOB_ATTRIBUTION.match(news['text'])
+            # The seven-day recency check also covers the turn of the year.
+            if lead and lead['when'] == when and lead['year'] in (None, f' {stamp.year}'):
+                lines.append(news['text'])
+            else:
+                lines.append(f"A report from {when}{year}. {news['text']}")
             links.append({'label': 'Employment news · ' + news['date'], 'url': news['url']})
     except (AttributeError, KeyError, TypeError, ValueError):
         pass
@@ -864,7 +881,7 @@ def reading(data, day, *, hour=0, anchors=None):
             seen.add(job['original'])
             title = f"{name} at {employer}"
             links.append({'label': title, 'url': link})
-            vacancies.append((name, employer, f"{end.day} {end:%B %Y}",spoken_pay(job.get("pay"))))
+            vacancies.append((name, employer, f"{end.day} {_JOB_MONTHS[end.month-1]} {end.year}",spoken_pay(job.get("pay"))))
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
     if not links:
@@ -891,10 +908,10 @@ def reading(data, day, *, hour=0, anchors=None):
         pay_turns = set()
         variant = (hour*2 + index) % 16
         if report:
-            turns.extend([("What do the latest local employment figures tell us?",
-                           "How does the picture look for island jobseekers?",
-                           "What’s the latest from the employment desk?",
-                           "Before the vacancies, what’s the news on work?")[(hour//6)%4],report[0]])
+            turns.extend([("What’s been happening in the island jobs market?",
+                           "What should jobseekers know?",
+                           "What’s caught your eye on the employment desk?",
+                           "What’s the news on work?")[(hour//6)%4],report[0]])
         if group:
             openings = ("What’s open on the island?", "Who’s recruiting this week?",
                         "Let’s take a look at the vacancies.", "Any more openings to pass on?",
@@ -932,8 +949,6 @@ def reading(data, day, *, hour=0, anchors=None):
                               "All the application links are on our Jobs page, courtesy of Island Work.",
                               "That’s from Island Work. The original adverts are a tap away under Jobs.")[hour%8])
         speech=[voice_pay(v) if i in pay_turns else v for i,v in enumerate(turns)]
-        if report and speech[0]=='What do the latest local employment figures tell us?':
-            speech[0]='What have you picked out from the employment desk?'
         size = len(group) + len(report)
         label = ' · '.join(job[0] for job in group) or 'Employment news'
         parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest, vacancyRead=bool(group),
