@@ -757,9 +757,15 @@ def spoken_pay(value):
     m=re.fullmatch(r'(?:Salary advertised at )?£('+number+r')(?:\s*[–—-]\s*£('+number+r'))?(.+)',value,re.ASCII)
     if not m:return ''
     low,high,tail=m.groups()
-    if high and pennies(high)<pennies(low):return ''
-    amount='£'+low+(' to £'+high if high and pennies(high)!=pennies(low) else '')
+    spread=pennies(high)-pennies(low) if high else 0
+    if spread<0:return ''
+    amount='£'+low+(' to £'+high if spread else '')
     unit=tail.strip().lower().rstrip('.')
+    # An annualised rate is not a promise to pay that amount over the term.
+    if not high and unit=='annual rate for a six-month contract. total contract pay unspecified':
+        return f'The advert lists an annual rate of {amount}. The contract lasts six months. Total pay for those six months isn’t stated.'
+    if spread and unit=='a year (band 6)':
+        return f'The salary is {amount} a year.'
     if unit in ('per year','a year','per annum','annually'):
         return f'The salary is {amount} a year.'
     if unit in ('pro rata per annum','per annum pro rata','per annum, pro rata'):
@@ -769,7 +775,7 @@ def spoken_pay(value):
     if unit in ('annual reference, pro rata','full-time annual reference, pro rata for part-time hours and term-time weeks'):
         basis='hours and term-time weeks' if 'term-time' in unit else 'hours worked'
         return f'The full-time rate is {amount} a year. Actual pay is pro rata for {basis}.'
-    if high and pennies(low)<pennies(high) and unit=='per hour depending on experience (role profile)':
+    if spread and unit=='per hour depending on experience (role profile)':
         return f'That pays {amount} an hour, depending on experience.'
     if unit in ('per hour','an hour','per hour published in the employer salary field'):
         return f'That pays {amount} an hour.'

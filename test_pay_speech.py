@@ -4,6 +4,24 @@ import station as st
 
 
 class VacancyPaySpeech(unittest.TestCase):
+    def test_temporary_annual_rate_is_not_the_contract_total(self):
+        value = '£31,000 annual rate for a six-month contract. Total contract pay unspecified.'
+        text = st.voice_pay(st.spoken_pay(value))
+        self.assertEqual(text, 'The advert lists an annual rate of 31,000 pounds. The contract lasts six months. Total pay for those six months isn’t stated.')
+        self.assertIn('Give each pound', st.job_delivery(text))
+        decimal = st.voice_pay(st.spoken_pay(value.replace('31,000', '31,000.25')))
+        self.assertIn('31,000 pounds and 25 pence. The contract', decimal)
+        for invalid in [value.replace('six-', 'nine-'), value + ' Bonus paid', value.split('.')[0], '£30,000–'+value]:
+            self.assertEqual(st.spoken_pay(invalid), '')
+
+    def test_band_six_annual_range(self):
+        value = '£44,395–£59,287 a year (Band 6)'
+        text = st.voice_pay(st.spoken_pay(value))
+        self.assertEqual(text, 'The salary is 44,395 pounds to 59,287 pounds a year.')
+        self.assertIn('Give each pound', st.job_delivery(text))
+        for invalid in ['£44,395–£44,395 a year (Band 6)', '£59,287–£44,395 a year (Band 6)', 'Band 6', '£44,395 a year (Band 6)', value + ' plus allowances']:
+            self.assertEqual(st.spoken_pay(invalid), '')
+
     def test_decimal_salary_is_explicit_in_voice_only(self):
         job = dict(title='Lecturer', employer='College', checked='2026-12-23',
                    deadline='2027-01-10', original='https://example.org/jobs/1',
