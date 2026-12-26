@@ -406,6 +406,50 @@ function show(data, message = '') {
   if (live) progress.max = data.current.duration;
 }
 
+// Do not start yesterday's jobs or time-sensitive copy after Manx midnight.
+const manxCalendar = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Isle_of_Man'});
+function broadcastWindow(updated, expires, now) {
+  const day=manxCalendar.format(now*1000);
+  const validStamp=n=>Number.isFinite(n) && Math.abs(n)<=8640000000000;
+  const published=validStamp(updated) ? manxCalendar.format(updated*1000) : '';
+  const live=validStamp(expires) && now<expires && published===day;
+  return {day,published,live};
+}
+function validRadioJobs(tracks,win) {
+  const sheets=tracks.filter(t=>t.jobSheet);
+  if (!win.live || sheets.length!==1) return false;
+  const t=sheets[0], sheet=t.jobSheet;
+  return t.kind!=='ad' && t.date===win.day && sheet.day===win.day &&
+    Array.isArray(sheet.jobs) && sheet.jobs.length>0 && sheet.jobs.every(j=>{
+      const date=j?.deadline;
+      return typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date &&
+        date>win.day;
+    });
+}
+function eligibleRadioTracks(tracks,win,safeJobs,reserve=false) {
+  const kept=[];
+  let cue;
+  for (const t of tracks) {
+    if (t.kind==='ad') continue;
+    const jobs=t.bulletinHash || t.vacancyRead || t.jobSheet;
+    if ((jobs && !safeJobs) || ((jobs || t.briefingHash || t.verification) &&
+        (!win.live || t.date!==win.day))) {cue=null;continue;}
+    if (t.kind==='music') {
+      if (reserve || (cue && cue.title===t.following)) kept.push(t);
+      cue=null;
+    } else {
+      kept.push(t);
+      cue=t;
+    }
+  }
+  return kept;
+}
+function needsNewWindow(edition) {
+  if (!edition?.windowDay) return false;
+  const w=broadcastWindow(edition.publishedThrough,edition.validUntil,Date.now()/1000);
+  return w.day!==edition.windowDay || w.live===edition.replay;
+}
 async function readStatus() {
   const response = await fetch('./radio/manifest.json?minute=' + Math.floor(Date.now()/60000),
     {cache:'no-store', signal:AbortSignal.timeout(7000)});
@@ -419,17 +463,21 @@ async function readStatus() {
   }
   const measured = performance.now();
   const now = Date.now() / 1000;
-  for(const k of ['tracks','library','cues','jukebox'])manifest[k]=(manifest[k]||[]).filter(t=>t.kind!=='ad');
+  const windowAtRead=broadcastWindow(manifest.updated,manifest.expires,now);
+  const jobsOK=validRadioJobs(manifest.tracks||[],windowAtRead);
+  for(const k of ['tracks','library','cues','jukebox','clock'])
+    manifest[k]=eligibleRadioTracks(manifest[k]||[],windowAtRead,jobsOK,k==='jukebox');
+  if (!windowAtRead.live) manifest.clock=[];
   if (!manifest.tracks.length) {
     return {data:{state:'off-air',message:'Waiting for a current edition.'}, measured};
   }
   const tracks = manifest.tracks;
   applyDiscussionDurations(tracks,localStorage.getItem('manxer-mood'));
-  const replay = now >= manifest.expires;
-  const editionDate = tracks[0].date || new Date(manifest.updated * 1000).toISOString().slice(0, 10);
+  const replay = !windowAtRead.live;
+  const editionDate = tracks[0].date || windowAtRead.published || windowAtRead.day;
   const cycle = tracks.reduce((total, track) => total + track.duration, 0);
   let offset = Math.max(0, now - manifest.epoch) % cycle;
-  const extras = {modes:manifest.modes,world:manifest.world,business:manifest.business,localDesk:manifest.localDesk,sourceTotal:manifest.sourceTotal,feedCount:manifest.feedCount,clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
+  const extras = {windowDay:windowAtRead.day,validUntil:manifest.expires,modes:manifest.modes,world:manifest.world,business:manifest.business,localDesk:manifest.localDesk,sourceTotal:manifest.sourceTotal,feedCount:manifest.feedCount,clock:manifest.clock||[], library:manifest.library||[], jukebox:manifest.jukebox||[], cues:manifest.cues||[]};
   for (let i = 0; i < tracks.length; i++) {
     if (offset < tracks[i].duration) {
       return {data:{state:'on-air',now,offset,replay,editionDate,publishedThrough:manifest.updated,current:tracks[i],next:tracks[(i+1)%tracks.length],lineup:tracks,...extras},measured};
@@ -785,7 +833,23 @@ function primeDeck() {
   });
 }
 async function listenerStatus() {
+  if (cursor && needsNewWindow(cursor.edition)) cursor=null;
   if (!cursor) return readStatus();
+  const saved=cursor;
+  const now=Date.now()/1000;
+  if (saved.edition.replay && now-(saved.checkedAt ?? saved.edition.now)>=60) {
+    saved.checkedAt=now;
+    try {
+      const fresh=await readStatus();
+      if (cursor!==saved) return fresh;
+      if (fresh.data.state!=='on-air' || !fresh.data.replay ||
+          fresh.data.publishedThrough>saved.edition.publishedThrough) {
+        cursor=null;
+        return fresh;
+      }
+    } catch { /* An unchanged replay can continue from its current position. */ }
+    if (cursor!==saved || needsNewWindow(saved.edition)) return readStatus();
+  }
   const d = cursor.edition, tracks = d.lineup, measured = performance.now();
   let index = 0;
   let offset = cursor.position + (measured-cursor.started)/1000;
@@ -1715,8 +1779,14 @@ let lastFullEdition=null;
 async function nextCycle(token) {
   // A personal run may omit stories. Rejoin the current edition at a speech boundary.
   let data=lastFullEdition || status;
-  try {const latest=await readStatus();if(latest.data.state==='on-air') data=latest.data;} catch {}
+  try {data=(await readStatus()).data;} catch {}
   if(token!==session || !listening) return;
+  if (data?.state!=='on-air' || !data.lineup || needsNewWindow(data)) {
+    cursor=null;
+    lastFullEdition=null;
+    connect(token);
+    return;
+  }
   lastFullEdition=data;
   const clock=dueClock(data);
   const unseen=(data.library||[]).filter(t=>wantedType(t) && !heardAt.has(t.id));
