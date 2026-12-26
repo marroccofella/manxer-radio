@@ -401,6 +401,10 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 26 Dec: ambiguous Island/Ireland delivery, Christmas Day guide and pre-noon forecast.
+    'https://www.manxradio.com/news/isle-of-man-news/warmest-ever-christmas-eve-for-island-but-christmas-day-misses-record/',
+    'https://www.manxradio.com/news/isle-of-man-news/nollick-ghennal-merry-christmas/',
+    'https://www.manx.news/heavy-rain-to-give-way-to-bright-afternoon/',
     # Dated or superseded festive items. Hold from speech only, keep links for reference.
     'https://www.iomtoday.co.im/sport/football/corinthians-and-st-johns-go-head-to-head-in-railway-cup-final-1181554',
     'https://www.manxradio.com/news/isle-of-man-news/traditional-boxing-day-cammag-match-takes-place-this-afternoon/',

@@ -4,6 +4,24 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_all_hold_keys(self):
+        keys=set()
+        for url in s.SPOKEN_FEED_HOLDS:
+            with self.subTest(url=url):
+                parts=urlsplit(url)
+                self.assertEqual(parts.scheme,'https')
+                self.assertEqual(parts.netloc,parts.hostname)
+                self.assertFalse(parts.query or parts.fragment)
+                self.assertTrue(parts.path.strip('/'))
+                key=s._spoken_hold_key(url)
+                self.assertNotIn(key,keys)
+                keys.add(key)
+                variant=url.rstrip('/')+'/?utm_source=review#top'
+                self.assertEqual(s._spoken_hold_key(variant),key)
+                record=dict(url=variant,title='Headline',publisher='Example')
+                self.assertEqual(s.feed_lists([record],set(),lambda _:False),([record],[]))
+        self.assertEqual(keys,s._SPOKEN_HOLD_KEYS)
+
     def test_laxey_hope_is_not_a_confirmed_reopening(self):
         headline = dict(url='https://www.manx.news/christmas-cheer-laxey-pub-to-reopen-in-new-year/',
                         title='Christmas Cheer: Laxey Pub to Reopen in New Year!')
