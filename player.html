@@ -281,20 +281,42 @@ let buffers = new Map();
 const canvas = document.getElementById('spectrum');
 const pen = canvas.getContext('2d');
 let analyser, bins, animation;
-function spectrum() {
-  pen.clearRect(0, 0, canvas.width, canvas.height);
-  if (!listening || !analyser || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  analyser.getByteFrequencyData(bins);
-  pen.fillStyle = '#00ff99';
-  const count = 48;
-  for (let i = 0; i < count; i++) {
-    const bin = edge => Math.min(bins.length - 1, Math.floor(40 * 300 ** (edge/count) * analyser.fftSize/context.sampleRate));
-    const amplitude = Math.max(...bins.subarray(bin(i), bin(i+1)+1));
-    const height = amplitude / 255 * canvas.height;
-    pen.fillRect(i * canvas.width/count, canvas.height-height, canvas.width/count-3, height);
+const spectrumMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const heights=new Float32Array(48);
+let frameBins=null, previousFrame=0;
+function spectrum(now=performance.now()) {
+  if(animation!==undefined)cancelAnimationFrame(animation);
+  animation=undefined;
+  if(!pen)return;
+  if(!listening || !analyser || spectrumMotion.matches || document.hidden){
+    pen.clearRect(0,0,canvas.width,canvas.height);
+    heights.fill(0);previousFrame=0;return;
   }
-  animation = requestAnimationFrame(spectrum);
+  animation=requestAnimationFrame(spectrum);
+  // Keep the same cadence on high refresh displays. No per-frame DOM measurements or slices.
+  const elapsed=previousFrame ? now-previousFrame : 17;
+  if(elapsed<14)return;
+  previousFrame=now;
+  if(!frameBins || frameBins.size!==analyser.fftSize || frameBins.rate!==context.sampleRate){
+    const edges=Array.from({length:49},(_,i)=>Math.min(bins.length-1,Math.floor(40*300**(i/48)*analyser.fftSize/context.sampleRate)));
+    frameBins={edges,size:analyser.fftSize,rate:context.sampleRate};
+  }
+  analyser.getByteFrequencyData(bins);
+  pen.clearRect(0,0,canvas.width,canvas.height);
+  pen.fillStyle='#00ff99';
+  const w=canvas.width/48,edges=frameBins.edges;
+  for(let i=0;i<48;i++){
+    let peak=0;
+    for(let j=edges[i];j<=edges[i+1];j++)peak=Math.max(peak,bins[j]);
+    const dest=peak*canvas.height/255;
+    heights[i]+=(dest-heights[i])*(1-Math.exp(-elapsed/(dest>heights[i]?32:138)));
+    pen.fillRect(i*w,canvas.height-heights[i],w-3,heights[i]);
+  }
 }
+function wakeSpectrum(){if(listening)spectrum();}
+document.addEventListener('visibilitychange',wakeSpectrum);
+window.addEventListener('pageshow',wakeSpectrum);
+spectrumMotion.addEventListener?.('change',wakeSpectrum);
 
 function renderEditorDesk(desk) {
   // Present only on the workstation player; the public static edition never carries it.
@@ -948,10 +970,13 @@ async function listenerStatus() {
   }
   const d = cursor.edition, tracks = d.lineup, measured = performance.now();
   let index = 0;
-  let offset = cursor.position + (measured-cursor.started)/1000;
-  if (offset >= tracks.reduce((sum,t)=>sum+t.duration,0)) {cursor=null;return readStatus();}
-  while (offset >= tracks[index].duration) {
-    offset -= tracks[index].duration;
+  let offset = cursor.position + (cursor.pinned ? 0 : (measured-cursor.started)/1000);
+  cursor.pinned=false;
+  // Segment boundaries are cumulative floats. Avoid replaying the tail of a previous clip.
+  if (offset>0)offset=Math.round(offset*1e6)/1e6;
+  if (offset+1e-6 >= tracks.reduce((sum,t)=>sum+t.duration,0)) {cursor=null;return readStatus();}
+  while (offset+1e-6 >= tracks[index].duration) {
+    offset = Math.max(0,offset-tracks[index].duration);
     index = (index+1) % tracks.length;
   }
   return {data:{...d, current:tracks[index],next:tracks[(index+1)%tracks.length],offset},measured};
@@ -1267,7 +1292,8 @@ async function connect(token) {
       const media = await bufferFor(data.current);
       if (token !== session) return;
       // Variant lengths follow the actors' delivery. Map a mid-slot join onto that take.
-      const clockOffset = data.offset + (performance.now() - measured) / 1000;
+      // Downloads are not airtime. Freeze the chosen speech cue until decoding finishes.
+      const clockOffset = data.offset + (cursor ? 0 : (performance.now() - measured) / 1000);
       const speech = data.current.kind !== 'music';
       const offset = speech ? clockOffset * media.duration/data.current.duration : clockOffset;
       if (offset >= media.duration - .03) continue;
@@ -1286,15 +1312,16 @@ async function connect(token) {
           if(data.next.id===data.lineup.at(-1)?.id){nextCycle(token);return;}
           direct(startOf(data,following.id),true);return;
         }
-        // Rebase to the song boundary to keep its introduction intact even after a slow fetch.
-        if (data.personal || youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
-        if ((speech && Math.abs(media.duration-data.current.duration)>.05) || needsDetour(data, data.next)) {
-          direct(startOf(data,data.next.id),true);
-        } else connect(token);
+        // Start the next utterance on its own boundary even if decoding or a tab wake ran late.
+        direct(startOf(data,data.next.id),true);
       };
       playback = node;
       if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime,scale:data.current.duration/media.duration};
       if (!canHearNotice(data.current,Date.now())) {node.disconnect();playback=null;recheckAnnouncement(token);return;}
+      if(cursor){
+        cursor.position=startOf(data,data.current.id)+clockOffset;
+        cursor.started=performance.now();
+      }
       node.start(0, offset);
       prefetchAhead(data);
       return;
@@ -1340,6 +1367,8 @@ button.addEventListener('click', async () => {
       gain.gain.value = volume.value / 100;
       analyser = context.createAnalyser();
       analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = .55;
+      context.addEventListener('statechange',wakeSpectrum);
       bins = new Uint8Array(analyser.frequencyBinCount);
       gain.connect(analyser);
       analyser.connect(context.destination);
@@ -1351,6 +1380,8 @@ button.addEventListener('click', async () => {
     listening = true;
     show(status);
     await context.resume();
+    if (token!==session || !listening)return;
+    spectrum();
     // Only a separately configured YouTube ident can delay the news. Silent priming runs alongside it.
     if (priming && INTRO_VIDEO) await priming;
     if(token===session && cursor)cursor.started=performance.now();
@@ -1362,11 +1393,11 @@ button.addEventListener('click', async () => {
         const clock=dueClock(data);
         const edition=startEdition(data,clock,heardAt);
         if(!edition)throw Error('No current programme');
-        if (activeListener) {await nextCycle(token);return;}
-        cursor={edition,position:0,started:performance.now()};
+        if (activeListener || guestNoticeHistory.size) {await nextCycle(token);return;}
+        cursor={edition,position:0,started:performance.now(),pinned:true};
       }
     }
-    if (token === session) { spectrum(); connect(token); }
+    if (token === session) connect(token);
   } catch {
     if (token === session) {
       listening = false;
@@ -1454,6 +1485,8 @@ function publicLink(value) {
   } catch { return ''; }
 }
 function listeningKeys(item) {
+  // A song is playable only as the continuation of its selected story, never as news.
+  if (['music','ident','clock','link'].includes(item?.kind)) return [];
   if (item?.announcement?.key) return ['notice:'+item.announcement.key];
   if (item?.bulletinHash) {
     const roles=(item.citations||[]).map(c=>publicLink(c.url))
@@ -1462,6 +1495,7 @@ function listeningKeys(item) {
   }
   if (item?.verification?.storyKey && item.verification.publishedAt)
     return ['update:'+item.verification.storyKey+':'+item.verification.publishedAt];
+  if(item?.archiveDate && item.originalCopyDigest)return ['brief:'+item.originalCopyDigest];
   if (item?.briefingHash && item.copyDigest) return ['brief:'+item.copyDigest];
   if (item?.kind==='headlines') {
     const links=(item.storyUrls || (item.citations||[]).filter(c=>c.date).map(c=>c.url)).map(publicLink).filter(Boolean);
@@ -1488,7 +1522,7 @@ function eligibleForListener(track, profile, history, now) {
     const previous=history.get(keys[0]);
     return !previous || (previous[2]<a.maxPlays && now-previous[1]>=a.gapMinutes*60000);
   }
-  return keys.some(k=>!history.has(k));
+  return keys.every(k=>!history.has(k));
 }
 function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
   const history=new Map(compactHistory(profile.history,now).map(e=>[e[0],e]));
@@ -1496,7 +1530,10 @@ function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
   const available=[...edition.lineup,...(edition.library||[])];
   const valid=t=>eligibleForListener(t,profile,history,now) &&
     (t.announcement || wanted(t));
-  const unseen=t=>listeningKeys(t).some(k=>!history.has(k)&&!selected.has(k));
+  const unseen=t=>{
+    const keys=listeningKeys(t);
+    return keys.length>0 && keys.every(k=>!history.has(k)&&!selected.has(k));
+  };
   const ordered=[];
   const add=t=>{listeningKeys(t).forEach(k=>selected.add(k));ordered.push(t);};
   // On a cold start or new edition, a bulletin may have been encoded twice.
@@ -1507,7 +1544,8 @@ function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
     const key=listeningKeys(t)[0];
     if (selected.has(key)) continue;
     const previous=history.get(key);
-    const recap=previous && previous[2]%2===1 && t.announcementRecap;
+    const recap=previous && (t.shortRepeats || previous[2]%2===1) && t.announcementRecap;
+    if(previous && t.shortRepeats && !recap)continue;
     if (recap) {
       const version={...t,...recap,title:t.title+' · recap'};
       for(const k of ['discussion','discussionTopic','reportDuration','moods','moodLinks','moodReadings','script','summary','transcript'])
@@ -1528,7 +1566,10 @@ function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
   }
   if (!ordered.some(t=>!t.announcement)) {
     for (const t of edition.library||[]) {
-      if (!t.announcement && valid(t) && unseen(t)) add(t);
+      if (t.announcement || !valid(t) || !unseen(t)) continue;
+      add(t);
+      const song=(edition.jukebox||[]).find(r=>r.following===t.title && canPlayMusic(r));
+      if(song && ordered.length>=3 && !ordered.some(x=>x.kind==='music')) ordered.push(song);
       if (ordered.length>=8) break;
     }
   }
@@ -1599,8 +1640,7 @@ function completeProfileTrack(track) {
   if (!keys.length) return;
   const now=Date.now();
   if (!activeListener) {
-    if(track.announcement){
-      const key=keys[0];
+    for(const key of keys){
       guestNoticeHistory.set(key,[key,now,(guestNoticeHistory.get(key)?.[2]||0)+1]);
     }
     return;
@@ -1916,7 +1956,9 @@ const needsDetour = (d, t) => Boolean((!t?.bulletinHash && dueClock(d)) ||
 function detour(d, from) {
   if (!d?.lineup || !needsDetour(d, from) || (activeListener && !steering())) return null;
   const at = d.lineup.findIndex(t => t.id === from.id);
-  const rest = at < 0 ? [] : d.lineup.slice(at).filter(t=>!activeListener || !listeningKeys(t).length || eligibleForListener(t,activeListener,profileHistory(),Date.now()));
+  const recent=activeListener?profileHistory():guestNoticeHistory;
+  const rest = at < 0 ? [] : d.lineup.slice(at).filter(t=>!listeningKeys(t).length ||
+    eligibleForListener(t,activeListener||{area:''},recent,Date.now()));
   const out = [];
   const clock = from.bulletinHash ? null : dueClock(d);
   if (clock) { markHeard(clock); out.push(clock); }
@@ -1927,7 +1969,9 @@ function detour(d, from) {
     else if (t.kind === 'music') { if (keep && !clock && musicFits(d,t) && (body.at(-1) || d.current)?.title===t.following) body.push(t); }
     else if (t.kind !== 'clock' && !heardWithin(t, 30)) body.push(t);
   }
-  const fresh = (d.library || []).filter(t => wantedType(t) && !heardAt.has(t.id) && !body.some(b => b.id === t.id));
+  const fresh = (d.library || []).filter(t => wantedType(t) && !heardAt.has(t.id) &&
+    eligibleForListener(t,activeListener||{area:''},activeListener?profileHistory():guestNoticeHistory,Date.now()) &&
+    !body.some(b => b.id === t.id));
   const records = (d.jukebox || []).filter(t => musicFits(d,t) && !body.some(b => b.kind === 'music'));
   const cue = name => (d.cues || []).find(c => c.cue === name);
   const addWithRecords = (items, limit) => {
@@ -1967,11 +2011,10 @@ function detour(d, from) {
     out.push(...body.filter(t => !out.includes(t)));
   }
   if (!out.some(t => t.kind !== 'clock' && t.kind !== 'link')) {
-    const spoken=rest.filter(t=>isNews(t));
-    if (spoken.length && !activeListener) return clock ? [clock,...spoken] : spoken;
+    if(!activeListener && !steering())return clock ? [clock] : [];
     return null;
   }
-  if (out.length === rest.length && out.every((t, i) => t === rest[i])) return null;
+  if (out.length === d.lineup.length-at && out.every((t, i) => t === d.lineup[at+i])) return null;
   return out;
 }
 function playRun(plan) {
@@ -2207,44 +2250,18 @@ async function nextCycle(token) {
   }
   lastFullEdition=data;
   const clock=dueClock(data);
-  if (activeListener && !steering()) {
-    const next=selectListenerProgramme(data,activeListener,Date.now(),wantedType,t=>!clock && musicFits(data,t));
-    if (clock) next.unshift(clock);
-    if (!next.length) {
-      cursor=null;
-      show(data,'You’re caught up. Manxer will check for new reports in a minute.');
-      clearTimeout(reconnect);
-      reconnect=setTimeout(()=>nextCycle(token),60000);
-      return;
-    }
-    status={...data,lineup:next,personal:true,preferenceVersion:listenerPreferenceVersion};
-    direct(0);
+  // Even while steering, keep the active profile's area and heard items.
+  const profile=activeListener || {history:Array.from(guestNoticeHistory.values()),area:''};
+  const next=selectListenerProgramme(data,profile,Date.now(),wantedType,t=>!clock && musicFits(data,t));
+  if(clock)next.unshift(clock);
+  if(!next.length){
+    cursor=null;
+    show(data,'You’re up to date. Checking for fresh reports and short bulletins every minute.');
+    clearTimeout(reconnect);
+    reconnect=setTimeout(()=>nextCycle(token),60000);
     return;
   }
-  const unheard=t=>!heardAt.has(t.id) && (!activeListener || eligibleForListener(t,activeListener,profileHistory(),Date.now()));
-  const unseen=(data.library||[]).filter(t=>wantedType(t) && unheard(t));
-  const updates=data.lineup.filter(t=>isNews(t) && wantedType(t) && unheard(t));
-  let next=updates.length ? data.lineup.filter((t,i)=> {
-    if(t.kind==='music')return musicFits(data,t) && i>0 && updates.includes(data.lineup[i-1]) && data.lineup[i-1].title===t.following;
-    return updates.includes(t);
-  }) : unseen.slice(0,8);
-  // A later record must follow its own report. Never reuse a jobs break as its cue.
-  if (!updates.length && Date.now()-lastSongAt>=12*60000) {
-    const record=(data.jukebox||[]).find(r=>musicFits(data,r) && (data.library||[]).some(t=>
-      wantedType(t) && t.title===r.following && !heardWithin(t,12)));
-    if(record){
-      const report=data.library.find(t=>t.title===record.following);
-      const lead=next.filter(t=>t.id!==report.id);
-      if(!lead.length)lead.push(...data.lineup.filter(t=>isNews(t) && t.source && !t.bulletinHash && wantedType(t) && !heardWithin(t,10)).slice(0,5));
-      if(lead.length>=2 && !clock && report.duration+lead.reduce((n,t)=>n+t.duration,0)>=90)
-        next=[...lead,report,record];
-    }
-  }
-  if (!next.length && !activeListener) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
-  if(!next.length && !activeListener) next=data.lineup.filter(t=>isNews(t) && !t.bulletinHash);
-  if(!next.length){cursor=null;if(activeListener){steer=null;return nextCycle(token);}connect(token);return;}
-  if(clock) next.unshift(clock);
-  status={...data,lineup:next};
+  status={...data,lineup:next,personal:!!activeListener,preferenceVersion:listenerPreferenceVersion};
   direct(0);
 }
 function direct(position, continuation=false) {
@@ -2256,10 +2273,11 @@ function direct(position, continuation=false) {
     // At the end of a segment, the listener's choices decide what comes next.
     const target = status.lineup.find(t => startOf(status, t.id) === position);
     const plan = target && detour(status, target);
+    if (plan && !plan.length) {nextCycle(session);return;}
     if (plan) { status = {...status, lineup: plan}; position = 0; }
   }
   speechClock=null;
-  cursor = position===null ? null : {edition:status,position,started:performance.now()};
+  cursor = position===null ? null : {edition:status,position,started:performance.now(),pinned:true};
   held = false;
   if (!listening) {button.click();return;}
   const token = ++session;

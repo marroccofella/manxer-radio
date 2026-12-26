@@ -405,6 +405,8 @@ SPOKEN_FEED_HOLDS = frozenset({
     'https://www.iomtoday.co.im/sport/cycling/rigid-turkey-race-will-include-three-members-of-the-cavendish-family-1180399',
     # 25 Dec 2026: Same Onchan election interview first published on 15 December.
     'https://www.iomtoday.co.im/news/new-vice-chair-of-onchan-commissioners-announced-1356471',
+    # The advance listing is closed. Keep the article searchable only.
+    'https://www.manxradio.com/news/isle-of-man-news/boxing-day-tradition-hunt-the-wren-takes-place-around-the-island-this-morning/',
     # 25 Dec 2026: The Friday report describes Wednesday as tomorrow.
     'https://www.iomtoday.co.im/sport/golf/peters-to-the-fore-in-christmas-roll-up-1179029',
     'https://www.manxradio.com/news/isle-of-man-news/all-set-for-christmas-eve-super-moon/',
@@ -449,7 +451,16 @@ def programme_copy(articles):
         elif item.get('detail'):
             item=dict(item,exchange=[item['title'].rstrip('.')+'.',item['detail']])
         expanded.append(item)
-    return expanded
+    # Two publishers using the same headline is one lead. Keep both links in the source index.
+    distinct=[]
+    fingerprints=set()
+    for a in expanded:
+        terms=re.findall(r'[a-z0-9]+',a['title'].casefold())
+        fingerprint=tuple(terms)
+        if len(terms)>=5 and fingerprint in fingerprints:continue
+        fingerprints.add(fingerprint)
+        distinct.append(a)
+    return distinct
 
 def feed_detail(title,description):
     """Use narrowly defined factual fields from the same public RSS item, never an unchecked paragraph."""
@@ -974,6 +985,9 @@ def reading(data, day, *, hour=0, anchors=None):
                 choices=(f'{subject} has a vacancy for {role}.',f'At {employer}, there’s an opening for {role}.',
                          f'{role}, with {employer}.',f'The {role} post is with {employer}.')
                 line=choices[(hour+index*2+n)%4]
+                if role.endswith(' (two posts)'):
+                    line=f'{subject} is recruiting for two roles as {role[:-12]}.'
+                line=line.replace('Coordinator/Befriender','Coordinator and Befriender')
                 if n and line.startswith(subject):line='And '+employer+line[len(subject):]
                 turns.append(line)
                 spoken_role=line
@@ -2059,7 +2073,9 @@ def add_discussions(tracks,state,hour):
     attempts=0
     for i,t,topic in candidates:
         if not topic or topic in done or any(abs(i-j)<2 for j in used):continue
-        if 0<hour-history.get(topic,-100)<3 and (len(done)>=2 or any(hour-history.get(v[2],-100)>=3 for v in candidates if v[2] and v[2] not in done)):continue
+        # Reusing a prerecorded discussion at every rotation sounds like a loop.
+        if 0<hour-history.get(topic,-100)<8:continue
+
         if attempts>=4:break
         attempts+=1
         takes={}
@@ -2220,12 +2236,39 @@ def cue_title(track):
         return refs[-1]['label']
     return track.get('lastHeadline') or track['title']
 
+# Match reviewed editorial subjects only. The rest of the desk remains ineligible.
+STORY_CUES = (
+    ('explainer','island post · what a parcel scan can and can’t prove','post',
+     'A parcel gets a tracking number. How would you track a message you threw into the sea?',
+     'I think you’d be waiting a long time for proof of delivery. {artist}, with {title}.'),
+    ('archiveDate','archive · tell me why is the third single from elicia smith','music',
+     'Three singles in a year from Elicia Smith. What would you play for someone who keeps writing songs?',
+     'A song for the songwriter. {artist}, with {title}.'),
+)
+
+SUBJECT_CUES = (
+    ('music','farewell','At a farewell gig, would you finish with the band’s favourite or the one the crowd knows by heart?',
+     'The crowd gets the last word. My choice would be {artist}, {title}.'),
+    ('weather','bright afternoon','You leave home in a raincoat. By lunchtime you’re carrying it over your arm. What goes with that forecast?',None),
+    ('music','manx language','The words can be unfamiliar and you can still find yourself humming the tune. What would you put on next?',None),
+)
+
+def subject_cue(t,theme):
+    if t.get('bulletinHash') or t.get('finalEvent'):return None
+    subject=(t.get('lastHeadline') or t.get('title') or '').casefold()
+    return next((row for row in SUBJECT_CUES if theme==row[0] and row[1] in subject),None)
+
+def story_cue(t):
+    if t.get('announcement'):return None
+    return next((row for row in STORY_CUES if t.get(row[0]) and t['title'].casefold()==row[1]),None)
+
 def cue_topic(t):
     title=cue_title(t)
     if t.get('bulletinHash'):
         if re.search('care|nurs|health|abuse|medical|hospice|emergency|safety|police|funeral|mental|hospital|prison',title,re.I):return
         return next((k for k,pattern in JOB_THEMES if re.search(pattern,title,re.I)),None)
     if t.get('featureTheme'):return t['featureTheme']
+    if cue:=story_cue(t):return cue[2]
     if t.get('publisher') in LOCAL_PAGES or t.get('international') or t.get('briefingHash') or t.get('verification'):return
     if t.get('kind') and not (t.get('lastHeadline') or t.get('single')):return
     if not t.get('source') or HEALTH_SERVICE.search(title) or SERVICE_FORECAST.search(title):return
@@ -2270,7 +2313,9 @@ CHRISTMAS_LINKS = {
 
 def record_intro(song,story,hour):
     theme=song['theme']
-    if story.get('bulletinHash'):
+    cue=story_cue(story)
+    if cue:text=cue[3]
+    elif story.get('bulletinHash'):
         text = JOB_LINES[theme]
     elif special := SPECIAL_LINES.get((story.get('finalEvent'), theme)):
         text = special
@@ -2281,12 +2326,18 @@ def record_intro(song,story,hour):
         text = links[1] if mild else links[0]
     else:
         text = THEME_LINES[theme]
+    subject=(song.get('cueHeadline') or '').lower()
+    link=subject_cue(story,theme)
+    if link:text=link[2]
     artist=song['artist'].replace('&','and')
     title=song['song'].replace('9 to 5','Nine to Five')
     replies=(f'My pick is {artist}, with {title}.',f'I’d go for {title}, by {artist}.',
              f'That brings me to {artist}. {title}.',f'On the record deck, {title}. That’s {artist}.')
     speakers=('Kit','Ellie') if hour%2 else ('Ellie','Kit')
-    lines=[text,replies[hour%len(replies)]]
+    response=replies[(hour+sum(map(ord,subject)))%len(replies)]
+    if cue:response=cue[4].format(artist=artist,title=title)
+    if link and link[3]:response=link[3].format(artist=artist,title=title)
+    lines=[text,response]
     script=[(host,line,'A short, warm music handover. Let the title land, then leave the downbeat clear.')
             for host,line in zip(speakers,lines)]
     return render(dict(kind='link',title='Kit and Ellie introduce '+song['song'],lines=lines),script)
@@ -2320,7 +2371,7 @@ def select_music(tracks,library,manifest,state,hour):
             if not any(not x.get('bulletinHash') and x.get('kind') in (None,'headlines') for x in tracks[i+1:]):continue
             song=match(t)
             if song:
-                rank=(0 if t.get('finalEvent') else 1 if t.get('bulletinHash') else 3 if t.get('company') else 2)
+                rank=(0 if t.get('finalEvent') or t.get('explainer') else 1 if t.get('bulletinHash') or subject_cue(t,song['theme']) else 3 if t.get('company') else 2)
                 candidates.append(((rank,last.get(song['video'],-100),abs(elapsed[i+1]-155)),i,song))
         return candidates if elapsed[-1]>=120 else []
     best=options(tracks)
@@ -2349,7 +2400,7 @@ def select_music(tracks,library,manifest,state,hour):
             last[song['video']]=hour
             tracks[:]=order[:i+1]+[song]+order[i+1:]
     choices={}
-    for item in library:
+    for item in sorted(library,key=lambda t:not t.get("archiveDate")):
         if len(choices)>=8:break
         song=match(item)
         if song and song['video'] not in choices:
@@ -2363,7 +2414,7 @@ def select_music(tracks,library,manifest,state,hour):
 ANNOUNCEMENT_AREAS = frozenset({'douglas','north','south','west','central','away'})
 
 def editorial_announcement(value):
-    """Validate an opt-in alert declaration inside the reviewed briefing."""
+    """Validate a reviewed alert. maxPlays counts all plays, including the first."""
     if not isinstance(value,dict):
         raise ValueError('Announcement must be an object')
     key=value['key']
@@ -2386,6 +2437,25 @@ def editorial_announcement(value):
         raise ValueError('Bad announcement recap')
     return dict(key=key,startsAt=start,endsAt=end,maxPlays=plays,gapMinutes=gap,areas=list(dict.fromkeys(areas))),recap
 
+def archive_turns(summary):
+    turns=[]
+    for line in summary.split('\n\n'):
+        # Keep a pair of questions together. Give a following answer to the other presenter.
+        if '? ' in line and not line.endswith('?'):
+            prompt,answer=line.rsplit('? ',1)
+            turns.extend([prompt+'?',answer])
+        else:turns.append(line)
+    return turns
+
+
+def render_archive(reserve):
+    try:
+        return merge_briefing([],reserve)[0]
+    except (OSError,ValueError,HTTPException,wave.Error,EOFError,TimeoutError):
+        print('::warning::Archive unavailable, preserving the current rundown')
+        return []
+
+
 def released_briefing(day,folder=None):
     # Only the public, same-day, hash-released script. Never read the local review queue.
     directory=Path(__file__).resolve().parent/'radio-desk' if folder is None else folder
@@ -2393,7 +2463,9 @@ def released_briefing(day,folder=None):
     if not index.exists():return []
     stage='index'
     try:
-        digest=json.loads(index.read_bytes()).get(day)
+        seals=json.loads(index.read_bytes())
+        archive_cache={}
+        digest=seals.get(day)
         if digest is None:return []
         stage='file or digest'
         raw=(directory/f'briefing-{day}.json').read_bytes()
@@ -2425,26 +2497,62 @@ def released_briefing(day,folder=None):
             stage='summary length'
             if len(row['summary'].encode())>2500:raise ValueError('Copy too long')
             stage='story metadata'
+            turns=archive_turns(row['summary']) if row.get('archiveDate') else row['summary'].split('\n\n')
             reports.append(dict(title=row['headline'],publisher=row['publisher'],source=row['url'],
                                 citations=refs,date=day,hosts='Kit and Ellie',briefingHash=digest,copyDigest=hashlib.sha256(row['summary'].encode()).hexdigest(),
                                 category=category(row['headline'],source=row['publisher']),
                                 script=[(('Kit','Ellie')[n%2],line,'Conversational reporting. Keep dates and conditions clear.')
-                                        for n,line in enumerate(row['summary'].split('\n\n'))]))
+                                        for n,line in enumerate(turns)]))
+            if row.get('format')=='explainer':
+                reports[-1]['explainer']=True
+            if 'archiveDate' in row:
+                # Archive selection and new narration need today's release AND the original seal.
+                stamp=row['archiveDate']
+                if not 0<(date.fromisoformat(day)-date.fromisoformat(stamp)).days<=30:raise ValueError('Archive outside review window')
+                if stamp not in archive_cache:
+                    original=(directory/f'briefing-{stamp}.json').read_bytes()
+                    archive_cache[stamp]=(hashlib.sha256(original).hexdigest(),json.loads(original))
+                seal,prior_rows=archive_cache[stamp]
+                if seal!=row.get('archiveDigest') or seal!=seals.get(stamp):
+                    raise ValueError('Archive approval changed')
+                origin=next((q for q in prior_rows if q.get('url')==row['url'] and
+                             q.get('citations')==row['citations'] and not q.get('announcement') and not q.get('archiveDate')),None)
+                if not origin:
+                    raise ValueError('Archive references changed')
+                if any(_spoken_hold_key(u) in _SPOKEN_HOLD_KEYS for u in [row['url'],*(c['url'] for c in refs)]):
+                    raise ValueError('Archive source on hold')
+                reports[-1].update(archiveDate=stamp,onDemand=True,
+                                   originalCopyDigest=hashlib.sha256(origin['summary'].encode()).hexdigest())
             if 'announcement' in row:
                 stage='announcement metadata'
                 try:
                     notice,recap=editorial_announcement(row['announcement'])
+                    # maxPlays includes the original. Never repeat a full report as a short headline.
+                    if row.get('shortRepeats') and not recap:notice['maxPlays']=1
                 except (ValueError,KeyError,OverflowError,OSError):
                     # An invalid safety window must never turn this row into an unbounded repeat.
                     reports.pop()
                     print('::warning::Announcement withheld. Check timing and areas')
                     continue
                 reports[-1]['announcement']=notice
-                if recap: reports[-1]['recapCopy']=recap
+                if recap:
+                    reports[-1]['recapCopy']=recap
+                    if row.get('shortRepeats') is True: reports[-1]['shortRepeats']=True
         return reports
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         print('::warning::Daily briefing withheld. Check',stage)
         return []
+
+def evidence_index(tracks,existing):
+    seen={a['url'] for a in existing}
+    for item in tracks:
+        if not item.get('briefingHash'):continue
+        for c in item.get('citations',[]):
+            if c['url'] in seen:continue
+            seen.add(c['url'])
+            yield dict(title=c['label'],url=c['url'],publisher=urlsplit(c['url']).hostname,
+                       category=item.get('category','general'),date=item.get('archiveDate',item['date']),
+                       method='Archive reference' if item.get('archiveDate') else 'Reporting reference')
 
 def merge_briefing(desk,approved):
     # Discard old rendered desk clips, even on correction or withdrawal. render() caches exact takes.
@@ -2507,6 +2615,10 @@ def check_day(day):
     if datetime.now(ISLAND).date().isoformat()!=day: raise ValueError('Rebuild after midnight')
 
 
+def prioritise_notices(ordered):
+    # Earliest expiry first. Python's stable sort preserves equal deadlines and other reports.
+    return sorted(ordered,key=lambda t:t.get('announcement',{}).get('endsAt',float('inf')))
+
 def order_reports(desk,segments,chosen,day):
     middle=(len(desk)+1)//2
     if desk and not any(a.get('date')==day for a in chosen):
@@ -2540,7 +2652,11 @@ def main():
     records=records_for_day(day,feeds,retry_before=retry_before)
     world,local=wider_desk(now,feeds,retry_before=retry_before)
     desk=[t for t in old if not t.get('kind') and t.get('source') and not t.get('bulletinHash') and t.get('date')==day]
-    desk,covered=merge_briefing(desk,released_briefing(day))
+    approved=released_briefing(day)
+    desk,covered=merge_briefing(desk,[t for t in approved if not t.get('archiveDate')])
+    reserve=[t for t in approved if t.get('archiveDate') and t['source'] not in covered]
+    archive=render_archive(reserve) if reserve else []
+    covered.update(url for t in archive for url in (t['source'],*(c['url'] for c in t['citations'])))
     if desk:
         pivot=hour%len(desk)
         desk=desk[pivot:]+desk[:pivot]
@@ -2577,7 +2693,9 @@ def main():
     civic=island_notice(local,state,hour,day)
     if civic:desk.append(civic)
     # Each headline block can lead into a vacancy on the subject of the final headline only.
-    rows=order_reports(desk,segments,chosen,day)
+    ordered=order_reports(desk,segments,chosen,day)
+    # Prioritise time-limited alerts before assigning the jobs and music joins.
+    rows=prioritise_notices(ordered)
     woven,complete=safe_jobs(day,rows,state,hour)
     if not complete:print('::warning::Employment coverage incomplete')
     tracks=[lead,*woven]
@@ -2599,8 +2717,13 @@ def main():
         else:
             tracks.insert(places[-1],feature)
     add_discussions(tracks,state,hour)
+    library.extend(archive)
     select_music(tracks,library,manifest,state,hour)
-    if not library:library=[dict(t,onDemand=True) for t in (segments or desk)]
+    # The publisher requires a nonempty library. A reference (not a second render)
+    # preserves on-demand access in sparse hours. Stable keys prevent automatic replay.
+    if not library:
+        library=[dict(t,onDemand=True) for t in (segments or desk)]
+    indexed.extend(evidence_index([*tracks,*library],indexed+records+world+local))
     groups=[t['sourceGroup'] for t in tracks if t.get('sourceGroup')]
     if len(set(groups))!=len(groups):raise ValueError('Repeated publisher block')
     if any(t.get('kind')=='ad' for t in tracks+library+manifest.get('cues',[])+manifest['jukebox']):

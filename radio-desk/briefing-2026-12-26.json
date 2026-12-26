@@ -22,8 +22,11 @@
       "key": "coastal-yellow-26dec-0915",
       "startsAt": "2026-12-26T09:15:00Z",
       "endsAt": "2026-12-26T14:00:00Z",
-      "maxPlays": 1
-    }
+      "maxPlays": 3,
+      "gapMinutes": 30,
+      "recap": "A reminder for the coast. Ronaldsway’s yellow warning runs until two this afternoon. Exposed spots including Fenella Beach could see waves coming over. In Ramsey, a few low-lying properties are at risk of brief tidal flooding."
+    },
+    "shortRepeats": true
   },
   {
     "headline": "Tynwald in review · local servers and Microsoft cloud services",
@@ -31,7 +34,7 @@
     "url": "https://tynwald.org.im/spfile?file=/business/BusinessHansardIndex2126/W-202631-0089.pdf",
     "citations": [
       {
-        "label": "Tynwald · written answer W-202631-0089, 16 December 2026",
+        "label": "Tynwald · written answer W-202631-0089, 16 December 2026 (question published 7 December)",
         "url": "https://tynwald.org.im/spfile?file=/business/BusinessHansardIndex2126/W-202631-0089.pdf"
       },
       {
@@ -39,7 +42,7 @@
         "url": "https://www.iomtoday.co.im/news/isle-of-man-governments-reliance-on-microsoft-under-the-spotlight-1336033"
       }
     ],
-    "summary": "When the Manx government brings in Microsoft’s cloud services, what happens to the servers here on the Island?\n\nThat’s part of a question from Alfred Cannan, published by Tynwald on the seventh of December. Isle of Man Today reports on the reply this Boxing Day, but the answer itself was published on the sixteenth of December.\n\nWhat did the Chief Minister say?\n\nChris Thomas said the government was adding SharePoint and Copilot while keeping local servers in use. He said the government still uses a range of suppliers.\n\nDoes that tell us where a particular record is kept?\n\nNo. The reply sets out how the government chooses where to run services. It doesn’t give a list of which records are stored where."
+    "summary": "When the Manx government brings in Microsoft’s cloud services, what happens to the servers here on the Island?\n\nThat’s part of a question from Alfred Cannan, published by Tynwald on the seventh of December. The answer was published on the sixteenth of December.\n\nWhat did the Chief Minister say?\n\nChris Thomas said the government was adding SharePoint and Copilot while keeping local servers in use. He said the government still uses a range of suppliers.\n\nDoes that tell us where a particular record is kept?\n\nNo. The reply sets out how the government chooses where to run services. It doesn’t give a list of which records are stored where."
   },
   {
     "headline": "British gambling sponsorship plans · the Douglas connection",
@@ -91,32 +94,522 @@
         "url": "https://planningportal.im/firms/dandara-homes"
       }
     ],
-    "summary": "Three fields north of Strang Road in Union Mills are the subject of a new housing application. Manx Radio reports this Boxing Day that Dandara is behind the proposal at Camlork.\n\nWhen you say “in principle”, how much detail are they asking planners to agree to?\n\nThe question is whether homes could be built there at all. The application includes a green gap, with the detailed plans left for another stage.\n\nSo where’s it got to?\n\nThe government’s planning register shows the application was validated on the twenty-third of December. It’s still awaiting a decision. The standard consultation runs until Wednesday the thirteenth of January."
+    "summary": "Three fields north of Strang Road in Union Mills are the subject of a new housing application. Dandara is seeking permission in principle at Camlork.\n\nWhen you say “in principle”, how much detail are they asking planners to agree to?\n\nThe question is whether homes could be built there at all. The application includes a green gap, with the detailed plans left for another stage.\n\nSo where’s it got to?\n\nThe government’s planning register shows the application was validated on the twenty-third of December. It’s still awaiting a decision. The standard consultation runs until Wednesday the thirteenth of January.",
+    "shortRepeats": true,
+    "announcement": {
+      "key": "camlork-26dec-application",
+      "startsAt": "2026-12-26T09:00:00Z",
+      "endsAt": "2026-12-27T00:00:00Z",
+      "maxPlays": 3,
+      "gapMinutes": 30,
+      "recap": "At Union Mills, the Camlork application asks whether homes could be built on three fields. The standard consultation runs until the thirteenth of January."
+    }
   },
   {
-    "headline": "Manxman turned back on the Boxing Day crossing to Liverpool",
+    "headline": "Boxing Day sailing · why Manxman returned to Douglas",
     "publisher": "Manx Radio",
     "url": "https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/",
     "citations": [
       {
-        "label": "Manx Radio, 26 December 2026 at 09:43",
+        "label": "Manx Radio, Boxing Day report with updates on both movements",
         "url": "https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/"
       },
       {
-        "label": "Manx.News, 26 December 2026, morning sailing",
+        "label": "Manx.News, Steam Packet statement at 10:30 on 26 December",
         "url": "https://www.manx.news/manxman-sailing-forced-to-turn-back/"
+      },
+      {
+        "label": "Isle of Man Today, 26 December 2026 at 10:39, return and operator statement",
+        "url": "https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489"
       },
       {
         "label": "Steam Packet, scheduled route and sailing status",
         "url": "https://www.steam-packet.com/sailing-status"
       }
     ],
-    "summary": "The Manxman turned back during this morning’s crossing from Douglas to Liverpool. Manx.News and Manx Radio both reported the change of course on Boxing Day.\n\nDoes that mean the sailing was cancelled?\n\nA turn back doesn’t tell us that. At nine forty-three, Manx Radio said the ferry appeared to be heading back towards Douglas. It had asked the Steam Packet for more information.\n\nFor an update on this crossing, check the Steam Packet’s sailing status or contact the company directly.",
+    "summary": "The Manxman came back to Douglas around ten on Boxing Day, partway through the morning sailing to Liverpool.\n\nWhat brought the ferry back?\n\nThe Steam Packet says high waves closed the spot where a pilot would normally board at Liverpool Bar.\n\nSo how could they get the crossing going again?\n\nThe company’s plan was to change captains in Douglas. It said the incoming captain had a pilotage exemption certificate for Liverpool.\n\nAnd in a later update, Manx Radio reported the Manxman left Douglas again at around a quarter to eleven. For the latest sailing times, check with the Steam Packet.",
     "announcement": {
-      "key": "manxman-turn-26dec-0943",
-      "startsAt": "2026-12-26T09:43:00Z",
-      "endsAt": "2026-12-26T12:00:00Z",
+      "key": "manxman-redeparture-26dec-1045",
+      "startsAt": "2026-12-26T10:45:00Z",
+      "endsAt": "2026-12-26T14:00:00Z",
       "maxPlays": 1
     }
+  },
+  {
+    "headline": "Douglas roads · what happens when the digging starts?",
+    "summary": "Two roads in Douglas can have the same problem under the surface and still need very different repairs. Think of Mona Drive and Tromode Road. Both are on a list of twelve locations published in a Tynwald answer on Christmas Eve.\n\nWhat’s underneath them?\n\nCoal tar. The Department of Infrastructure says it’s affected planned work. But finding it doesn’t automatically rule out resurfacing. Some roads can be treated with the old material safely left in place.\n\nAnd if it has to come out?\n\nThat’s where a road repair becomes a waste problem. The department says the lack of established facilities to deal with that material has held work up.\n\nI remember talk of a quarry down south. Is that part of this?\n\nBack in February, there was a proposal to process old asphalt at Turkeyland for the Balthane roundabout. The Christmas Eve answer mentions temporary proposals for processing material from the Ballasalla roundabout scheme. It also says work continues on a longer-term facility.\n\nSo can someone living on Mona Drive put a date in the diary?\n\nThere’s no start date for that street in the answer. The useful question to ask next is whether the old surface can stay put, or whether it needs somewhere else to go.",
+    "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0093.pdf",
+    "publisher": "Tynwald",
+    "citations": [
+      {
+        "label": "Tynwald W-202631-0093 · answer published 24/12/2026",
+        "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0093.pdf"
+      },
+      {
+        "label": "3FM · 23 February 2026 · earlier quarry proposal",
+        "url": "https://www.three.fm/news/isle-of-man-news/plans-to-process-waste-asphalt-for-roundabout/"
+      }
+    ],
+    "format": "explainer"
+  },
+  {
+    "headline": "The Manx Treasury · why a rate change has no simple price tag",
+    "summary": "Here’s a question from Tynwald that sounds like it ought to fit on a calculator. If interest rates move by one percentage point, what happens to the Island’s income tax receipts?\n\nI’d start with savers. More interest paid out, more income to tax?\n\nThat’s one side of it. In its reply on the twenty-second of December, the Treasury says tax on savings interest can go up. Higher bank profits can add to receipts too.\n\nBut the same person might have savings and a mortgage.\n\nExactly. Higher borrowing costs can mean bigger claims for loan interest relief. And a business paying more to borrow may have less profit left.\n\nThere’s a time lag as well, isn’t there?\n\nYes. A fixed rate can keep a change out of your monthly payments for quite a while. The Treasury says there’s no reliable way to put one figure on the overall effect.\n\nAnd was that one point a real change?\n\nNo, it was the question. The Bank of England’s December vote was five to four to keep Bank Rate at four per cent.",
+    "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0104.pdf",
+    "publisher": "Tynwald",
+    "citations": [
+      {
+        "label": "Tynwald W-202631-0104 · answer published 22/12/2026",
+        "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0104.pdf"
+      },
+      {
+        "label": "Bank of England · December decision published 17 December 2026",
+        "url": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/december-2026"
+      }
+    ],
+    "format": "explainer"
+  },
+  {
+    "headline": "Island post · what a parcel scan can and can’t prove",
+    "summary": "Imagine you run a small shop in Peel. A customer’s parcel is ready on Monday. It’s collected. Then the customer asks which dispatch it went on. How far can the records take you?\n\nThere’s a difference between a collection and a dispatch. In a written answer on the twenty-first of December, the Post Office said it aims to put collected items into the next available dispatch under the customer’s collection agreement.\n\nSo what percentage made it?\n\nThat’s the interesting gap. The question asked for twelve months of figures. The Post Office said it couldn’t supply a breakdown of scheduled collection and dispatch performance, even across the service as a whole.\n\nBut surely there’s a scan?\n\nIt depends on the product and where it’s going. The answer says sorting office scans can’t consistently be matched back to a particular collection. Staff can still investigate individual cases.\n\nThat matters if you’re promising a delivery date.\n\nIt does. Take a different example, a standard parcel staying on the Island. The published guide says most arrive within two to three working days after collection. That’s an expectation. A guarantee is a different service.",
+    "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0077.pdf",
+    "publisher": "Tynwald",
+    "citations": [
+      {
+        "label": "Tynwald W-202631-0077 · answer published 21/12/2026",
+        "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0077.pdf"
+      },
+      {
+        "label": "Isle of Man Post Office · current Island delivery service guide",
+        "url": "https://www.iompost.com/personal/sending-mail-in-the-isle-of-man"
+      },
+      {
+        "label": "Tynwald W-202631-0087 · 15 December · Island delivery times",
+        "url": "https://tynwald.org.im/spfile?file=/business/BusinessHansardIndex2126/W-202631-0087.pdf"
+      }
+    ],
+    "format": "explainer"
+  },
+  {
+    "headline": "Archive · Douglas City Library at 140. Three streets and free membership for Island residents",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/entertainment/douglas-city-library-celebrates-140-years-as-free-community-service-1267793",
+    "citations": [
+      {
+        "url": "https://douglaslibrary.im/about-us/",
+        "label": "Douglas City Library · history and computer access"
+      },
+      {
+        "url": "https://douglaslibrary.im/join/",
+        "label": "Douglas City Library · who can join"
+      },
+      {
+        "url": "https://www.douglas.gov.im/douglas-library/",
+        "label": "Douglas City Council · library services"
+      },
+      {
+        "url": "https://www.timeenough.im/location/henry-bloom-noble-library-douglas/",
+        "label": "Time Enough · independent directory · locations and computer suite"
+      },
+      {
+        "url": "https://www.manxradio.com/podcasts/manx-newscast1/episode/wonderful-to-celebrate-140-years-of-douglas-library-says-city-librarian/",
+        "label": "Manx Radio · 18 December · written programme notes on the anniversary"
+      }
+    ],
+    "summary": "From our archive on Christmas Eve. A hundred and forty years of Douglas City Library. How many different streets do you reckon it’s called home?\n\nDuke Street, of course. Wasn’t it on Victoria Street as well?\n\nTwo down, one to go. The library started on Ridgeway Street on the twenty-ninth of November, eighteen eighty-six. It moved to Victoria Street in two thousand and three, then to Duke Street in twenty sixteen.\n\nSo the birthday was in November. What caught your eye in the Christmas Eve piece in Isle of Man Today?\n\nWho can join. Say I live in Peel. What would it cost me to join in Douglas?\n\nNothing. Membership is free for everyone who lives on the Isle of Man. And members can use a library computer free for up to two hours.\n\nSo I can walk out without borrowing a single book?\n\nYou can. Though I reckon you’d come out with three.",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · Why Port St Mary got its own lifeboat 130 years ago",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/port-st-mary-lifeboat-station-marks-130-years-of-service-1339959",
+    "citations": [
+      {
+        "url": "https://lifeboatmagazinearchive.rnli.org/volume/16/185/additional-stations-and-new-life-boats",
+        "label": "RNLI archive · new stations · issue 185"
+      },
+      {
+        "url": "https://www.isle-of-man.com/manxnotebook/catalog/b162.htm",
+        "label": "A Manx Note Book · lifeboats · Port St Mary"
+      },
+      {
+        "url": "https://lifeboatmagazinearchive.rnli.org/volume/29/315/the-record-of-a-legacy-1-072-lives-rescued-by-the-twenty-james-stevens-life-boats",
+        "label": "RNLI archive · first of the James Stevens boats · issue 315"
+      }
+    ],
+    "summary": "Back to the twenty-third of December. Port St Mary is marking a hundred and thirty years since its first lifeboat launch. The boat was called James Stevens Number One.\n\nPort Erin already had a lifeboat. Why did they need another one just round the coast?\n\nThe R N L I recorded the reason at the time. After shipwrecks near Port St Mary, it wanted a boat right there, so nobody had to send for the one at Port Erin.\n\nAnd how did you get a thirty-five foot boat down to the water?\n\nOn a carriage. The Manx Note Book says the idea was that eight horses could pull it by road if needed.\n\nIf they’d needed all eight, just imagine getting them moving together.\n\nAnd on the water, the R N L I lists ten oars. I reckon keeping time would be quite a job in itself.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Eight points separate Glen Vine’s Matt Bostock from national omnium gold",
+    "publisher": "Manx Radio Sport",
+    "url": "https://www.manxradio.com/news/isle-of-man-sport/cycling-double-silver-for-bostock-in-manchester/",
+    "citations": [
+      {
+        "label": "Manx.News · omnium race placings · 23 December",
+        "url": "https://www.manx.news/brace-of-national-medals-for-brilliant-bostock/"
+      },
+      {
+        "label": "National Cycling Centre · Manchester · 19 and 20 December 2026",
+        "url": "https://www.nationalcyclingcentre.com/events/lloyds-national-track-series-round-3-saturday-19th-and-sunday-20th-december-2026"
+      }
+    ],
+    "summary": "We first told this story on the twenty-third of December. Eight points on the boards in Manchester. That was the gap between Glen Vine’s Matt Bostock and the winner of the men’s national omnium.\n\nWhat does that mean in races? Is the omnium one dash to the line?\n\nFour races. Scratch, tempo, elimination and a points race. Manx News reports that Bostock finished fourth in each of the first two, then second in both of the last two.\n\nAnd where did that leave him overall?\n\nSilver. A hundred and forty points for Bostock. Henry Hobbs took gold with a hundred and forty-eight.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Seventeen proposed bills for the Isle of Man. What’s the plan for homelessness?",
+    "publisher": "Isle of Man Government",
+    "url": "https://tynwald.org.im/spfile?file=%2Fsites%2FBusiness%2FTynwaldPapers20212026%2F2026-GD-0114.pdf",
+    "citations": [
+      {
+        "url": "https://www.manx.news/government-unveils-its-legislative-programme/",
+        "label": "Manx.News · 24 December · seventeen proposed bills"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/housing-health-care-and-ferry-links-among-70-isle-of-man-government-commitments-for-2027-1274046",
+        "label": "Isle of Man Today · 22 December · homelessness consultation timetable"
+      },
+      {
+        "url": "https://tynwald.org.im/business/bills",
+        "label": "Tynwald · bills in progress and completed bills"
+      },
+      {
+        "url": "https://www.gov.im/news/2026/dec/22/government-sets-out-priorities-to-deliver-change-in-2027",
+        "label": "Cabinet Office · 22 December · publication of the 2027 plan"
+      }
+    ],
+    "summary": "From the programme on Christmas Eve. Seventeen proposed bills. That’s the count in the Isle of Man Government’s legislative programme for twenty twenty-seven, reported by Manx News on Christmas Eve.\n\nIf I’m worried about losing my home, what does that list actually tell me?\n\nLook at the proposed Homelessness Prevention and Support Bill. The idea is to put rules about accommodation for people facing homelessness into law.\n\nWould that change anything for someone needing a place in January?\n\nThe plan doesn’t promise a change in January. It gives a target for consultation. That’s a chance to comment on the proposal in the first three months of twenty twenty-seven.\n\nAnd the other sixteen? Is the government expecting to get all of those through next year?\n\nThe list is for introduction. That’s the point when a bill goes before members. There’s no guarantee it’ll get voted through. The plan says some proposals might only arrive in the twenty twenty-seven to twenty twenty-eight parliamentary year.",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · Ana Dawson secures a full Ladies European Tour card for 2027",
+    "publisher": "Manx.News",
+    "url": "https://www.manx.news/dawsons-at-the-double-as-ana-retains-european-tour-status/",
+    "citations": [
+      {
+        "label": "Ladies European Tour · 2026 qualifying school results in Marrakech",
+        "url": "https://live-let.ocs-software.com/blog/madsen-wins-2026-lalla-aicha-q-school-as-22-players-earn-category-12-status/"
+      }
+    ],
+    "summary": "A look back at the twenty-first of December. Peel golfer Ana Dawson keeps her place on the Ladies European Tour next season. She secured a full card for twenty twenty-seven with a score of twelve under par at qualifying school in Marrakech.\n\nWhere did that leave her on the leaderboard?\n\nJoint seventh. The tour says seven players finished on that very same score.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · Post Office annual plan pays tribute to Maxine Cannon after 45 years",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/isle-of-man-post-office-announces-a-sixth-consecutive-year-in-profit-1410901",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/maxine-calls-it-a-day-after-45-years-with-the-post-office/",
+        "label": "Manx Radio · 23 December 2026 · career and 1981 start"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0107.pdf",
+        "label": "Isle of Man Post Office · Annual Plan 2026–27 · Stamps and Coins"
+      },
+      {
+        "url": "https://www.iompost.com/news/manx-triskelion-celebrated-through-isle-of-man-stamps",
+        "label": "Isle of Man Post Office · 24 July 2026 · six Three Legs stamps"
+      }
+    ],
+    "summary": "From our archive on Christmas Eve. How many ways can you draw the Three Legs of Mann?\n\nI’d struggle to get the knees going the right way once. Why?\n\nSix different designs, just on the stamps the Post Office announced in July. And the woman who spoke about that collection, Maxine Cannon, is preparing to leave after forty-five years with Isle of Man Post Office.\n\nForty-five years running Stamps and Coins?\n\nForty-five with the Post Office. Manx Radio puts her start in nineteen eighty-one. She’s now the general manager of Stamps and Coins.\n\nIsle of Man Today’s Christmas Eve report on the annual plan includes a tribute to Maxine. What did the Three Legs mean to her?\n\nBack in July, she said they connected Manx people with the Island wherever they lived.\n\nI like that. You open the post, and you’ve spotted a little bit of home before you’ve even read the letter.",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · Special Olympics Isle of Man plans a six-sport team for Santiago in October 2027",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/special-olympics-isle-of-man-athletes-raise-ps181-at-gaiety-theatre-panto-1418925",
+    "citations": [
+      {
+        "label": "Special Olympics Isle of Man fundraising campaign · planned squad, sports and costs",
+        "url": "https://www.justgiving.com/page/specialolympicsiomworldgames"
+      },
+      {
+        "label": "Special Olympics · 10 November 2026 · Santiago programme and October 2027 dates",
+        "url": "https://www.specialolympics.org/about/press-releases/special-olympics-world-games-santiago-2027-unveils-23-sport-program-and-competition-venues"
+      }
+    ],
+    "summary": "Back to Christmas Day. From the Isle of Man to Santiago in Chile. That’s the journey Special Olympics Isle of Man is raising money for.\n\nHow big a team are we talking about?\n\nThe Manx campaign says it plans to take between fourteen and sixteen athletes to the World Games in October twenty twenty-seven.\n\nIs that a final team list?\n\nIt’s the plan. The campaign names six sports. Gymnastics, athletics and badminton are three of them.\n\nAnd the other three?\n\nBocce, cycling and swimming. The organisers have twenty-three sports on the programme across the Games.\n\nSo six planned for the Manx team, twenty-three for the whole event. What’s the fundraising meant to cover?\n\nThe Island campaign lists travel, accommodation and kit.\n\nThat’s a lot to organise before the starting line.",
+    "archiveDate": "2026-12-25",
+    "archiveDigest": "8b2066eb1bd71bba5da7eb5723bd0319ccf9165e98bd3c167ef91423ce923f2b"
+  },
+  {
+    "headline": "Archive · Late penalty try gives Douglas a two-point win at Widnes",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/sport/rugby/douglas-bring-home-christmas-cheer-1181275",
+    "citations": [
+      {
+        "label": "Widnes RUFC · 20 December · home club match report",
+        "url": "https://www.widnesrufc.com/teams/1698/match-centre/1-21523346/report"
+      },
+      {
+        "label": "Manx Radio Sport · 21 December · Dave Christian’s rugby round-up",
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/rugby-douglas-sign-off-2026-with-win/"
+      }
+    ],
+    "summary": "We first told this story on the twenty-first of December. Two points in it at Widnes. Douglas came home with a bonus point win on Saturday, the nineteenth of December.\n\nHang on, weren’t Douglas five points behind near the end?\n\nThey were. Widnes led twenty-six to twenty-one. Then a penalty try swung it. The final score was Widnes twenty-six, Douglas twenty-eight.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · Why Post Office profit fell as turnover rose",
+    "publisher": "Isle of Man Post Office · Annual Plan 2026–27",
+    "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0107.pdf",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/slight-dip-in-post-office-profits/",
+        "label": "Manx Radio · 23 December · report on the plan"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0011.pdf",
+        "label": "Audited Post Office accounts · year to March 2025 · income statement"
+      },
+      {
+        "url": "https://www.gov.im/news/2026/mar/05/more-services-available-online-as-driver-and-vehicle-processes-change-from-31-march-2026/",
+        "label": "Department of Infrastructure · 5 March 2026 · counter changes"
+      }
+    ],
+    "summary": "From the programme on the twenty-third of December. More money came in. Less was left over. That’s the puzzle in the Isle of Man Post Office figures that Manx Radio picked up on Wednesday afternoon.\n\nHang on. Are we talking about a loss?\n\nNo. The Post Office puts its profit for the year to March twenty twenty-six at just under three point seven million pounds.\n\nSo how does that compare with the year before?\n\nDown about a hundred and eighty-eight thousand pounds, using the previous year’s audited accounts. And yet turnover went up by more than a million. Parcels coming into the Island helped there.\n\nWhat about the switch away from Post Office counters for driver and vehicle services? Did that show up in the figures?\n\nYes. Back in March, the Department of Infrastructure announced that those counter services were coming to an end. The Post Office says winding them down cost money.\n\nCan we put the whole drop down to that?\n\nNo. The annual plan also points to higher staff and logistics costs, and less income from investments.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Bidding closed on Ramsey’s old street signs. Who gets the proceeds?",
+    "publisher": "Isle of Man Today · Local Democracy Reporting Service",
+    "url": "https://www.iomtoday.co.im/news/commissioners-to-choose-charity-after-street-sign-auction-1423812",
+    "citations": [
+      {
+        "url": "https://www.three.fm/news/isle-of-man-news/its-beginning-to-look-a-lot-like-a-secret-bidding-war-for-a-street-sign/",
+        "label": "3FM · 11 December 2026 · commissioners’ auction notice and deadline"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/ramsey-commissioners-says-discarding-old-street-signs-wouldve-been-a-shame/",
+        "label": "Manx Radio · 14 December 2026 · same Local Democracy reporter, interview with the chair"
+      }
+    ],
+    "summary": "A look back at Christmas Eve. If you could have one street sign from Ramsey on your wall, which would you pick?\n\nI’d pick one with a family connection. Imagine giving somebody the sign from the street where they grew up. Have I missed the bidding?\n\nYou have. Ramsey Commissioners set the deadline for the twenty-third of December. They put the old signs up for a local charity, with sealed bids.\n\nSo two neighbours could have been bidding for the same sign without knowing what the other had offered?\n\nExactly. Highest bid wins. It’s the next decision that caught my eye. Where does the money go?\n\nThe chair, Sandra Cottam-Shea, told the Local Democracy Reporting Service she’d take that to the board and go with the majority. The Christmas Eve report in Isle of Man Today doesn’t name a charity.\n\nWhich sign drew the most bids, I wonder? And was it the same one that fetched the most money?",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · Glen Maye’s Aimee Cringle wins the World Fitness Project season title",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/sport/aimee-cringle-claims-another-major-world-title-after-copenhagen-triumph-1187810",
+    "citations": [
+      {
+        "label": "The Barbell Spin · 20 December · season standings",
+        "url": "https://thebarbellspin.com/competition/2026-world-fitness-project-season-results/"
+      }
+    ],
+    "summary": "From our archive on the twenty-first of December. Glen Maye’s Aimee Cringle is the World Fitness Project pro women’s champion. She clinched the season title in Copenhagen.\n\nHow close was it in the end?\n\nForty-three points. The Barbell Spin’s season standings put Cringle on eighteen hundred and seventy-one, with Laura Horváth second on eighteen hundred and twenty-eight.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · How Ramsey and Port St Mary public housing rent rises compare",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/ramsey-commissioners-says-social-housing-rent-differences-could-widen/",
+    "citations": [
+      {
+        "label": "Ramsey Town Commissioners · November decision · December papers, page 12",
+        "url": "https://www.ramsey.gov.im/media/2587/public-agenda-papers-december-2026.pdf#page=12"
+      },
+      {
+        "label": "Port St Mary Commissioners · 14 December · April 2027 rent increase",
+        "url": "https://www.portstmary.gov.im/6760-2/"
+      }
+    ],
+    "summary": "Back to the twenty-first of December. Why will public housing rents rise faster in Port St Mary than in Ramsey? Manx Radio reports that Ramsey Commissioners turned down an optional extra percentage point. Their increase for the twenty twenty-seven to twenty twenty-eight rent year is four point one per cent.\n\nAnd Port St Mary took that option. Its commissioners say rents there will go up by five point one per cent from April.\n\nSo what does that mean on, say, a hundred pounds of rent?\n\nAn extra four pounds ten in Ramsey, or five pounds ten in Port St Mary. A pound’s difference on every hundred.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · What would a call for interest in Manx gas exploration actually mean?",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/mhk-calls-on-government-to-revisit-gas-extraction-in-manx-waters/",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/news/should-we-look-again-at-drilling-for-gas-1262822",
+        "label": "Isle of Man Today · 22 December · motion and proposed dates"
+      },
+      {
+        "url": "https://tynwald.org.im/members/alfred-cannan",
+        "label": "Tynwald · member for Ayre and Michael"
+      }
+    ],
+    "summary": "We first told this story on the twenty-third of December. Two dates to listen for in the debate about gas off the Manx coast. June and October. Neither is a date to start drilling.\n\nThen what’s June for?\n\nBy the end of June twenty twenty-seven, Alfred Cannan wants ministers to ask which companies are interested in exploring for gas in Manx waters.\n\nI’d be thinking about the bill for clearing up afterwards. Does he ask about that?\n\nHe does. His proposal asks ministers to assess the financial risks and liabilities, including the cost of decommissioning.\n\nAnd October?\n\nHe wants a report back to Tynwald by October twenty twenty-seven. Those are the dates he’s asking for. The motion itself gives nobody permission to drill.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Tell Me Why is the third single from Elicia Smith",
+    "publisher": "Manx.News",
+    "url": "https://www.manx.news/manx-singer-songwriter-to-release-third-single/",
+    "citations": [
+      {
+        "label": "Amazon Music · Tell Me Why · listing dated 18 December 2026",
+        "url": "https://music.amazon.it/tracks/B0HRJHQR7R"
+      },
+      {
+        "label": "Apple Music · artist credit and earlier singles",
+        "url": "https://music.apple.com/us/album/tell-me-why-single/6834147504"
+      }
+    ],
+    "summary": "From the programme on the twenty-first of December. Manx.News reports that singer Elicia Smith grew up here on the Island. Tell Me Why is her third single.\n\nThat sounds like a question. What’s she writing about?\n\nThe songwriter put it down to broken promises. The two earlier singles were But I Try and I Wonder What. That makes three in a year.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · When will the Isle of Man Government’s audited accounts be ready for signing?",
+    "publisher": "Tynwald",
+    "url": "https://tynwald.org.im/spfile?file=/sites/OPQPVP/BusinessHansardIndex2126/W-202631-0086.pdf",
+    "citations": [
+      {
+        "url": "https://tynwald.org.im/questions",
+        "label": "Tynwald · written question register · W-202631-0086"
+      },
+      {
+        "url": "https://www.manx.news/government-accounts-for-2024-25-to-be-published-next-year/",
+        "label": "Manx.News · 24 December · the headline goes beyond the reply, which gives no publication date"
+      },
+      {
+        "url": "https://auditvannin.im/wp-content/uploads/2026/04/Directory-of-Audit-Appointments-202425.pdf",
+        "label": "Audit Vannin · audit appointments for 2024–25 · central government"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/welcome-boost-for-government-coffers-as-latest-accounts-published-814103",
+        "label": "Isle of Man Today · 19 July 2025 · unaudited management figures"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/governments-2025-accounts-still-arent-ready/",
+        "label": "Manx Radio · 24 December, 11.48am GMT · same 22 December Treasury reply on signing prospects"
+      }
+    ],
+    "summary": "A look back at Christmas Eve. The Treasury expects the Isle of Man Government’s audited accounts for the year ending March twenty twenty-five to be ready for signing in the first half of January twenty twenty-seven. That’s from a written answer published by Tynwald on the twenty-second of December.\n\nHang on. Weren’t there figures for that year back in July twenty twenty-five?\n\nYes. Those were management figures. They hadn’t been audited. This is about the consolidated accounts.\n\nSo will we actually get to read them in January?\n\nThat’s the distinction. Ready for signing is what the Treasury said. The answer gives no publication date. The external auditors still had checks to finish.\n\nAnd why does a delay in one year matter for the next?\n\nThink of the last line of one year’s books becoming the first line of the next. And the Treasury says it can’t settle those opening balances for twenty twenty-five to twenty twenty-six until the earlier issues are resolved.",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · How many days of reservoir fishing would cover a 2027 season licence?",
+    "publisher": "Isle of Man Government · fishing licence duties",
+    "url": "https://www.gov.im/categories/leisure-and-entertainment/recreational-fishing/freshwater-fishing/fishing-licence-duties",
+    "citations": [
+      {
+        "url": "https://www.three.fm/news/isle-of-man-news/reservoir-fishing-licences-set-to-rise-in-price/",
+        "label": "3FM · 23 December · reservoir licence price changes"
+      }
+    ],
+    "summary": "From our archive on the twenty-third of December. If you fish the Island’s reservoirs, how many days would you need on the bank before a season licence would work out cheaper than buying a day licence each time?\n\nGive me the prices and I’ll have a go.\n\nThree FM reported that the new rates are due to go before Tynwald in January. The season starts on the tenth of March twenty twenty-seven. At the government’s published standard adult rates, a day would cost twenty-three pounds twenty. A season would cost two hundred and ninety pounds.\n\nTwelve days, then?\n\nNearly. Twelve separate day licences would come to two hundred and seventy-eight pounds forty.\n\nAh, so it’s day thirteen. By then you’d have spent three hundred and one pounds sixty.\n\nExactly. That’s just day tickets against a season, at standard adult rates. There are weekly licences and concessionary prices too.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Budget decision still needed for adult autism and ADHD service",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/tynwald-back-plans-for-new-adhd-and-autism-support-service-981656",
+    "citations": [
+      {
+        "label": "Tynwald · draft Hansard, 15 December · item 5, pages 54–55 and 70–72",
+        "url": "https://tynwald.org.im/spfile?file=/sites/Hansard/VAULT/t261215.pdf"
+      }
+    ],
+    "summary": "Back to the twenty-first of December. Isle of Man Today reports on a plan for adults seeking assessment and support for autism or A D H D. Tynwald backed the plan on the fifteenth of December.\n\nWhen could it start? The draft parliamentary record puts the proposed start of a phased rollout at the first of April twenty twenty-seven. That depends on funding in the next Manx Budget.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · Free TV licences for Manx residents aged 75 and over continue through 2027",
+    "publisher": "Tynwald",
+    "url": "https://tynwald.org.im/vote/33011",
+    "citations": [
+      {
+        "url": "https://tynwald.org.im/spfile?file=/business/opqp/sittings/20212026/2026-SD-0180.pdf",
+        "label": "Tynwald · SD 2026/0180 · extension to 31 December 2027"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/business/opqp/sittings/20212026/2026-SD-0180-memo.pdf",
+        "label": "Isle of Man Treasury · explanatory memorandum · eligibility for home licences"
+      },
+      {
+        "url": "https://www.manx.news/free-tv-licences-for-over-75s-will-continue-next-year/",
+        "label": "Manx.News · 24 December · Treasury statement on both concessions"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/treasury-awaiting-more-details-on-tv-licence-fee-changes/",
+        "label": "Manx Radio · 16 December · reporting the Tynwald debate"
+      },
+      {
+        "url": "https://www.gov.uk/government/news/first-cut-to-licence-fee-in-history-brings-price-down-for-millions-of-households",
+        "label": "UK Government · 16 December · proposed National Media Licence in the UK"
+      }
+    ],
+    "summary": "We first told this story on Christmas Eve. The UK wants to change how the BBC is funded. Where does that leave someone on the Island who turns seventy-five next year?\n\nThere’s one date we can put in the diary. Tynwald has extended the Manx scheme for free home TV licences until the thirty-first of December twenty twenty-seven.\n\nSay my birthday’s at the end of March. The licence is issued at the start of March. Do I miss out by a few weeks?\n\nYou qualify on age if you’re seventy-five or over, or you turn seventy-five in the calendar month the licence is issued. The Island pays for eligible residents who aren’t entitled to income support.\n\nAnd if you get income support?\n\nThe BBC has a separate concession for people aged seventy-five or over who receive income support. Manx News reported the Treasury’s confirmation on Christmas Eve.\n\nWhat about that new National Media Licence we’ve been hearing about?\n\nThat’s a UK proposal. The Manx Government says it’s still unclear what it would mean here.",
+    "archiveDate": "2026-12-24",
+    "archiveDigest": "cca113899c59615cb8edcaae347a41d17f148eebd063e8500983a7d7b6458092"
+  },
+  {
+    "headline": "Archive · Who’s on the Isle of Man Arts Council and when funding applications close",
+    "publisher": "Manx.News",
+    "url": "https://www.manx.news/maltby-remains-as-chair-of-arts-council/",
+    "citations": [
+      {
+        "label": "Isle of Man Arts Council · current membership",
+        "url": "https://www.iomarts.com/who-we-are/members"
+      },
+      {
+        "label": "Arts Council · 2027 funding deadlines and meetings",
+        "url": "https://iomarts.com/files/photos/33/arts-council-submission-dates-and-decision-meetings-2027.pdf"
+      }
+    ],
+    "summary": "From the programme on the twenty-first of December. Sarah Maltby is back as chair of the Isle of Man Arts Council after the twenty twenty-six election. Benjamin Heath is vice chair. Manx.News reports that Sue Moore has joined the council.\n\nIf you’re putting together a funding application, which date goes in the diary?\n\nThe twelfth of February. That’s the first closing date on the council’s twenty twenty-seven calendar. The funding meeting itself is on the fifth of March.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
+  },
+  {
+    "headline": "Archive · What the Charter for Change says about ferry links",
+    "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0114.pdf",
+    "publisher": "Council of Ministers · Charter for Change 2027",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/priorities-can-change-in-my-plan-says-ard-shirveishagh/",
+        "label": "Manx Radio · 23 December, 06:52 · priorities can change"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/housing-health-care-and-ferry-links-among-70-isle-of-man-government-commitments-for-2027-1274046",
+        "label": "Isle of Man Today · 22 December · sea links and freight"
+      },
+      {
+        "url": "https://www.manx.news/full-charter-for-change-published/",
+        "label": "Manx.News · 22 December · Charter publication"
+      }
+    ],
+    "summary": "A look back at the twenty-third of December. Manx Radio reported that the Chief Minister expects members of the House of Keys to suggest changes where needed. Chris Thomas says the priorities in the Island’s plan can change.\n\nLet’s turn to the document itself. The Charter for Change plan was published on the twenty-second of December. What’s in it for people who travel by sea?\n\nOn page twenty, there’s a review of the Sea Services Agreement. The starting point is a preference for scrapping it or replacing it with something simpler.\n\nSo has that been decided?\n\nNo. Ministers want to gather expert evidence and take proposals to Tynwald. The target for that work is from the second quarter of twenty twenty-seven.\n\nAnd what about space on the boats?\n\nThere’s a separate commitment to work with the Steam Packet on ways to make better use of spare capacity for passengers and freight.",
+    "archiveDate": "2026-12-23",
+    "archiveDigest": "c80fa5c08a0816224a664ac02033ca82ebb8215a26d5353d5fce03cd0526b2b7"
+  },
+  {
+    "headline": "Archive · Free household handbook for winter disruption",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/government-issues-guidance-on-preparing-for-emergencies-1010877",
+    "citations": [
+      {
+        "label": "Manx Radio · handbook collection points, 21 December",
+        "url": "https://www.manxradio.com/news/isle-of-man-news/community-resilience-handbook-launched-to-help-people-ready-for-disruption/"
+      },
+      {
+        "label": "Manx.News · coverage of the same launch, 21 December",
+        "url": "https://www.manx.news/handbook-launched-to-help-households-prepare-for-disruption/"
+      }
+    ],
+    "summary": "From our archive on the twenty-first of December. What happens at home if the power goes off? The Department of Home Affairs has put together a free Community Resilience Handbook. It covers power cuts, flooding and other winter disruption.\n\nWhere can you pick one up? Manx Radio lists Manx Utilities headquarters in Braddan. Manx.News also mentions selected libraries and commissioners’ offices.",
+    "archiveDate": "2026-12-21",
+    "archiveDigest": "0d62c3ead776e40ae72435a6955ffbc43b9bb92a27308c05ea7bcbad9f3777ad"
   }
 ]
