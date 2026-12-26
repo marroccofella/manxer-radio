@@ -789,13 +789,18 @@ def spoken_pay(value):
         return f'That pays {amount} an hour, depending on experience.'
     if unit in ('per hour','an hour','per hour published in the employer salary field'):
         return f'That pays {amount} an hour.'
+    if not high and unit=='per hour as a self-employed contractor':
+        return f'That pays {amount} an hour as a self-employed contractor.'
     if unit=='per hour, including rolled-up holiday pay':
         return f'That’s {amount} an hour, including rolled-up holiday pay.'
     extra=re.fullmatch(r'per hour plus (\d{1,2}(?:\.\d{1,2})?)% rolled-up holiday pay',unit)
     if extra:return f'That pays {amount} an hour, plus {extra[1]} per cent rolled-up holiday pay.'
     if unit=='per morning or afternoon session':
         return f'The allowance is {amount} per morning or afternoon session.'
-    if (unit in ('. pay period unpublished','. pay period not stated') or
+    if not high and unit==', subject to experience. pay period unspecified. holiday pay and a share of tips are mentioned':
+        # Keep the spoken line to the amount and its qualification. The original advert has benefit details.
+        return f'The advert lists {amount}, subject to experience. It doesn’t specify the pay period.'
+    if (unit in ('. pay period unpublished','. pay period not stated','. pay period unspecified') or
             re.fullmatch(r'on local authority spinal points \d+–\d+\. pay period not explicitly stated in the reviewed employer advert',unit)):
         return f'The advert lists {amount}. It doesn’t specify the pay period.'
     return ''

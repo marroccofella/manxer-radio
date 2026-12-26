@@ -91,6 +91,34 @@ class VacancyPaySpeech(unittest.TestCase):
             {'id': 'c7de7e5de1de3450ef009496119f5075f0b7dee977e9cdf6513b4bb17e04c8bb'}
         ]}))
 
+    def test_published_pay_with_missing_period_or_contract_status(self):
+        cases = {
+            '£58,370–£62,430. Pay period unspecified.':
+                'The advert lists 58,370 pounds to 62,430 pounds. It doesn’t specify the pay period.',
+            '£32,760, subject to experience. Pay period unspecified. Holiday pay and a share of tips are mentioned.':
+                'The advert lists 32,760 pounds, subject to experience. It doesn’t specify the pay period.',
+            '£20.00 per hour as a self-employed contractor':
+                'That pays 20 pounds an hour as a self-employed contractor.',
+        }
+        day = '2026-12-26'
+        jobs = []
+        for i, (pay, expected) in enumerate(cases.items()):
+            with self.subTest(pay=pay):
+                job = dict(title='Test role', employer='Employer', checked=day, deadline='2027-01-05',
+                           pay=pay, original=f'https://example.org/job/{i}', url=st.SITE+f'role.php?id={i}')
+                jobs.append(job)
+                result = st.reading(dict(day=day, news=None, jobs=[job]), day)
+                self.assertIn(expected, ' '.join(result['paragraphs']))
+        combined = st.reading(dict(day=day, news=None, jobs=jobs), day)
+        for expected in cases.values():
+            self.assertIn(expected, ' '.join(text for part in combined['parts'] for text in part['paragraphs']))
+        for invalid in ('£32,760–£33,000, subject to experience. Pay period unspecified. Holiday pay and a share of tips are mentioned.',
+                        '£32,760, subject to experience. Pay period unspecified. A share of commission is mentioned.',
+                        '£32,760.00 perhaps annual', '£62,430–£58,370. Pay period unspecified.',
+                        '£20–£30 per hour as a self-employed contractor'):
+            with self.subTest(pay=invalid):
+                self.assertEqual(st.spoken_pay(invalid), '')
+
     def test_fractional_range_and_whole_pounds(self):
         self.assertIn('14 pounds and 5 pence to 16 pounds and one penny',
                       st.voice_pay(st.spoken_pay('£14.05–£16.01 per hour')))
