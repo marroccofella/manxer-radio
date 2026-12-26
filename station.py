@@ -498,6 +498,9 @@ WEATHER_URL = ('https://api.open-meteo.com/v1/forecast?latitude=54.15&longitude=
 
 WEATHER_PAGE = 'https://open-meteo.com/en/docs#latitude=54.15&longitude=-4.48'
 
+YOUNG_FARMERS_RUN = re.compile(
+    r"\byoung\s+farmer(?:s['’]?|['’]s)\s+(?=(?:christmas\s+)?tractor runs?\b)", re.I)
+
 CATEGORIES = {
     'government': r"tynwald|house of keys|\bMHKs?\b|\bMLCs?\b|minister|government|department|council|commissioners|"
                   r"election|\bpoll\b|candidate|hustings|delegations|policy|budget|\bbill\b|legislat|treasury|"
@@ -513,7 +516,7 @@ CATEGORIES = {
     'business': r"\bjobs?\b|recruit|employ|business|compan(?:y|ies)|\bfirms?\b|econom|\bbank|financ|invest|profit|"
                 r"\bwages?\b|earnings|salar|\btrade\b|\bshops?\b|retail|hospitality|industr|manufactur|staff|skills|"
                 r"apprentice|creditors|house prices|property|rent|mortgage|diversification|\bworkers?\b",
-    'entertainment': r"actor|\bfilm|\bmusic|concert|festival|\bgigs?\b|theatre|\bshows?\b|album|singer|\bband\b|"
+    'entertainment': r"\bactors?\b|\bfilm|\bmusic|concert|festival|\bgigs?\b|theatre|\bshows?\b|album|singer|\bband\b|"
                      r"celebrit|miss universe|\bTV\b|television|\bart\b|artist|museum|culture|\bdanc|comedy|panto|"
                      r"\bbooks?\b|stargaz|astronom|dream|star\b",
     'environment': r"weather|\bwinds?\b|windfarm|\brain\b|sunny|temperature|climate|\bfarm|sheep|agricultur|"
@@ -531,6 +534,8 @@ def category(title, summary='', source=''):
     if source=='Manx Radio Business': return 'business'
     if source=='Isle of Man Government' or source.startswith('Government news'): return 'government'
     if COMPANY.search(title):return 'business'
+    # The club name in a tractor run headline is not evidence of an agricultural story.
+    title = YOUNG_FARMERS_RUN.sub('', title)
     text = f'{title} {summary}'
     if source in SOURCE_CATEGORY:
         return SOURCE_CATEGORY[source]
