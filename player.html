@@ -74,11 +74,9 @@
   #editor-list li{padding:.6em 0;border-top:1px solid var(--border);line-height:1.4}#editor-list small{display:block;color:var(--muted)}
   #share-station{background:transparent;color:var(--accent);border-color:var(--border)}#share-result{display:block;font-size:.85rem}
   @media(max-width:520px){.programme{display:block}.programme>div{margin-top:8px}}
-  /* The Manxer intro: plays silently when the page opens; the first tap gives it sound. */
+  /* Keep the station artwork. Listen starts directly with the edition. */
   #intro-wrap{position:relative;width:min(100%,220px);aspect-ratio:9/16;margin:0 0 18px;border:1px solid var(--border);background:#000}
   #intro{display:block;width:100%;height:100%;object-fit:cover}
-  #intro-note{position:absolute;left:0;right:0;bottom:0;padding:.5em .6em;background:#080a0ae0;color:var(--accent);font:600 .72rem ui-monospace,Consolas,monospace;letter-spacing:.04em}
-  #skip-intro{background:transparent;color:var(--accent);border-color:var(--field)}
   @media(min-width:900px){.hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:28px;align-content:end}.hero>*{grid-column:1}#intro-wrap{grid-column:2;grid-row:1/span 6;align-self:center;margin:0}}
   @media(max-width:45rem){#intro-wrap{width:min(46vw,170px);float:right;margin:0 0 10px 14px}}
   /* Evidence label: says at a glance who stands behind what is on air. */
@@ -151,13 +149,12 @@
   <section class="hero" aria-labelledby="station">
     <span class="signal" id="signal" role="status">Checking station</span>
     <h1 id="station">Manxer <span>Radio</span></h1>
-    <div id="intro-wrap"><video id="intro" src="./radio/intro/manxer-intro.mp4" poster="./radio/intro/manxer-intro.jpg" muted playsinline preload="metadata" aria-label="Manxer Radio introduction with Kit and Ellie"></video><span id="intro-note" aria-hidden="true">▶ Tap Listen for sound</span></div>
+    <div id="intro-wrap"><img id="intro" src="./radio/intro/manxer-intro.jpg" alt=""></div>
     <p>Island news and classic records with Kit and Ellie, Manxer’s synthetic hosts. <a href="#jobs">Hear the latest jobs bulletin</a></p>
     <p><a id="gold-edition" href="./classic-gold.html">Play the original hits with Kit &amp; Ellie ↗</a></p>
     <div class="controls">
       <button type="button" id="listen" disabled>Listen live</button>
       <label class="level">Volume <input id="volume" type="range" min="0" max="100" value="82"></label>
-      <button type="button" id="skip-intro" hidden>Skip intro</button>
     </div>
     <div id="studio-deck" class="parked" aria-hidden="true"></div>
     <figure><figcaption>LIVE SPECTRUM · 40 Hz – 12 kHz</figcaption><canvas id="spectrum" role="img" width="640" height="60" aria-label="Frequency levels from the broadcast audio"></canvas></figure>
@@ -1308,7 +1305,6 @@ button.addEventListener('click', async () => {
   session++;
   if (listening) {
     listening = false;
-    skipIntro.click();
     document.getElementById('song-skipped').hidden = true;
     cancelPrime?.();
     setPlaybackSession(false);
@@ -1328,7 +1324,6 @@ button.addEventListener('click', async () => {
   // Start the YouTube player inside this same tap, before anything asynchronous,
   // so later songs are allowed to play without another tap.
   const priming = primeDeck();
-  const introPlaying = cursor ? null : introWithSound();
   try {
     setPlaybackSession(true);
     if (!context) {
@@ -1350,7 +1345,6 @@ button.addEventListener('click', async () => {
     await context.resume();
     // A Manxer ident plays to the end before the news; a silent prime never delays it.
     if (priming && INTRO_VIDEO) await priming;
-    if (introPlaying) await introPlaying;
     if(token===session && cursor)cursor.started=performance.now();
     if (token === session && !cursor) {
       const {data}=await readStatus();
@@ -1358,7 +1352,11 @@ button.addEventListener('click', async () => {
       if(data.state==='on-air'){
         lastFullEdition=data;
         const clock=dueClock(data);
-        const edition=clock ? {...data,lineup:[clock,...data.lineup]} : data;
+        const lineup=data.lineup.slice();
+        // A restart in the same tab can go straight to the report after an already heard station ID.
+        if(lineup.length>1 && lineup[0].kind==='ident' && heardAt.has(lineup[0].id))lineup.shift();
+        if(clock)lineup.unshift(clock);
+        const edition={...data,lineup};
         if (activeListener) {await nextCycle(token);return;}
         cursor={edition,position:0,started:performance.now()};
       }
@@ -2040,51 +2038,6 @@ document.getElementById('types-all').onclick = () => {
 const timeBox = document.getElementById('time-checks');
 timeBox.checked = timeChecks;
 timeBox.onchange = () => { timeChecks = timeBox.checked; savePreferences(); };
-
-// The intro plays silently when the page opens (browsers allow that without a tap).
-// The listener's first tap restarts it with sound; the same tap also starts the hidden
-// YouTube player, which is what lets every later song play without another tap.
-const intro = document.getElementById('intro');
-const introNote = document.getElementById('intro-note');
-const skipIntro = document.getElementById('skip-intro');
-let introHeard = false;
-try { introHeard = sessionStorage.getItem('manxer-intro-heard') === '1'; } catch {}
-function previewIntro() {
-  if (!intro || listening || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  intro.muted = true; intro.loop = true;
-  intro.play().catch(() => {});
-}
-// Must run inside the tap. Resolves when the intro has finished or been skipped.
-function introWithSound() {
-  if (!intro || introHeard) return null;
-  introHeard = true;
-  try { sessionStorage.setItem('manxer-intro-heard','1'); } catch {}
-  intro.loop = false; intro.muted = false; intro.volume = Math.min(1, Number(volume.value)/100);
-  intro.currentTime = 0;
-  introNote.textContent = 'Manxer Radio · the news follows';
-  return new Promise(resolve => {
-    let done = false;
-    const finish = () => {
-      if (done) return; done = true;
-      intro.onended = null; skipIntro.hidden = true;
-      intro.muted = true; intro.pause();
-      introNote.textContent = '▶ On air below';
-      resolve();
-    };
-    intro.onended = finish;
-    skipIntro.hidden = false;
-    skipIntro.onclick = finish;
-    setTimeout(finish, (Number.isFinite(intro.duration) ? intro.duration : 25) * 1000 + 3000);
-    intro.play().catch(finish);
-  });
-}
-previewIntro();
-// A page opened in the background (or a phone unlocked onto it) starts the preview when it is seen.
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (intro.muted) intro.pause(); }
-  else if (intro.muted) previewIntro();
-});
-addEventListener('pageshow', () => { if (intro.muted) previewIntro(); });
 
 // The publisher replaces this with the page's build ID. Browsers may keep the page for
 // a while; when a newer build is published, refresh once (never while listening).
