@@ -106,28 +106,36 @@
     }
   },
   {
-    "headline": "Boxing Day sailing · why Manxman returned to Douglas",
+    "headline": "Boxing Day crossing · why a change of captain mattered for Manxman",
     "publisher": "Manx Radio",
     "url": "https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/",
     "citations": [
       {
-        "label": "Manx Radio, Boxing Day report with updates on both movements",
+        "label": "Steam Packet sailing board, updated 11:30, 26 December 2026. Manxman departed Douglas 10:41",
+        "url": "https://www.steam-packet.com/sailing-status"
+      },
+      {
+        "label": "Manx Radio, 26 December at 11:11, pilotage certificate and departure around 10:45",
+        "url": "https://www.manxradio.com/news/isle-of-man-news/worse-than-forecast-wave-heights-forced-manxman-to-return-to-douglas/"
+      },
+      {
+        "label": "Manx Radio, 26 December, return just after 10 in Douglas",
         "url": "https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/"
       },
       {
-        "label": "Manx.News, Steam Packet statement at 10:30 on 26 December",
+        "label": "Manx.News, same 10:30 Steam Packet statement, 26 December",
         "url": "https://www.manx.news/manxman-sailing-forced-to-turn-back/"
       },
       {
-        "label": "Isle of Man Today, 26 December 2026 at 10:39, return and operator statement",
+        "label": "Isle of Man Today, same 10:30 Steam Packet statement, reported at 10:39",
         "url": "https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489"
       },
       {
-        "label": "Steam Packet, scheduled route and sailing status",
-        "url": "https://www.steam-packet.com/sailing-status"
+        "label": "Port of Liverpool Pilotage Directions, section 5. Qualifications for exemption",
+        "url": "https://www.peelports.com/media/ku1jcdge/lpi01-pilotage-directions-v5.pdf"
       }
     ],
-    "summary": "The Manxman came back to Douglas around ten on Boxing Day, partway through the morning sailing to Liverpool.\n\nWhat brought the ferry back?\n\nThe Steam Packet says high waves closed the spot where a pilot would normally board at Liverpool Bar.\n\nSo how could they get the crossing going again?\n\nThe company’s plan was to change captains in Douglas. It said the incoming captain had a pilotage exemption certificate for Liverpool.\n\nAnd in a later update, Manx Radio reported the Manxman left Douglas again at around a quarter to eleven. For the latest sailing times, check with the Steam Packet.",
+    "summary": "The Manxman was back in Douglas just after ten this Boxing Day morning. The Steam Packet puts the ferry’s second departure for Liverpool at ten forty-one.\n\nWhat changed in Douglas?\n\nIt was a question of getting a pilot aboard. The company says high waves closed the boarding point at Liverpool Bar.\n\nSo what could a different captain do?\n\nManx Radio reports the captain who joined the ship holds a Liverpool pilotage exemption certificate. That means the captain can handle the pilotage for the passage into port.\n\nWhat does someone have to know to get one?\n\nLiverpool’s port directions set out an examination. They cover local navigation experience and knowledge of the port’s rules and traffic control system. That local knowledge is the link between a change of captain here in Douglas and getting into Liverpool at the other end.\n\nIf you’re meeting the boat, check the Steam Packet’s sailing board for the latest arrival time.",
     "announcement": {
       "key": "manxman-redeparture-26dec-1045",
       "startsAt": "2026-12-26T10:45:00Z",
