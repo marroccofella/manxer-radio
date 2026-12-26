@@ -100,6 +100,11 @@
   #news-types{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
   #news-types label{display:inline-flex;align-items:center;gap:.45em;margin:0;min-height:40px;padding:.3em .75em;border:1px solid var(--field);color:#e6ffe6;cursor:pointer}
   #news-types label:has(input:checked){border-color:var(--accent);color:var(--accent)}#news-types input,.check input{accent-color:var(--accent)}
+  #profiles{grid-column:1/-1;display:grid;gap:10px;border:1px solid var(--border);padding:16px;min-width:0}
+  #profiles summary{cursor:pointer;color:var(--accent);font-weight:600}
+  #profiles label{margin:8px 0 4px}#profiles input,#profiles select{max-width:100%;min-width:0}
+  #profiles p{margin:.25em 0;color:var(--muted);font-size:.85rem}
+  #profiles [role="status"]{min-height:1.15em}
   #yours .check{display:flex;gap:.6em;align-items:flex-start;margin-top:14px;color:#e6ffe6}
   .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   @media(max-width:54rem){#yours{grid-template-columns:minmax(0,1fr)}}
@@ -141,7 +146,7 @@
 </head>
 <body>
 <header id="radio"><a class="wordmark" href="./">MANXER</a>
-  <nav class="station-nav" aria-label="Station"><a id="radio-nav" href="#radio" aria-current="page">On air</a><a id="jobs-nav" href="#jobs">Jobs <small id="job-count"></small></a></nav></header>
+  <nav class="station-nav" aria-label="Station"><a id="radio-nav" href="#radio" aria-current="page">On air</a><a id="jobs-nav" href="#jobs">Jobs <small id="job-count"></small></a><a href="#profiles" id="profile-nav">My radio</a></nav></header>
 <main>
   <section class="hero" aria-labelledby="station">
     <span class="signal" id="signal" role="status">Checking station</span>
@@ -206,7 +211,19 @@
     <details id="business-extra" open><summary>Island business · openings, moves and ownership</summary><ul id="business-stories"></ul></details>
     <details id="local-extra"><summary>Island notices &amp; programmes</summary><ul id="island-stories"></ul></details>
   </section>
-  <section id="yours"  aria-labelledby="yours-title">
+  <section id="yours" aria-labelledby="yours-title">
+    <details id="profiles">
+      <summary>My radio · listener profiles</summary>
+      <p>Optional. Use a nickname and choose an area for local notices. Profiles and listening history stay in this browser. Manxer checks the last 14 days of listening.</p>
+      <label for="listener-switch">Listening as</label><select id="listener-switch"><option value="">Guest</option></select>
+      <form id="listener-form">
+        <label for="listener-name">Nickname</label><input id="listener-name" maxlength="40" required autocomplete="off">
+        <label for="listener-area">Area for notices</label><select id="listener-area"><option value="">All areas</option></select>
+        <div class="controls"><button type="submit" id="listener-save">Create profile</button><button type="button" id="listener-new" hidden>New profile</button></div>
+      </form>
+      <div class="controls"><button type="button" id="listener-clear" hidden>Clear listening history</button><button type="button" id="listener-delete" hidden>Delete profile</button></div>
+      <p id="listener-status" role="status" aria-live="polite"></p>
+    </details>
     <div class="ask">
       <h2 class="label" id="yours-title">Ask Kit &amp; Ellie</h2>
       <form id="ask-form">
@@ -466,13 +483,13 @@ async function readStatus() {
   const windowAtRead=broadcastWindow(manifest.updated,manifest.expires,now);
   const jobsOK=validRadioJobs(manifest.tracks||[],windowAtRead);
   for(const k of ['tracks','library','cues','jukebox','clock'])
-    manifest[k]=eligibleRadioTracks(manifest[k]||[],windowAtRead,jobsOK,k==='jukebox');
+    manifest[k]=eligibleRadioTracks((manifest[k]||[]).filter(t=>canHearNotice(t,now*1000)),windowAtRead,jobsOK,k==='jukebox');
   if (!windowAtRead.live) manifest.clock=[];
   if (!manifest.tracks.length) {
     return {data:{state:'off-air',message:'Waiting for a current edition.'}, measured};
   }
   const tracks = manifest.tracks;
-  applyDiscussionDurations(tracks,localStorage.getItem('manxer-mood'));
+  applyDiscussionDurations(tracks,activeListener?.mood || legacyPreference('manxer-mood'));
   const replay = !windowAtRead.live;
   const editionDate = tracks[0].date || windowAtRead.published || windowAtRead.day;
   const cycle = tracks.reduce((total, track) => total + track.duration, 0);
@@ -541,7 +558,7 @@ function bufferPlan(track) {
   const lead = !track.verification && track.moodLinks?.[mood.value];
   const take = reading || track.moods?.[mood.value] || track.id;
   const response = !track.verification && selectedDiscussion(track,mood.value);
-  const pattern = response || track.bulletinHash || ['clock','headlines','ad','feature','link'].includes(track.kind) || track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
+  const pattern = response || track.announcement || track.bulletinHash || ['clock','headlines','ad','feature','link'].includes(track.kind) || track.verification || track.moods || track.kind==='music' ? null : pausePatterns[mood.value];
   const key = [take,response?.id || '',lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
   return {reading, lead, take, pattern, key, response};
 }
@@ -634,7 +651,9 @@ try {
     saved.ids.slice(-256).forEach(id=>airedUpdates.add(id));
   }
 } catch {}
-function rememberStory(item) {
+function rememberStory(item,enough=true) {
+  if(enough)completeProfileTrack(item);
+  if (activeListener && !enough) return;
   airedUpdates.add(item.id);
   const v=item.verification;
   const when=Date.parse(v?.publishedAt);
@@ -643,7 +662,9 @@ function rememberStory(item) {
     airedUpdates.add(v.storyKey+'|'+when+'|'+item.id);
     airedUpdates.add(v.storyKey+'|'+when);
   }
-  try {sessionStorage.setItem('manxer-news-progress',JSON.stringify({time:updateWatermark,ids:[...airedUpdates].slice(-256)}));} catch {}
+  if (!activeListener) {
+    try {sessionStorage.setItem('manxer-news-progress',JSON.stringify({time:updateWatermark,ids:[...airedUpdates].slice(-256)}));} catch {}
+  }
 }
 function updateCandidate(edition,baseDate) {
   if (edition.state!=='on-air' || edition.replay) return;
@@ -652,7 +673,7 @@ function updateCandidate(edition,baseDate) {
   const boundary=Math.max(updateWatermark, Date.parse(baseDate || '') || 0);
   return edition.lineup.filter(item=>{
     const v=item.verification, when=Date.parse(v?.publishedAt);
-    return v && when>=boundary && when<=cutoff && !airedUpdates.has(item.id) &&
+    return v && (!activeListener || eligibleForListener(item,activeListener,profileHistory(),Date.now())) && when>=boundary && when<=cutoff && !airedUpdates.has(item.id) &&
       !airedUpdates.has(v.storyKey+'|'+when) && !airedUpdates.has(v.storyKey+'|'+when+'|'+item.id) && v.sources?.length>=2;
   }).sort((a,b)=>Date.parse(a.verification.publishedAt)-Date.parse(b.verification.publishedAt)||a.id.localeCompare(b.id))[0];
 }
@@ -690,8 +711,15 @@ function prepareMusicUpdate(d,token) {
        approved.verification.approvalRun!==ready.item.verification.approvalRun)) return false;
     try { await bufferFor(approved); } catch { return false; }
     if (token!==session) return false;
-    status=latest;
-    direct(startOf(latest,approved.id),true);
+    if (activeListener) {
+      const remaining=selectListenerProgramme(latest,activeListener,Date.now(),wantedType,()=>false)
+        .filter(track=>track.id!==approved.id);
+      status={...latest,lineup:[approved,...remaining],personal:true,preferenceVersion:listenerPreferenceVersion};
+      direct(0);
+    } else {
+      status=latest;
+      direct(startOf(latest,approved.id),true);
+    }
     return true;
   };
 }
@@ -1137,6 +1165,8 @@ async function connect(token) {
       statusTime = measured;
       show(data);
       if (data.state !== 'on-air') break;
+      if (activeListener && data.personal && data.preferenceVersion!==listenerPreferenceVersion && !steering()) {await nextCycle(token);return;}
+      if (!canHearNotice(data.current,Date.now())) {recheckAnnouncement(token);return;}
       markHeard(data.current);
       if (data.current.kind !== 'music') refreshDeck(data);
       if (data.current.video) {
@@ -1172,7 +1202,7 @@ async function connect(token) {
         node.disconnect();
         if (data.current.kind === 'music') releaseBuffer(data.current);
         if (token !== session || !listening) return;
-        if (speech) rememberStory(data.current);
+        if (speech) rememberStory(data.current,offset <= media.duration*.35);
         if (data.current.id===data.lineup.at(-1)?.id) {nextCycle(token);return;}
         if (data.next.kind==='music' && (!musicFits(data,data.next) || dueClock(data))) {
           const following=followingSegment(data);
@@ -1180,13 +1210,14 @@ async function connect(token) {
           direct(startOf(data,following.id),true);return;
         }
         // Rebase to the song boundary to keep its introduction intact even after a slow fetch.
-        if (youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
+        if (data.personal || youtubeOnly(data.next)) { direct(startOf(data,data.next.id),true); return; }
         if ((speech && Math.abs(media.duration-data.current.duration)>.05) || needsDetour(data, data.next)) {
           direct(startOf(data,data.next.id),true);
         } else connect(token);
       };
       playback = node;
       if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime,scale:data.current.duration/media.duration};
+      if (!canHearNotice(data.current,Date.now())) {node.disconnect();playback=null;recheckAnnouncement(token);return;}
       node.start(0, offset);
       prefetchAhead(data);
       return;
@@ -1256,6 +1287,7 @@ button.addEventListener('click', async () => {
         lastFullEdition=data;
         const clock=dueClock(data);
         const edition=clock ? {...data,lineup:[clock,...data.lineup]} : data;
+        if (activeListener) {await nextCycle(token);return;}
         cursor={edition,position:0,started:performance.now()};
       }
     }
@@ -1304,6 +1336,131 @@ volume.addEventListener('input', () => { if (gain) gain.gain.value = volume.valu
 
 // ---- The listener's own station: news types, ask Kit & Ellie, time checks, no repeats ----
 // Everything here runs in the browser. Choices stay on this device.
+/* listener-profile:start */
+const PROFILE_KEY = 'manxer-listeners-v1';
+const PROFILE_AREAS = {douglas:'Douglas and Onchan', north:'Ramsey and the north', south:'Castletown and the south',
+  west:'Peel and the west', central:'Central parishes', away:'Outside the Isle of Man'};
+const PROFILE_LIFETIME = 14 * 86400000;
+const PROFILE_LIMIT = 8;
+function freshProfiles() { return {active:null, profiles:[]}; }
+function loadProfiles(storage) {
+  try {
+    const value = JSON.parse(storage?.getItem(PROFILE_KEY) || 'null');
+    if (Array.isArray(value?.profiles)) {
+      const profiles = value.profiles.map(validListenerProfile).filter(Boolean).slice(0,PROFILE_LIMIT);
+      return {active:profiles.some(p=>p.id===value.active) ? value.active : null, profiles};
+    }
+  } catch {}
+  return freshProfiles();
+}
+function validListenerProfile(p) {
+  if (!p || typeof p.id!=='string' || p.id.length>80 || typeof p.name!=='string' || !Array.isArray(p.history)) return null;
+  return {...p,name:p.name.slice(0,40),area:Object.hasOwn(PROFILE_AREAS,p.area)?p.area:'',
+    types:Array.isArray(p.types)?p.types.filter(t=>typeof t==='string').slice(0,12):[],
+    mood:typeof p.mood==='string' && p.mood.length<=40?p.mood:'Traditional',
+    timeChecks:p.timeChecks!==false};
+}
+function compactHistory(entries, now) {
+  return entries.filter(e => Array.isArray(e) && typeof e[0]==='string' &&
+    Number.isFinite(e[1]) && e[1]<=now && now-e[1]<PROFILE_LIFETIME &&
+    Number.isInteger(e[2]) && e[2]>0).sort((a,b)=>b[1]-a[1]).slice(0,800);
+}
+function publicLink(value) {
+  try {
+    const url=new URL(value);
+    if (url.protocol!=='https:' || url.username || url.password) return '';
+    url.hash='';
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (/^utm_|^(fbclid|gclid)$/i.test(key)) url.searchParams.delete(key);
+    }
+    url.searchParams.sort();
+    url.pathname=url.pathname.replace(/\/+$/, '') || '/';
+    return url.href;
+  } catch { return ''; }
+}
+function listeningKeys(item) {
+  if (item?.announcement?.key) return ['notice:'+item.announcement.key];
+  if (item?.bulletinHash) {
+    const roles=(item.citations||[]).map(c=>publicLink(c.url))
+      .filter(u=>u.startsWith('https://manx-employment.42.uk/role.php?id='));
+    return roles.length ? [...new Set(roles)].map(u=>'job:'+u) : ['bulletin:'+item.bulletinHash];
+  }
+  if (item?.verification?.storyKey && item.verification.publishedAt)
+    return ['update:'+item.verification.storyKey+':'+item.verification.publishedAt];
+  if (item?.briefingHash && item.copyDigest) return ['brief:'+item.copyDigest];
+  if (item?.kind==='headlines') {
+    const links=(item.storyUrls || (item.citations||[]).filter(c=>c.date).map(c=>c.url)).map(publicLink).filter(Boolean);
+    if (links.length) return [...new Set(links)].map(u=>'headline:'+u);
+  }
+  if (item?.kind==='feature') return ['feature:'+item.title];
+  return item?.source && item.id ? ['clip:'+item.id] : [];
+}
+function noticeOpen(track, now) {
+  const a=track.announcement;
+  return !a || (Number.isFinite(a.startsAt) && Number.isFinite(a.endsAt) &&
+    now>=a.startsAt*1000 && now<a.endsAt*1000);
+}
+function areaFit(track, area) {
+  const a=track.announcement;
+  return !a?.areas?.length || !area || a.areas.includes(area);
+}
+function eligibleForListener(track, profile, history, now) {
+  if (!noticeOpen(track,now) || !areaFit(track,profile.area)) return false;
+  const keys=listeningKeys(track);
+  if (!keys.length) return false;
+  const a=track.announcement;
+  if (a) {
+    const previous=history.get(keys[0]);
+    return !previous || (previous[2]<a.maxPlays && now-previous[1]>=a.gapMinutes*60000);
+  }
+  return keys.some(k=>!history.has(k));
+}
+function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
+  const history=new Map(compactHistory(profile.history,now).map(e=>[e[0],e]));
+  const selected=new Set();
+  const available=[...edition.lineup,...(edition.library||[])];
+  const valid=t=>eligibleForListener(t,profile,history,now) &&
+    (t.announcement || wanted(t));
+  const unseen=t=>listeningKeys(t).some(k=>!history.has(k)&&!selected.has(k));
+  const ordered=[];
+  const add=t=>{listeningKeys(t).forEach(k=>selected.add(k));ordered.push(t);};
+  // On a cold start or new edition, a bulletin may have been encoded twice.
+  const alerts=available.filter(t=>t.announcement && valid(t)).sort((a,b)=>
+    Number(history.has(listeningKeys(a)[0]))-Number(history.has(listeningKeys(b)[0])) ||
+    a.announcement.endsAt-b.announcement.endsAt);
+  for (const t of alerts) {
+    const key=listeningKeys(t)[0];
+    if (selected.has(key)) continue;
+    const previous=history.get(key);
+    const recap=previous && previous[2]%2===1 && t.announcementRecap;
+    if (recap) {
+      const version={...t,...recap,title:t.title+' · recap'};
+      for(const k of ['discussion','discussionTopic','reportDuration','moods','moodLinks','moodReadings','script','summary','transcript'])
+        delete version[k];
+      delete version.copyDigest;
+      add(version);
+    } else add(t);
+  }
+  // Preserve the producer's order within each bucket and each story-to-jobs join.
+  const rows=edition.lineup;
+  for (let i=0;i<rows.length;i++) {
+    const t=rows[i];
+    if (t.announcement || !valid(t) || !unseen(t)) continue;
+    add(t);
+    const next=rows[i+1];
+    if (next?.kind==='music' && next.following===t.title && canPlayMusic(next) &&
+        !ordered.some(x=>x.kind==='music') && !rows[i+2]?.bulletinHash) ordered.push(next);
+  }
+  if (!ordered.some(t=>!t.announcement)) {
+    for (const t of edition.library||[]) {
+      if (!t.announcement && valid(t) && unseen(t)) add(t);
+      if (ordered.length>=8) break;
+    }
+  }
+  return ordered;
+}
+/* listener-profile:end */
+
 const NEWS_TYPES = {government:'Government & Tynwald', business:'Jobs, business & money', entertainment:'Entertainment & pop culture',
   sport:'Sport & TT', community:'Community & events', travel:'Transport & travel', health:'Health & education',
   environment:'Weather, farming & environment', general:'Other island news'};
@@ -1312,9 +1469,188 @@ let chosenTypes;
 try { chosenTypes = new Set((JSON.parse(localStorage.getItem('manxer-types')) || allTypes).filter(t => allTypes.includes(t))); }
 catch { chosenTypes = new Set(allTypes); }
 if (!chosenTypes.size) chosenTypes = new Set(allTypes);
-let timeChecks = localStorage.getItem('manxer-time-checks') !== 'off';
+let timeChecks = true;
+try {timeChecks=localStorage.getItem('manxer-time-checks') !== 'off';} catch {}
 const heardAt = new Map();   // segment id → when this listener last started it
 let lastSongAt=-Infinity;
+let profileStorage;
+try {profileStorage=window.localStorage;} catch {}
+let listenerState=loadProfiles(profileStorage);
+let activeListener=listenerState.profiles.find(p=>p.id===listenerState.active);
+let listenerPreferenceVersion=0;
+const guestNoticeHistory=new Map();
+const legacyPreference=key=>{try{return profileStorage?.getItem(key);}catch{return null;}};
+function storeProfiles(message) {
+  try {
+    if (!profileStorage) throw Error('Storage unavailable');
+    const now=Date.now();
+    for(const p of listenerState.profiles) p.history=compactHistory(p.history,now);
+    profileStorage.setItem(PROFILE_KEY,JSON.stringify(listenerState));
+    if (message) document.getElementById('listener-status').textContent=message;
+    return true;
+  } catch {
+    document.getElementById('listener-status').textContent='Browser storage is unavailable. Changes last only while this page is open.';
+    return false;
+  }
+}
+function persistentProfiles() {
+  if(!profileStorage)return null;
+  try {
+    profileStorage.getItem(PROFILE_KEY);
+    return loadProfiles(profileStorage);
+  } catch {return null;}
+}
+function updateSavedProfile(id, modify, message) {
+  const latest=persistentProfiles() || listenerState;
+  const stored=latest.profiles.find(p=>p.id===id);
+  if (!stored) return false;
+  modify(stored);
+  listenerState=latest;
+  activeListener=stored;
+  storeProfiles(message);
+  return true;
+}
+function clearSavedHistory(id) {
+  return updateSavedProfile(id,p=>{p.history=[];},'Listening history cleared.');
+}
+function profileHistory() {
+  return new Map(compactHistory(activeListener?.history||[],Date.now()).map(e=>[e[0],e]));
+}
+function completeProfileTrack(track) {
+  const keys=listeningKeys(track);
+  if (!keys.length) return;
+  const now=Date.now();
+  if (!activeListener) {
+    if(track.announcement){
+      const key=keys[0];
+      guestNoticeHistory.set(key,[key,now,(guestNoticeHistory.get(key)?.[2]||0)+1]);
+    }
+    return;
+  }
+  updateSavedProfile(activeListener.id,p=>{
+    const history=new Map(compactHistory(p.history,now).map(e=>[e[0],e]));
+    for(const key of keys)history.set(key,[key,now,(history.get(key)?.[2]||0)+1]);
+    p.history=compactHistory([...history.values()],now);
+  });
+}
+function canHearNotice(t,now) {
+  if (!t.announcement) return true;
+  return eligibleForListener(t,activeListener||{area:''},activeListener?profileHistory():guestNoticeHistory,now);
+}
+function recheckAnnouncement(token) {
+  cursor=null;
+  clearTimeout(reconnect);
+  reconnect=setTimeout(()=>nextCycle(token),3000);
+}
+
+function savePreferences(moodChoice) {
+  if (!activeListener) {
+    try {
+      profileStorage?.setItem('manxer-types',JSON.stringify([...chosenTypes]));
+      profileStorage?.setItem('manxer-time-checks',timeChecks?'on':'off');
+      if(moodChoice)profileStorage?.setItem('manxer-mood',moodChoice);
+    } catch {}
+    return;
+  }
+  updateSavedProfile(activeListener.id,p=>{
+    p.types=[...chosenTypes];
+    p.timeChecks=timeChecks;
+    if(moodChoice)p.mood=moodChoice;
+  });
+  if(!moodChoice)listenerPreferenceVersion++;
+}
+function setupListenerProfiles() {
+  const panel=document.getElementById('profiles'), form=document.getElementById('listener-form');
+  const choose=document.getElementById('listener-switch'), name=document.getElementById('listener-name');
+  const area=document.getElementById('listener-area'), save=document.getElementById('listener-save');
+  const add=document.getElementById('listener-new'), clear=document.getElementById('listener-clear');
+  const remove=document.getElementById('listener-delete'), message=document.getElementById('listener-status');
+  for(const [key,label] of Object.entries(PROFILE_AREAS)) area.add(new Option(label,key));
+  const draw=()=>{
+    choose.replaceChildren(new Option('Guest',''),...listenerState.profiles.map(p=>new Option(p.name,p.id)));
+    choose.value=activeListener?.id||'';
+    name.value=activeListener?.name||'';
+    area.value=Object.hasOwn(PROFILE_AREAS,activeListener?.area) ? activeListener.area : '';
+    save.textContent=activeListener?'Save profile':'Create profile';
+    add.hidden=clear.hidden=remove.hidden=!activeListener;
+    save.disabled=!activeListener && listenerState.profiles.length>=PROFILE_LIMIT;
+  };
+  const select=(id, say)=>{
+    if(id!==activeListener?.id && (activeListener || id)) {
+      if(listening)button.click();
+      window.dispatchEvent(new Event('manxer-listener-changed'));
+      heardAt.clear();airedUpdates.clear();updateWatermark=0;
+      lastSongAt=-Infinity;steer=null;cursor=null;lastFullEdition=null;
+      listenerPreferenceVersion++;
+      askBox.value='';showAsk('');
+    }
+    listenerState=persistentProfiles() || listenerState;
+    activeListener=listenerState.profiles.find(p=>p.id===id);
+    listenerState.active=activeListener?.id||null;
+    let types=activeListener ? activeListener.types : null;
+    if (!activeListener) try {types=JSON.parse(legacyPreference('manxer-types'));} catch {}
+    chosenTypes=new Set((Array.isArray(types)?types:allTypes).filter(v=>allTypes.includes(v)));
+    if(!chosenTypes.size)chosenTypes=new Set(allTypes);
+    timeChecks=activeListener ? activeListener.timeChecks!==false : legacyPreference('manxer-time-checks')!=='off';
+    typeBox.querySelectorAll('input').forEach(box=>{box.checked=chosenTypes.has(box.value);});
+    timeBox.checked=timeChecks;
+    if (status?.state==='on-air') {
+      const mode=activeListener?.mood || legacyPreference('manxer-mood') || 'Traditional';
+      if([...mood.options].some(o=>o.value===mode))mood.value=mode;
+      applyDiscussionDurations(status.lineup,mode);
+    }
+    draw();
+    if(say)storeProfiles(say);
+  };
+  document.getElementById('profile-nav').onclick=()=>{panel.open=true;};
+  select(listenerState.active);
+  choose.onchange=()=>select(choose.value,choose.value?'Profile selected. Tap Listen Live to start.':'Listening as a guest.');
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const label=name.value.replace(/[\x00-\x1f\x7f]/g,' ').trim();
+    if(!label){message.textContent='Enter a nickname.';return;}
+    if(activeListener) {
+      updateSavedProfile(activeListener.id,p=>{p.name=label;p.area=area.value;},'Profile saved.');
+      listenerPreferenceVersion++;
+      draw();
+      return;
+    }
+    listenerState=persistentProfiles() || listenerState;
+    if(listenerState.profiles.length>=PROFILE_LIMIT){message.textContent='You can save up to eight profiles on this browser.';return;}
+    const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),word=>word.toString(16).padStart(8,'0')).join('');
+    listenerState.profiles.push({id,name:label,area:area.value,types:[...allTypes],timeChecks:true,mood:'Traditional',history:[]});
+    storeProfiles();
+    select(id,'Profile created. Tap Listen Live to start.');
+  };
+  add.onclick=()=>{select(null,'Choose a nickname for the new profile.');name.focus();};
+  clear.onclick=()=>{
+    if(!activeListener || !window.confirm('Clear this profile’s listening history?'))return;
+    clearSavedHistory(activeListener.id);
+    heardAt.clear();airedUpdates.clear();updateWatermark=0;
+    listenerPreferenceVersion++;
+  };
+  remove.onclick=()=>{
+    if(!activeListener || !window.confirm('Delete this profile and its listening history?'))return;
+    listenerState=persistentProfiles() || listenerState;
+    listenerState.profiles=listenerState.profiles.filter(p=>p.id!==activeListener.id);
+    if(listenerState.active===activeListener.id)listenerState.active=null;
+    storeProfiles();
+    select(null,'Profile deleted.');
+  };
+  // A second tab can remove a profile or clear its history.
+  window.addEventListener('storage',event=>{
+    if(event.key!==PROFILE_KEY && event.key!==null)return;
+    const current=activeListener?.id;
+    listenerState=loadProfiles(profileStorage);
+    if(current && !listenerState.profiles.some(p=>p.id===current)) select(null);
+    else {
+      activeListener=listenerState.profiles.find(p=>p.id===current);
+      listenerState.active=activeListener?.id||null;
+      draw();
+    }
+  });
+}
+
 let steer = null;            // {text, words, until, found, toldNone}
 const isNews = t => Boolean(t) && (!t.kind || t.kind === 'headlines' );
 const isFeature = t => t?.kind==='feature';
@@ -1451,9 +1787,9 @@ const needsDetour = (d, t) => Boolean((!t?.bulletinHash && dueClock(d)) ||
 // The listener's own run from `from` onward: a due time check, what they asked for, then the programme
 // in their chosen news types, swapping anything already heard for fresh headlines and records.
 function detour(d, from) {
-  if (!d?.lineup || !needsDetour(d, from)) return null;
+  if (!d?.lineup || !needsDetour(d, from) || (activeListener && !steering())) return null;
   const at = d.lineup.findIndex(t => t.id === from.id);
-  const rest = at < 0 ? [] : d.lineup.slice(at);
+  const rest = at < 0 ? [] : d.lineup.slice(at).filter(t=>!activeListener || !listeningKeys(t).length || eligibleForListener(t,activeListener,profileHistory(),Date.now()));
   const out = [];
   const clock = from.bulletinHash ? null : dueClock(d);
   if (clock) { markHeard(clock); out.push(clock); }
@@ -1505,7 +1841,7 @@ function detour(d, from) {
   }
   if (!out.some(t => t.kind !== 'clock' && t.kind !== 'link')) {
     const spoken=rest.filter(t=>isNews(t));
-    if (spoken.length) return clock ? [clock,...spoken] : spoken;
+    if (spoken.length && !activeListener) return clock ? [clock,...spoken] : spoken;
     return null;
   }
   if (out.length === rest.length && out.every((t, i) => t === rest[i])) return null;
@@ -1567,7 +1903,7 @@ for (const [key, name] of Object.entries(NEWS_TYPES)) {
   box.onchange = () => {
     if (box.checked) chosenTypes.add(key); else chosenTypes.delete(key);
     if (!chosenTypes.size) { chosenTypes.add(key); box.checked = true; }
-    localStorage.setItem('manxer-types', JSON.stringify([...chosenTypes]));
+    savePreferences();
   };
   label.append(box, name);
   typeBox.append(label);
@@ -1575,11 +1911,11 @@ for (const [key, name] of Object.entries(NEWS_TYPES)) {
 document.getElementById('types-all').onclick = () => {
   chosenTypes = new Set(allTypes);
   typeBox.querySelectorAll('input').forEach(box => { box.checked = true; });
-  localStorage.setItem('manxer-types', JSON.stringify(allTypes));
+  savePreferences();
 };
 const timeBox = document.getElementById('time-checks');
 timeBox.checked = timeChecks;
-timeBox.onchange = () => { timeChecks = timeBox.checked; localStorage.setItem('manxer-time-checks', timeChecks ? 'on' : 'off'); };
+timeBox.onchange = () => { timeChecks = timeBox.checked; savePreferences(); };
 
 // The intro plays silently when the page opens (browsers allow that without a tap).
 // The listener's first tap restarts it with sound; the same tap also starts the hidden
@@ -1761,7 +2097,7 @@ function renderDirector(d) {
     rundownPicked = Boolean(picked) && d.lineup.some(t => t.id === picked);
     if (rundownPicked) rundown.value = picked;
     const options = d.modes?.length ? Object.fromEntries(d.modes.map(k=>[k,true])) : d.lineup.find(t=>t.moods)?.moods || {Traditional:true};
-    const previous = mood.value || localStorage.getItem('manxer-mood');
+    const previous = activeListener?.mood || mood.value || legacyPreference('manxer-mood');
     mood.replaceChildren(...Object.keys(options).map(name=>new Option(name,name)));
     if (Object.hasOwn(options,previous)) mood.value = previous;
     timeline.max = Math.floor(d.lineup.reduce((sum,t)=>sum+t.duration,0));
@@ -1789,8 +2125,23 @@ async function nextCycle(token) {
   }
   lastFullEdition=data;
   const clock=dueClock(data);
-  const unseen=(data.library||[]).filter(t=>wantedType(t) && !heardAt.has(t.id));
-  const updates=data.lineup.filter(t=>isNews(t) && wantedType(t) && !heardAt.has(t.id));
+  if (activeListener && !steering()) {
+    const next=selectListenerProgramme(data,activeListener,Date.now(),wantedType,t=>!clock && musicFits(data,t));
+    if (clock) next.unshift(clock);
+    if (!next.length) {
+      cursor=null;
+      show(data,'You’re caught up. Manxer will check for new reports in a minute.');
+      clearTimeout(reconnect);
+      reconnect=setTimeout(()=>nextCycle(token),60000);
+      return;
+    }
+    status={...data,lineup:next,personal:true,preferenceVersion:listenerPreferenceVersion};
+    direct(0);
+    return;
+  }
+  const unheard=t=>!heardAt.has(t.id) && (!activeListener || eligibleForListener(t,activeListener,profileHistory(),Date.now()));
+  const unseen=(data.library||[]).filter(t=>wantedType(t) && unheard(t));
+  const updates=data.lineup.filter(t=>isNews(t) && wantedType(t) && unheard(t));
   let next=updates.length ? data.lineup.filter((t,i)=> {
     if(t.kind==='music')return musicFits(data,t) && i>0 && updates.includes(data.lineup[i-1]) && data.lineup[i-1].title===t.following;
     return updates.includes(t);
@@ -1807,9 +2158,9 @@ async function nextCycle(token) {
         next=[...lead,report,record];
     }
   }
-  if(!next.length) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
-  if(!next.length) next=data.lineup.filter(t=>isNews(t) && !t.bulletinHash);
-  if(!next.length){cursor=null;connect(token);return;}
+  if (!next.length && !activeListener) next=data.lineup.filter(t=>isNews(t) && wantedType(t) && t.source && !(t.bulletinHash && heardWithin(t,45)));
+  if(!next.length && !activeListener) next=data.lineup.filter(t=>isNews(t) && !t.bulletinHash);
+  if(!next.length){cursor=null;if(activeListener){steer=null;return nextCycle(token);}connect(token);return;}
   if(clock) next.unshift(clock);
   status={...data,lineup:next};
   direct(0);
@@ -1844,7 +2195,7 @@ document.getElementById('cut-in').onclick = () => { rundownPicked = false; direc
 document.getElementById('go-live').onclick = () => { rundownPicked = false; delete rundown.dataset.current; direct(null); };
 mood.onchange = () => {
   if(!mood.value)mood.value='Traditional';
-  localStorage.setItem('manxer-mood',mood.value);
+  savePreferences(mood.value);
   if (!status?.lineup) return;
   const t=status.current, before=listening ? currentPosition() : 0;
   applyDiscussionDurations(status.lineup,mood.value);
@@ -1877,6 +2228,7 @@ function showGoldChoice(track) {
     link.textContent = 'Classic Gold pick · ' + pairing.artist + ' — ' + pairing.song;
   }
 }
+setupListenerProfiles();
 fetch('./radio/pairings.json').then(response => response.ok ? response.json() : [])
   .then(data => { goldPairings = data; showGoldChoice(status?.current); }).catch(() => {});
 update();
@@ -1992,7 +2344,7 @@ update();
     for(const row of list.children) row.classList.toggle('is-playing',track.citations.some(c=>c.url===row.dataset.link));
     state.textContent='Playing '+(index+1)+' of '+clips.length+' · '+track.title;
     const fail=()=>{if(token===generation) stop('Recording unavailable. You can still open the original adverts.');};
-    audio.onended=()=>playPart(index+1,token);
+    audio.onended=()=>{if(token===generation && active) rememberStory(track);playPart(index+1,token);};
     audio.onerror=fail;
     audio.src='./radio/audio/'+track.id+'.wav';
     audio.volume=Number(volume.value)/100;
@@ -2007,6 +2359,7 @@ update();
     playPart(0,++generation);
   };
   station.addEventListener('click',()=>stop());
+  window.addEventListener('manxer-listener-changed',()=>stop());
   for(const p of players) p.addEventListener('play',()=>stop());
   window.addEventListener('pagehide',clear);
   window.addEventListener('pageshow',refresh);

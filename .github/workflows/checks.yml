@@ -13,4 +13,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -p 'test_*.py'
-      - run: node --test test_ask_desk.mjs
+      - run: node --test test_ask_desk.mjs test_listener_profiles.mjs test_radio_rollover.mjs

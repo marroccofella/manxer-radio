@@ -158,6 +158,7 @@ def headline_segments(items,today,hour=0,history=None):
                    title=publisher+' · '+(str(len(group))+' stories · ' if len(group)>1 else '')+last['title'],
                    lastHeadline=last['title'],finalEvent=last.get('event'),source=last['url'],date=today,hosts='Kit and Ellie',
                    category=last.get('category','general'),categories=types,
+                   storyUrls=[a['url'] for a in group],
                    citations=[dict(label=f"{a['publisher']}: {a['title']}",url=a['url'],date=a.get('date') or today) for a in group],
                    depth=[a['title'] for a in group if id(a) in detailed],
                    relatedSources=[c for a in group if id(a) in detailed for c in a.get('relatedSources',[])],
@@ -1985,7 +1986,7 @@ def discussion_script(lines,direction):
 
 def debate_topic(t):
     if t.get('publisher') in LOCAL_PAGES or t.get('kind')=='feature' or t.get('publisher')=='Manx consultations':return
-    if t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
+    if t.get('announcement') or t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('briefingHash'):
         return BRIEF_DISCUSSIONS.get((t['title'],t['source'],t.get('copyDigest')))
     if t.get('kind') and not t.get('single') and not t.get('lastHeadline'):return
@@ -2307,6 +2308,32 @@ def select_music(tracks,library,manifest,state,hour):
 
 
 
+ANNOUNCEMENT_AREAS = frozenset({'douglas','north','south','west','central','away'})
+
+def editorial_announcement(value):
+    """Validate an opt-in alert declaration inside the reviewed briefing."""
+    if not isinstance(value,dict):
+        raise ValueError('Announcement must be an object')
+    key=value['key']
+    if not isinstance(key,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,63}',key):
+        raise ValueError('Bad announcement key')
+    def time_stamp(v):
+        if not isinstance(v,str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ',v):
+            raise ValueError('Use a UTC timestamp for announcements')
+        return int(datetime.fromisoformat(v.replace('Z','+00:00')).timestamp())
+    start,end=time_stamp(value['startsAt']),time_stamp(value['endsAt'])
+    plays,gap=value.get('maxPlays',2),value.get('gapMinutes',45)
+    areas,recap=value.get('areas',[]),value.get('recap')
+    if not 0<end-start<=86400 or type(plays) is not int or not 1<=plays<=3 or type(gap) is not int or not 20<=gap<=180:
+        raise ValueError('Announcement validity or repeat limits out of bounds')
+    if not isinstance(areas,list) or len(areas)>len(ANNOUNCEMENT_AREAS):
+        raise ValueError('Bad announcement areas')
+    if any(not isinstance(x,str) or x not in ANNOUNCEMENT_AREAS for x in areas):
+        raise ValueError('Unknown announcement area')
+    if recap is not None and (not isinstance(recap,str) or not recap.strip() or len(recap.encode())>1000):
+        raise ValueError('Bad announcement recap')
+    return dict(key=key,startsAt=start,endsAt=end,maxPlays=plays,gapMinutes=gap,areas=list(dict.fromkeys(areas))),recap
+
 def released_briefing(day,folder=None):
     # Only the public, same-day, hash-released script. Never read the local review queue.
     directory=Path(__file__).resolve().parent/'radio-desk' if folder is None else folder
@@ -2351,6 +2378,17 @@ def released_briefing(day,folder=None):
                                 category=category(row['headline'],source=row['publisher']),
                                 script=[(('Kit','Ellie')[n%2],line,'Conversational reporting. Keep dates and conditions clear.')
                                         for n,line in enumerate(row['summary'].split('\n\n'))]))
+            if 'announcement' in row:
+                stage='announcement metadata'
+                try:
+                    notice,recap=editorial_announcement(row['announcement'])
+                except (ValueError,KeyError,OverflowError,OSError):
+                    # An invalid safety window must never turn this row into an unbounded repeat.
+                    reports.pop()
+                    print('::warning::Announcement withheld. Check timing and areas')
+                    continue
+                reports[-1]['announcement']=notice
+                if recap: reports[-1]['recapCopy']=recap
         return reports
     except (OSError,ValueError,TypeError,KeyError,AttributeError):
         print('::warning::Daily briefing withheld. Check',stage)
@@ -2364,9 +2402,22 @@ def merge_briefing(desk,approved):
     for item in approved:
         meta=dict(item)
         script=meta.pop('script')
-        try:desk.append(render(meta,script))
+        recap=meta.pop('recapCopy',None)
+        notice=meta.get('announcement')
+        if notice and notice['endsAt']<=time.time():
+            continue
+        try:
+            clip=render(meta,script)
         except (OSError,ValueError,HTTPException,wave.Error):
             print('::warning::Reviewed briefing audio unavailable')
+            continue
+        if recap:
+            try:
+                alternate=render({},[('Ellie',recap,'Clear, measured public service announcement.')],host='Ellie')
+                clip['announcementRecap']={k:alternate[k] for k in ('id','duration')}
+            except (OSError,ValueError,HTTPException,wave.Error):
+                print('::warning::Announcement recap unavailable. The main recording remains available.')
+        desk.append(clip)
     return desk,covered
 
 FACTS_MAX_AGE = 120  # days since the government map was last reviewed
@@ -2548,7 +2599,10 @@ def main():
                 if intro:=t.get('presenterIntro'):
                     if not re.fullmatch('[a-f0-9]{64}',intro['id']):raise ValueError('Invalid introduction audio')
                     keep.add(intro['id']+'.wav')
-                for variant in t.get('discussion',{}).values():
+                variants=list(t.get('discussion',{}).values())
+                if recap:=t.get('announcementRecap'):
+                    variants.append(recap)
+                for variant in variants:
                     if not re.fullmatch('[a-f0-9]{64}',variant['id']):raise ValueError('Invalid discussion audio')
                     keep.add(variant['id']+'.wav')
                 if not t.get('video') and not t.get('audioUrl'):

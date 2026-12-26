@@ -1,0 +1,43 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {Script,runInNewContext} from 'node:vm';
+const html=readFileSync(new URL(process.argv[2]||'player.html',import.meta.url),'utf8');
+for (const script of html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g)) new Script(script[1]);
+const source=html.split('/* listener-profile:start */')[1].split('/* listener-profile:end */')[0];
+const {keys,plan,load,compact,storeKey}=runInNewContext(source+
+ ';({keys:listeningKeys,plan:selectListenerProgramme,load:loadProfiles,compact:compactHistory,storeKey:PROFILE_KEY})',{URL});
+const now=Date.UTC(2026,11,26,12), minute=60000;
+const notice={id:'n',title:'Coastal warning',duration:24,announcement:{key:'coast-2612',startsAt:now/1000-7200,
+ endsAt:now/1000+7200,gapMinutes:45,maxPlays:3,areas:['south']},announcementRecap:{id:'short',duration:12}};
+const story={kind:'headlines',id:'first',title:'Ferry timetable',storyUrls:['https://example.test/ferry?utm_source=x']};
+const storyV2={...story,id:'new-render',storyUrls:['https://example.test/ferry/#player']};
+const job={id:'jobs',bulletinHash:'batch',category:'business',title:'Vacancy',
+ citations:[{url:'https://manx-employment.42.uk/role.php?id=one'}]};
+const otherjob={...job,id:'jobs2',citations:[{url:'https://manx-employment.42.uk/role.php?id=two'}]};
+const song={id:'song',kind:'music',following:story.title};
+const edition={lineup:[story,song,job,otherjob,notice],library:[storyV2]};
+const profile=(history=[],area='south')=>({id:'a',name:'Alex',history,area});
+const ids=(profile,date=now,wanted=()=>true,ed=edition)=>Array.from(plan(ed,profile,date,wanted,()=>true),x=>x.id);
+assert.deepEqual(ids(profile()),['n','first','jobs','jobs2']);
+assert.deepEqual(ids(profile([],'north')),['first','jobs','jobs2']);
+assert.deepEqual(ids(profile([{bad:'value'}],''),now,x=>x.category!=='business'),['n','first']);
+const history=[[keys(notice)[0],now-minute,1],[keys(story)[0],now-minute,1],[keys(job)[0],now-minute,1]];
+assert.deepEqual(ids(profile(history)),['jobs2']);
+assert.deepEqual(ids(profile(history),now+45*minute),['short','jobs2']);
+assert.deepEqual(ids(profile([[keys(notice)[0],now-minute,3]]),now+46*minute),['first','jobs','jobs2']);
+assert.ok(!ids(profile(),now+121*minute).includes('n'));
+assert.ok(!ids(profile(),now-121*minute).includes('n'));
+assert.equal(compact([['old',now-15*86400000,1],['new',now-86400000,1]],now).length,1);
+assert.deepEqual(Array.from(keys(story)),Array.from(keys(storyV2)));
+assert.deepEqual(Array.from(keys(job)),Array.from(keys({...job,id:'new-jobs-recording',bulletinHash:'new edition'})));
+assert.ok(!ids(profile(history)).includes('new-render'));
+assert.deepEqual(ids(profile(),now,()=>true,{lineup:[story,song],library:[]}),['first','song']);
+assert.deepEqual(ids(profile(history),now,()=>true,{lineup:[story,song],library:[]}),[]);
+const browser=new Map([[storeKey,JSON.stringify({active:'a',profiles:[profile(history),{...profile(),id:'b',name:'Blair'}]})]]);
+const reloaded=load({getItem:k=>browser.get(k)});
+assert.equal(reloaded.active,'a');
+assert.deepEqual(ids(reloaded.profiles[0]),['jobs2']);
+assert.deepEqual(ids(reloaded.profiles[1]),['n','first','jobs','jobs2']);
+assert.equal(load({getItem:()=>{throw Error('Unavailable')}}).profiles.length,0);
+assert.equal(load({getItem:()=>'{invalid'}).active,null);
+console.log('Individual profiles, durable story and role keys, preference filters, alerts and bounded repeats passed.');

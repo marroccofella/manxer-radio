@@ -9,7 +9,7 @@ const now=Date.parse('2026-12-25T23:58Z')/1000;
 const tracks=[{id:'x',title:'news',kind:'headlines'},job,{id:'j2',bulletinHash:'h',title:'second'},
  {id:'r',briefingHash:'a',title:'report'},{kind:'music',following:'report',id:'s'}].map(t=>({...t,date:'2026-12-25',duration:60}));
 const src={updated:now,epoch:now,expires:now+10800,tracks,clock:[{id:'c'}]};
-const box={Date:class extends Date{static now(){return box.now*1000}},now,Intl,AbortSignal,performance,applyDiscussionDurations(){},localStorage:{getItem(){return ''}},fetch:async()=>({ok:true,json:async()=>structuredClone(src)})};
+const box={Date:class extends Date{static now(){return box.now*1000}},now,Intl,AbortSignal,performance,activeListener:null,canHearNotice(){return true;},legacyPreference(){return null;},applyDiscussionDurations(){},localStorage:{getItem(){return ''}},fetch:async()=>({ok:true,json:async()=>structuredClone(src)})};
 const methods=runInNewContext('let cursor;'+slice('const manxCalendar =','// Keep the actors')+slice('async function listenerStatus()', 'const editionKey =')+';({readStatus,listenerStatus,arm:d=>cursor={edition:d},broadcastWindow})',box);
 const get=async()=> (await methods.readStatus()).data;
 const ids=d=>Array.from(d.lineup,t=>t.id).join(',');
@@ -42,7 +42,7 @@ const now=Date.parse('2026-12-25T23:58Z')/1000;
 const tracks=[{id:'x',title:'news',kind:'headlines'},job,{id:'j2',bulletinHash:'h',title:'second'},
  {id:'r',briefingHash:'a',title:'report'},{kind:'music',following:'report',id:'s'}].map(t=>({...t,date:'2026-12-25',duration:60}));
 const src={updated:now,epoch:now,expires:now+10800,tracks,clock:[{id:'c'}]};
-const box={Date:class extends Date{static now(){return box.now*1000}},now,Intl,AbortSignal,performance,applyDiscussionDurations(){},localStorage:{getItem(){return ''}},fetch:async()=>({ok:true,json:async()=>structuredClone(src)})};
+const box={Date:class extends Date{static now(){return box.now*1000}},now,Intl,AbortSignal,performance,activeListener:null,canHearNotice(){return true;},legacyPreference(){return null;},applyDiscussionDurations(){},localStorage:{getItem(){return ''}},fetch:async()=>({ok:true,json:async()=>structuredClone(src)})};
 
 let gets=0;
 const api=runInNewContext(`let cursor,session=42,listening=true,lastFullEdition,status;
