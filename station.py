@@ -810,6 +810,30 @@ def spoken_pay(value):
     return ''
 
 
+def broadcast_pay(line):
+    """Only ordinary annual salaries qualify. Keep the precise scale in the listing."""
+    match=re.fullmatch(r'The salary is £([\d,]+)(?: to £([\d,]+))? a year\.',line)
+    if not match:
+        return voice_pay(line)
+    amounts=[int(n.replace(',','')) for n in match.groups() if n]
+    rounded=[(n+500)//1000 for n in amounts]
+    # Never collapse a narrow band or round a modest salary disproportionately.
+    if min(amounts)<20000 or max(amounts)>=999500 or (
+            len(amounts)==2 and (amounts[1]-amounts[0]<4000 or rounded[0]>=rounded[1])):
+        return voice_pay(line)
+    qualifier='about ' if any(n!=k*1000 for n,k in zip(amounts,rounded)) else ''
+    band=' to '.join(f'{k} thousand' for k in rounded)
+    return f'That’s {qualifier}{band} pounds a year.'
+
+
+def station_ident(when):
+    stamp=spoken_date(when)
+    return (f'It’s {stamp}. This is Manxer Radio, with synthetic voices.',
+            f'Island news for {stamp}. Manxer Radio uses synthetic voices.',
+            f'You’re with Manxer Radio. Our voices are synthetic. It’s {stamp}.',
+            f'On Manxer Radio this {stamp}, the island news, read by synthetic voices.')[when.hour%4]
+
+
 def voice_pay(line):
     """Expand validated sterling amounts in pay turns only."""
     def expand(match):
@@ -914,7 +938,7 @@ def reading(data, day, *, hour=0, anchors=None):
     for index, group in enumerate(groups):
         report = lines if not index else []
         turns = []
-        pay_turns = set()
+        pay_turns = {}
         variant = (hour*2 + index) % 16
         if report:
             turns.extend([("What’s been happening in the island jobs market?",
@@ -931,24 +955,29 @@ def reading(data, day, *, hour=0, anchors=None):
                         "Where are the opportunities this week?", "Time for another look at the vacancies.",
                         "Who’s looking for staff?", "Over to the jobs desk for a moment.")
             closing = group[0][2]
-            turns.append(openings[variant])
+            # A subject-specific link replaces this opener in weave. Let the second pair go straight in.
+            linked=anchors and anchors.get(jobs[index*2]['url'])
+            if not index or linked:
+                turns.append(openings[variant])
             same_day=len(group)==2 and group[1][2]==closing
             for n,(role,company,deadline,rate) in enumerate(group):
                 role=role.replace("IT Helpdesk","I T Helpdesk")
-                choices=(f'{company} has a vacancy for {role}.',f'At {company}, the vacancy is for {role}.',
-                         f'{role}. That’s the opening at {company}.',f'{company} is recruiting for the role of {role}.')
+                employer='the '+company if company.startswith('Department of ') else company
+                subject=employer[0].upper()+employer[1:]
+                choices=(f'{subject} has a vacancy for {role}.',f'At {employer}, there’s an opening for {role}.',
+                         f'{role}, with {employer}.',f'The {role} post is with {employer}.')
                 line=choices[(hour+index*2+n)%4]
-                if n and line.startswith(company):line='And '+line
+                if n and line.startswith(subject):line='And '+employer+line[len(subject):]
                 turns.append(line)
                 if rate:
-                    pay_turns.add(len(turns))
+                    pay_turns[len(turns)]=rate
                     turns.append(rate)
                 if same_day and not n:continue
                 date_line=(f'Both applications close on {closing}.' if same_day else
                           (f'Applications close on {deadline}.',f'The closing date is {deadline}.',
                            f'The deadline is {deadline}.')[(hour+index+n)%3])
                 turns[-1]+=' '+date_line
-            if index==len(groups)-1:
+            if index==len(groups)-1 and hour%3==0:
                 turns.append(("The original adverts are under Jobs on Manxer Radio. Do check for early closure.",
                               "Open the Jobs tab for the employer links and application details.",
                               "You’ll find those closing dates and the adverts together under Jobs.",
@@ -957,7 +986,16 @@ def reading(data, day, *, hour=0, anchors=None):
                               "Before applying, check the original listing. We’ve linked it in the Jobs tab.",
                               "All the application links are on our Jobs page, courtesy of Island Work.",
                               "That’s from Island Work. The original adverts are a tap away under Jobs.")[hour%8])
-        speech=[voice_pay(v) if i in pay_turns else v for i,v in enumerate(turns)]
+        speech=[]
+        for i,line in enumerate(turns):
+            if i not in pay_turns:
+                speech.append(line)
+                continue
+            # The closing date is appended after the validated rate. Preserve it verbatim.
+            rate=pay_turns[i]
+            detail=broadcast_pay(rate)+line[len(rate):]
+            # Keep each vacancy and its pay together, so the change of voice marks a new job.
+            speech[-1]+=' '+detail
         size = len(group) + len(report)
         label = ' · '.join(job[0] for job in group) or 'Employment news'
         parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest, vacancyRead=bool(group),
@@ -1007,7 +1045,7 @@ def weave(stories, bulletin):
         title = rows[pos].get('title','')
         if not item.get('poolHash') and item is parts[0] and 'census' in title.lower() and lines[0].startswith("How are things"):
             lines[0] = "From the census to another set of island figures. What do we know about the jobs market?"
-        if not parts[0].get('poolHash') and item is not parts[0] and 'aviation' in title.lower() and 'recruitment' in rows[pos].get('summary','').lower():
+        if item is not parts[0] and lines[0].endswith('?') and not parts[0].get('poolHash') and 'aviation' in title.lower() and 'recruitment' in rows[pos].get('summary','').lower():
             lines[0] = "Away from aviation, which jobs are already open for applications?"
         if item.get('anchor') and pos==position(item):
             topic=item['anchor'][1]
@@ -1425,13 +1463,18 @@ def withdrawn_playlist(document):
     return any(key.encode('ascii') in content for key in WITHDRAWN_JOB_AUDIO)
 
 
-def vacancy_turns(turns):
+def vacancy_turns(turns,first_voice=0):
     script=[]
     for i,line in enumerate(turns):
-        cue=job_delivery(line)+' Speak only the supplied words. Never supply extra figures or dates.'
+        cadence=job_delivery(line)
+        if re.search(r'\bpounds?\b',line) and not (_JOB_REPORT.match(line) or _JOB_ATTRIBUTION.match(line)):
+            cadence='Keep the job and employer together. A small breath before pay. Link the two ends of a range in one easy phrase. Ease off at the closing date.'
+        elif i and not line.endswith('?') and not (_JOB_REPORT.match(line) or _JOB_ATTRIBUTION.match(line)):
+            cadence+=' Pick up the handover naturally. No new opening flourish.'
+        cue=cadence+' Speak only the supplied words. Never supply extra figures or dates.'
         if i==len(turns)-1:
             cue+=' Finish on the last printed word. No further dialogue or commentary.'
-        script.append((('Kit','Ellie')[i%2],line,cue))
+        script.append((('Kit','Ellie')[(i+first_voice)%2],line,cue))
     return script
 
 
@@ -1460,10 +1503,11 @@ def assemble_jobs(day,rows,state,hour):
         turns=item.pop('paragraphs')
         item.pop('script')
         item.pop('summary')
+        first_voice=(hour+int(not first))%2
         if first:
             item['jobSheet']=sheet
             first=False
-        clip=render(dict(item,hosts='Kit and Ellie'),vacancy_turns(turns))
+        clip=render(dict(item,hosts='Kit and Ellie'),vacancy_turns(turns,first_voice))
         if withdrawn_playlist(clip):raise ValueError('Withdrawn vacancy read')
         result.append(clip)
     if sum(bool(t.get('bulletinHash')) for t in result)!=len(bulletin.get('parts') or [bulletin]):
@@ -1861,19 +1905,19 @@ DEBATES={
  'If you ran a shop nearby, what would you want to know?|Would people stay and walk along the street afterwards?|Exactly. A busy doorway is one thing. A busy street is another.',
  'I’ve worked out the effect on the entire high street.|Already? How many shoppers did you count?|One. Me. And I’d forgotten my wallet.|Shall we leave the forecast there?',
  'My shopping list just says, milk, bread, local economic impact.|Which aisle is that in?|I was hoping you’d know.|Try asking the shop next door whether it’s any busier.',
- 'A new name on a shopfront would get me into town.|But would you spend any more, Kit? Or move the same tenner down the road?|I might stay for lunch.|Now that’s the bit worth measuring.',
+ 'A new name on a shopfront would get me into town.|But would you spend any more? Or move the same tenner down the road?|I might stay for lunch.|Now that’s the bit worth measuring.',
  'Every time I hear the word footfall I want to scream!|All right. Put it in plain English.|Do more people come down the street? And do they go into the next shop?|Much better. Slightly quieter next time.',
- 'An entirely fictional case. Someone’s moved the high street.|Evidence, detective?|My map ends at the edge of the page.|Unfold it, Kit. Mystery solved.']),
+ 'An entirely fictional case. Someone’s moved the high street.|Evidence, detective?|My map ends at the edge of the page.|Unfold it. Mystery solved.']),
 
 'rates':(r'\bSterling rates\b',[
- 'What does a hold mean for a household in Peel?|First question, Kit. Which rate is their deal linked to?|So the vote tells us what happened in London. The terms tell us what happens at home.',
+ 'What does a hold mean for a household in Peel?|First question. Which rate is their deal linked to?|So the vote tells us what happened in London. The terms tell us what happens at home.',
  'Four per cent. Shall I explain everybody’s mortgage in one number?|Lovely. And shall I measure every house in Douglas with one ruler?|Point taken. The contract matters.',
  'I tried asking my calculator what the vote meant for my mortgage.|And?|It asked for my actual mortgage details. Very demanding little machine.|Good question, though. Which rate does the deal follow?',
- 'I’d lead with the hold. That’s the decision.|I’d lead with the split, Kit. One vote in it. Hardly a settled argument.|But a close vote doesn’t tell you the next one.|Exactly. That’s why I’d leave the forecasts out.',
+ 'I’d lead with the hold. That’s the decision.|I’d lead with the split. One vote in it. Hardly a settled argument.|But a close vote doesn’t tell you the next one.|Exactly. That’s why I’d leave the forecasts out.',
  'I get so cross when one number is supposed to explain every household bill!|Which number would you want instead?|The one in the agreement. And the date it changes.|That, I can work with.',
- 'A little studio fiction. My calculator has joined a secret committee.|Did it vote, Kit?|It refused to predict next month.|Sensible calculator. This vote tells us about this meeting alone.']),
+ 'A little studio fiction. My calculator has joined a secret committee.|Did it vote?|It refused to predict next month.|Sensible calculator. This vote tells us about this meeting alone.']),
 'census':(r'\bcensus\b',[
- 'What would make that answer useful, Ellie?|The total, the number of visits and the staff hours. Together.|Because a single visit and three trips to the same front door are rather different things.',
+ 'What would make that answer useful?|The total, the number of visits and the staff hours. Together.|Because a single visit and three trips to the same front door are rather different things.',
  'I can give you a wonderfully precise cost per visit. Just lend me two figures we haven’t got.|The cost and the visits, by any chance?|You’ve spotted the flaw.',
  'I was going to count door knocks.|What if nobody answers and you knock again?|I’d have a cracking statistic about knuckles.|Which is why I’d count visits and households separately.',
  'Give me the total cost first.|I disagree. How many returns came in as a result? That’s the test.|Hang on. You need both to judge value.|Fair. And we still need the answer.',
@@ -1881,7 +1925,7 @@ DEBATES={
  'In our fictional detective story the doorbell knows the entire budget.|Press it then.|It says ding dong.|A useful reminder that we’re waiting for an answer.']),
 'language':(r'\b(?:Manx language|Gaelic|everyday Manx|Manx speaking|bilingual)\b',[
  'What would you listen for on a school visit?|The words children choose in the playground when nobody’s marking them.|I’d love to hear which ones make it back to the kitchen table.',
- 'A framed certificate. Famously good at holding a conversation.|Try chatting to the children instead, Kit.|Exactly. What do they say in Manx on the way home?',
+ 'A framed certificate. Famously good at holding a conversation.|Try chatting to the children instead.|Exactly. What do they say in Manx on the way home?',
  'I’d start with the most useful phrase in the playground.|Good morning?|Whose turn is it? You could run an entire football match on that.|And a meeting of Tynwald, possibly.',
  'I’d put more effort into written Manx.|Before people feel happy speaking it? I’d start with conversation.|But signs give you a second chance to remember a word.|All right. Say it on the bus, spot it at the stop.',
  'I hate the idea you have to get every word right before you can have a go!|What would you say to a nervous beginner?|Start with one greeting. Let somebody answer. That’s a conversation.',
@@ -1889,14 +1933,14 @@ DEBATES={
 'future':(r'\b2050\b|future history',[
  'If you could keep one thing about the island for twenty fifty, what would it be?|Being able to walk down to the sea in town. You?|The chance for young people to find a home near family. I’d ask how they’d do it.',
  'Planning for twenty fifty. Excellent. Plenty of time to put off Monday.|Which is precisely why I’d ask what has to start this year.|Homes, buses, power. Pick one and give us a first step.',
- 'My museum exhibit for twenty fifty is the last biscuit from a parish meeting.|How on earth did that survive?|It’s a replica, Ellie. There were no survivors.|The biscuits, to be clear.',
+ 'My museum exhibit for twenty fifty is the last biscuit from a parish meeting.|How on earth did that survive?|It’s a replica. There were no survivors.|The biscuits, to be clear.',
  'I’d ask young people what they want built.|I’d ask what they’d refuse to lose. Different question entirely.|What if the two answers collide?|Now that would make a good exhibition.',
  'Twenty fifty! I want the first step before I’ve forgotten the question!|All right. What would you measure next year?|How many young people get a real say in the decisions.',
  'A fictional message has arrived from twenty fifty.|What does it say?|Please send the minutes of the meeting that decided all this.|Even imaginary time travellers want a paper trail.']),
 'aviation':(r'\b(?:aviation|airport|ronaldsway|flights?|airline)\b',[
  'What would you ask someone taking charge of aviation policy?|How do you measure a useful connection from Ronaldsway?|I’d ask whether someone can get away and back in a day.',
  'A flight out is a fine thing. I’m terribly old fashioned about wanting one back.|Same day, ideally?|Especially when the meeting lasts forty minutes.',
- 'My test for a good timetable is simple. Can I get home before the cat notices?|Kit, your cat notices when you go to the bin.|Right. Let’s settle for the same day.',
+ 'My test for a good timetable is simple. Can I get home before the cat notices?|Your cat notices when you go to the bin.|Right. Let’s settle for the same day.',
  'More destinations would be my priority.|I disagree. A reliable return on a route you already use can be worth more.|Even if that means fewer places to go?|For a regular traveller, yes. I’d ask them first.',
  'A timetable that gets me there but leaves me stranded overnight drives me round the bend!|What would fix that for you?|Show both directions together. Then I can judge the whole trip.',
  'In my fictional investigation, every missing sock has flown out of Ronaldsway.|Any evidence?|One tiny boarding pass. Made of fluff.|Let’s leave that theory in the laundry.']),
@@ -1904,7 +1948,7 @@ DEBATES={
  'Which bit of a sailing time matters most to you?|When I can get off at the other end. There might be a train to catch.|I’d add the check-in time here. That’s when your day really starts.',
  'A timetable looks beautifully simple until I add the train.|And check-in. And getting into Douglas.|Suddenly my two numbers have turned into an afternoon.',
  'I pack for a crossing as if I’m going on an expedition.|Book, jumper, sandwich?|Two sandwiches. The first never makes it past the Sea Terminal.',
- 'I’d take the quickest crossing.|I’d take the one that connects with my train.|Even if you spend longer on the boat?|Yes. I’m travelling to my destination, Kit. Not to the end of the ramp.',
+ 'I’d take the quickest crossing.|I’d take the one that connects with my train.|Even if you spend longer on the boat?|Yes. I’m travelling to my destination. Not to the end of the ramp.',
  'It’s the last connection that gets me! A five minute gap can swallow a whole evening.|So what do you check first?|The onward journey. Then I work backwards.',
  'Fictional case of the week. Who ate the sandwiches before we boarded?|Exhibit A. Crumbs on your jumper.|I withdraw the allegation.|And I rest my case.']),
 'fishing':(r'\b(?:fisheries|fishing quota|fishing opportunities|scallops?)\b',[
@@ -1915,8 +1959,8 @@ DEBATES={
  'An enormous headline and I still can’t tell what one boat can land!|So what would you ask a skipper?|Which stock matters to you, and where do you fish?',
  'Pure studio fiction. The scallops have hired a negotiator.|Did you get an interview?|No. They’ve clammed up.|That’s quite enough shellfish diplomacy.']),
 'quiz':(r'\bCountdown (win|champion|final|winner)\b',[
- 'Which round would make you nervous, Kit?|The numbers. I’d still be checking the first sum when the clock ran out.|That’s what impresses me. Thinking clearly with everyone watching.',
- 'Very easy to win Countdown from the sofa.|Especially with the pause button, Kit.|I prefer to call it extra thinking time.',
+ 'Which round would make you nervous?|The numbers. I’d still be checking the first sum when the clock ran out.|That’s what impresses me. Thinking clearly with everyone watching.',
+ 'Very easy to win Countdown from the sofa.|Especially with the pause button.|I prefer to call it extra thinking time.',
  'I’ve got a nine letter word for you.|Go on.|Countdown.|Very good. Now give me one that isn’t written on the set.',
  'The numbers round is the real test.|I disagree. Finding the long word when you’ve already seen a short one takes nerve.|You have to let go of your first answer.|Now there’s a skill we could use in here.',
  'I cannot stand that clock when I’m one letter short!|Try doing it in front of the cameras.|Fair play. My living room is pressure enough.',
@@ -1930,8 +1974,8 @@ DEBATES={
  'A fictional rumour from our sports desk. My lucky socks control the result.|Did you wear them?|No.|A devastating blow to the theory.']),
 'culture':(r'\b(?:museum|theatre|exhibition|library|festival|music|song|choir|poetry|gallery|concert|band)\b',[
  'What would tempt someone who’s never been along before?|Hearing what happens in the first five minutes. It takes the mystery out of walking in.|I’d ask a first timer to describe it.',
- 'I’m an expert on the arts, Ellie. I’ve read half a programme.|Then I’d rather hear from someone who made the work.|Wise. They’ve probably read the other half.',
- 'I’ve got a very good ear for music.|Which one?|The one furthest from you when you’re singing.|A remarkably short audition, Kit.',
+ 'I’m an expert on the arts. I’ve read half a programme.|Then I’d rather hear from someone who made the work.|Wise. They’ve probably read the other half.',
+ 'I’ve got a very good ear for music.|Which one?|The one furthest from you when you’re singing.|A remarkably short audition.',
  'I’d put the established names first. They draw a crowd.|I’d give the opening spot to somebody local we’ve never heard of.|Risky.|That’s the good bit. You might find a favourite.',
  'I get so frustrated when we hear all about an event after it’s finished!|What do you want to know first?|When, where, and can I get home on the bus?',
  'In today’s fictional mystery a priceless work of art has appeared in the studio.|That’s my shopping list.|Such a bold use of negative space.|I ran out of milk.']),
@@ -1959,9 +2003,9 @@ BRIEF_DISCUSSIONS={
 
 DEBATES.update({
 'festive_bus':(r'(?!)',[
- 'Which journey would you check first, Ellie?|The one into Douglas. I’d want to make the shops.|I’d start with the bus home. Miss that and the shopping gets expensive.|Fair point. Work backwards from the last one home.',
+ 'Which journey would you check first?|The one into Douglas. I’d want to make the shops.|I’d start with the bus home. Miss that and the shopping gets expensive.|Fair point. Work backwards from the last one home.',
  'I do love a timetable that needs a calendar beside it.|You’re thinking of Wednesday?|I’m thinking of the day I turn up with six bags and a very confident memory.|Take a picture of the return times. Give your memory Christmas off.',
- 'How many bags can you carry on the bus, Ellie?|Two. Why?|You’ve just volunteered to come shopping with me.|I’ve suddenly remembered I’m busy.|Lovely. Check the bus home while you’re at it.',
+ 'How many bags can you carry on the bus?|Two. Why?|You’ve just volunteered to come shopping with me.|I’ve suddenly remembered I’m busy.|Lovely. Check the bus home while you’re at it.',
  'I’d run the same timetable all week.|Even when the schools break up?|Yes. One pattern people can remember.|But if the passengers change, shouldn’t the buses change too?|Only if I can find the right times at the stop.',
  'The bit that drives me mad is finding the right day on a tiny screen!|What would you change?|One big date at the top. There and back, side by side.|I’d put the last bus home in bold.|Yes! Twice the size of everything else.',
  'A fictional mystery for you. My calendar’s hiding a day.|Which one?|The day I promised to finish the shopping.|Have you looked under the receipts?|Ah. Case closed. Entirely my fault.']),
@@ -2492,16 +2536,9 @@ def main():
     if desk:
         pivot=hour%len(desk)
         desk=desk[pivot:]+desk[:pivot]
-    intro=('From Douglas, you’re listening to Manxer Radio.', 'Welcome to the island briefing.',
-           'Here’s what’s happening around the Isle of Man.', 'You’re with Manxer Radio.',
-           'Let’s catch up on the island news.', 'From Douglas to Ramsey, this is Manxer Radio.',
-           'Thanks for joining us for the island news.', 'On air from the Isle of Man, this is Manxer Radio.')[hour%8]
-    lead=render(dict(title='Manxer Radio',date=day,hosts='Kit and Ellie'),
-          [('Kit',f"{intro} I’m Kit. It’s {spoken_date(datetime.fromtimestamp(now, ISLAND))}."),
-           ('Ellie',('And I’m Ellie. We’re Manxer’s synthetic presenters.',
-                     'I’m Ellie. Kit and I are your synthetic hosts on Manxer Radio.',
-                     'And Ellie here. You’re hearing the synthetic voices of Manxer Radio.',
-                     'I’m Ellie, alongside Kit. We’re both synthetic voices.')[hour%4])])
+    presenter=('Kit','Ellie')[hour%2]
+    lead=render(dict(title='Manxer Radio',date=day,hosts=presenter,kind='ident'),
+                station_ident(datetime.fromtimestamp(now, ISLAND)),host=presenter)
     def words(title):
         return set(re.findall(r'[a-z]{4,}|20[0-9]{2}',title.lower()))-{'island','manx','isle','from','with','after','into','year','2026'}
     def duplicate(article):
