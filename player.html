@@ -468,7 +468,13 @@ function needsNewWindow(edition) {
   const w=broadcastWindow(edition.publishedThrough,edition.validUntil,Date.now()/1000);
   return w.day!==edition.windowDay || w.live===edition.replay;
 }
-async function readStatus() {
+let pendingManifest=null;
+function currentManifest(){
+  if(pendingManifest)return pendingManifest;
+  pendingManifest=fetchStationManifest().finally(()=>{pendingManifest=null;});
+  return pendingManifest;
+}
+async function fetchStationManifest(){
   const response = await fetch('./radio/manifest.json?minute=' + Math.floor(Date.now()/60000),
     {cache:'no-store', signal:AbortSignal.timeout(7000)});
   if (!response.ok) throw new Error('Station unavailable');
@@ -479,6 +485,11 @@ async function readStatus() {
     if (!edition.ok) throw new Error('Edition audio is updating');
     manifest = await edition.json();
   }
+  return manifest;
+}
+async function readStatus() {
+  const raw=await currentManifest();
+  const manifest=typeof structuredClone==="function"?structuredClone(raw):JSON.parse(JSON.stringify(raw));
   const measured = performance.now();
   const now = Date.now() / 1000;
   const windowAtRead=broadcastWindow(manifest.updated,manifest.expires,now);
@@ -563,27 +574,76 @@ function bufferPlan(track) {
   const key = [take,response?.id || '',lead || '',pattern ? mood.value : '',track.verification?.recordingSha256 || ''].join(':');
   return {reading, lead, take, pattern, key, response};
 }
+// Public audio only. Keep one route per tab so browsers can reuse cached speech.
+const speechPrimary='https://marroccofella.github.io/manxer-radio/';
+const speechRelay='https://manxer-radio.marroccofella.chatgpt.site/';
+let preferRelay=location.origin===new URL(speechRelay).origin ||
+ (location.origin===new URL(speechPrimary).origin && crypto.getRandomValues(new Uint8Array(1))[0]<128);
+let relayRetryAfter=0, speechMap={}, deliveryRequest, deliveryChecked=-Infinity;
+async function loadDelivery(){
+  if(performance.now()-deliveryChecked<60000)return speechMap;
+  if(!deliveryRequest)deliveryRequest=(async()=>{
+    try{
+      const r=await fetch('./radio/delivery.json?minute='+Math.floor(Date.now()/60000),
+        {cache:'no-store',signal:AbortSignal.timeout(2200)});
+      if(!r.ok)throw Error('No audio index');
+      const data=await r.json();
+      if(data.audio && typeof data.audio==='object')speechMap=data.audio;
+    }catch{}finally{deliveryChecked=performance.now();deliveryRequest=null;}
+    return speechMap;
+  })();
+  return deliveryRequest;
+}
+async function speechFile(id){
+  const map=await loadDelivery();
+  const hash=map[id];
+  if(!/^[a-f0-9]{64}$/.test(hash))return null;
+  const local=location.origin===new URL(speechPrimary).origin||location.origin===new URL(speechRelay).origin;
+  const path='radio/speech/'+hash+'.m4a';
+  const a=speechPrimary+path, b=speechRelay+path;
+  const urls=!local?['./'+path]:Date.now()<relayRetryAfter?[a]:preferRelay?[b,a]:[a,b];
+  for(const url of urls){
+    try{
+      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(url.startsWith(speechRelay)?4500:8000)});
+      if(!r.ok)throw Error();
+      const data=await r.arrayBuffer();
+      const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+      if(Array.from(sha,v=>v.toString(16).padStart(2,'0')).join('')!==hash)throw Error();
+      return data;
+    }catch{if(url.startsWith(speechRelay))relayRetryAfter=Date.now()+180000;}
+  }
+  return null;
+}
 function releaseBuffer(track) { buffers.delete(bufferPlan(track).key); }
 function bufferFor(track) {
   const {reading, lead, take, pattern, key, response} = bufferPlan(track);
   if (!buffers.has(key)) {
     if (buffers.size >= 5) buffers.delete(buffers.keys().next().value);
-    const decode = url => fetch(url, {signal:AbortSignal.timeout(30000)})
+    const decode = (url,verified=track.verification) => fetch(url, {signal:AbortSignal.timeout(30000)})
       .then(response => {
         if (!response.ok) throw new Error('Audio unavailable');
         return response.arrayBuffer();
       })
       .then(async data => {
-        if (track.verification) {
+        if (verified) {
           const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
           const hex=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
-          if(hex!==track.verification.recordingSha256) throw new Error('Audio differs from reviewed recording');
+          if(hex!==verified.recordingSha256) throw new Error('Audio differs from reviewed recording');
         }
         return context.decodeAudioData(data);
       });
     const clip = id => './radio/dialogue/' + id + '.mp3';
-    const main = decode(reading ? clip(reading) : track.audioUrl || './radio/audio/' + take + '.wav');
-    const debate = response ? decode('./radio/audio/'+response.id+'.wav').catch(()=>{
+    async function speech(id,item=track){
+      if(!item.verification){
+        try{
+          const data=await speechFile(id);
+          if(data)return await context.decodeAudioData(data);
+        }catch{}
+      }
+      return decode('./radio/audio/'+id+'.wav',item.verification||null);
+    }
+    const main = reading || track.audioUrl ? decode(reading ? clip(reading) : track.audioUrl) : speech(take);
+    const debate = response ? speech(response.id,response).catch(()=>{
       buffers.delete(key);
       if (status?.current?.id===track.id) document.getElementById('debate-hint').textContent='Discussion unavailable. The report will continue.';
       return null;
@@ -2269,7 +2329,9 @@ setInterval(() => {
   progress.value = position;
   if (!touching) {timeline.value=startOf(status,status.current.id)+position;drawTime();}
 }, 250);
-setInterval(update, 10000);
+// Recalculate display locally. Fetch a fresh playlist at most once a minute when idle.
+setInterval(()=>{if(!document.hidden && !listening)update();},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!listening)update();});
 let goldPairings = [];
 function showGoldChoice(track) {
   const panel = document.getElementById('gold-choice');
@@ -2283,6 +2345,7 @@ function showGoldChoice(track) {
   }
 }
 setupListenerProfiles();
+loadDelivery();
 fetch('./radio/pairings.json').then(response => response.ok ? response.json() : [])
   .then(data => { goldPairings = data; showGoldChoice(status?.current); }).catch(() => {});
 update();
@@ -2307,19 +2370,29 @@ update();
   }
   const audio=el('jobs-audio'), state=el('jobs-status');
   let clips=[], stamp='', loading=false, loadedAt=0, active=false, generation=0;
+  let jobBlob=null;
+  const preparedJobs=new Map();
+  function prepareJob(index){
+    const part=clips[index];
+    if(location.hash!=='#jobs'||!part||part.verification||preparedJobs.has(part.id))return;
+    speechFile(part.id).then(data=>{
+      if(data && clips[index]?.id===part.id)preparedJobs.set(part.id,data);
+    }).catch(()=>{});
+  }
+  function releaseJobBlob(){if(jobBlob){URL.revokeObjectURL(jobBlob);jobBlob=null;}}
   function view() {
     const jobs=location.hash==='#jobs';
     document.body.classList.toggle('jobs-view',jobs);
     el(jobs?'radio-nav':'jobs-nav').removeAttribute('aria-current');
     el(jobs?'jobs-nav':'radio-nav').setAttribute('aria-current','page');
-    if(!jobs) stop();
+    if(!jobs) stop();else prepareJob(0);
     window.scrollTo(0,0);
   }
   window.addEventListener('hashchange',view);
   view();
   function stop(message='') {
     if(!active) return;
-    active=false; generation++;
+    active=false; generation++;releaseJobBlob();
     audio.onended=audio.onerror=null;
     audio.pause(); audio.removeAttribute('src'); audio.load();
     if(continuousNews===audio) {briefingSelected=false; continuousNews=null; if(!listening) setPlaybackSession(false);}
@@ -2339,7 +2412,7 @@ update();
     return JSON.stringify(covered)===JSON.stringify(links) ? tracks : [];
   }
   function clear() {
-    stop(); clips=[]; stamp=''; state.textContent=''; el('job-count').textContent=''; play.hidden=true; news.hidden=true; news.replaceChildren(); list.replaceChildren();
+    stop(); preparedJobs.clear(); clips=[]; stamp=''; state.textContent=''; el('job-count').textContent=''; play.hidden=true; news.hidden=true; news.replaceChildren(); list.replaceChildren();
     note.textContent='No recent bulletin available. Check the latest vacancies below.';
   }
   async function refresh() {
@@ -2377,10 +2450,11 @@ update();
       if(!links.length) return clear();
       const next=await matchingClips(data,links,edition).catch(()=>[]);
       if(data.day!==day()) return clear();
-      if(next.map(t=>t.id).join()!==clips.map(t=>t.id).join()) {stop();state.textContent='';}
+      if(next.map(t=>t.id).join()!==clips.map(t=>t.id).join()) {stop();preparedJobs.clear();state.textContent='';}
       stamp=data.day; clips=next; loadedAt=Date.now();
       el('job-count').textContent=rows.childElementCount || '';
       if(!active) list.replaceChildren(rows);
+      prepareJob(0);
       play.hidden=!clips.length;
       note.textContent=date(stamp)+' · '+(clips.length
         ? 'This hour’s vacancies with Kit and Ellie. Check each original advert before applying.'
@@ -2399,10 +2473,26 @@ update();
     state.textContent='Playing '+(index+1)+' of '+clips.length+' · '+track.title;
     const fail=()=>{if(token===generation) stop('Recording unavailable. You can still open the original adverts.');};
     audio.onended=()=>{if(token===generation && active) rememberStory(track);playPart(index+1,token);};
-    audio.onerror=fail;
-    audio.src='./radio/audio/'+track.id+'.wav';
-    audio.volume=Number(volume.value)/100;
-    audio.play().catch(fail);
+    releaseJobBlob();
+    const playTake=compressed=>{
+      if(token!==generation || !active)return;
+      if(stamp!==day()){clear();refresh();return;}
+      const src=compressed || './radio/audio/'+track.id+'.wav';
+      const fallback=()=>{
+        if(token!==generation||!active||audio.getAttribute('src')!==src)return;
+        if(compressed){releaseJobBlob();playTake(null);}else fail();
+      };
+      audio.onerror=fallback;
+      audio.src=src;
+      audio.volume=Number(volume.value)/100;
+      audio.play().catch(fallback);
+    };
+    // Play inside the tap or onended. A slow prefetch must not delay the handover.
+    const data=preparedJobs.get(track.id);
+    if(!track.verification && data)jobBlob=URL.createObjectURL(new Blob([data],{type:'audio/mp4'}));
+    playTake(jobBlob);
+    prepareJob(index+1);
+
   }
   play.onclick=()=>{
     if(active) {stop();return;}
