@@ -1,16 +1,12 @@
 [
   {
-    "headline": "Boxing Day · high water in Douglas and the updated coastal forecast",
+    "headline": "Boxing Day in Douglas · the updated high tide outlook",
     "publisher": "Ronaldsway Met Office",
     "url": "https://weather.gov.im/weather/rss5dayforecast",
     "citations": [
       {
-        "label": "Ronaldsway Met Office · land forecast, 05:15 GMT on 26 December 2026",
+        "label": "Ronaldsway Met Office, 08:15 GMT on 26 December 2026",
         "url": "https://weather.gov.im/weather/rss5dayforecast"
-      },
-      {
-        "label": "Ronaldsway Met Office · North Irish Sea, 05:15 GMT on 26 December",
-        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast"
       },
       {
         "label": "TideTimes · Douglas on 26 December",
@@ -29,7 +25,13 @@
         "url": "https://www.steam-packet.com/sailing-status"
       }
     ],
-    "summary": "If you’re heading for the promenade in Douglas this Boxing Day, high tide is due at about a quarter to one this afternoon. Ronaldsway’s five fifteen forecast flags a risk of waves coming over the sea defences around high water.\n\nEven if the rain’s cleared by then?\n\nYes. The local forecast has the rain clearing around midday, but the wind staying fresh to strong. Out in the northern Irish Sea, Ronaldsway says there could be occasional gales in central waters. It expects the wind to turn west this morning.\n\nAnd what about the crossing?\n\nFor the Irish Sea, the UK Met Office forecasts winds from the west or southwest, force six to gale force eight, easing later. For your own sailing, check the departure on the Steam Packet’s sailing status page."
+    "summary": "Ronaldsway’s eight fifteen Island forecast still flags a risk around the coast this Boxing Day. Waves could come over the sea defences near high water.\n\nWhat time are we talking about?\n\nIn Douglas, high tide is due at about a quarter to one this afternoon. The rain’s expected to clear around midday, leaving a brighter but colder afternoon with a fresh to strong wind from the west.\n\nAnd out on the Irish Sea?\n\nThe UK Met Office expects the wind to ease later. For a particular crossing, check the Steam Packet’s sailing status before you set off.",
+    "announcement": {
+      "key": "douglas-coast-26dec-0815",
+      "startsAt": "2026-12-26T08:15:00Z",
+      "endsAt": "2026-12-26T12:30:00Z",
+      "maxPlays": 1
+    }
   },
   {
     "headline": "Tynwald in review · local servers and Microsoft cloud services",
@@ -73,7 +75,13 @@
         "url": "https://www.manxmusic.com/learn/dances/hunt-the-wren/"
       }
     ],
-    "summary": "Here’s how to spot Hunt the Wren in Douglas on Boxing Day. Look for a pole dressed with greenery and ribbons.\n\nHang on. What about the bird?\n\nOn the pole. It’s a replica. Culture Vannin describes how people sing and dance their way through the streets. The dancers form a circle around the wren.\n\nAnd if I’ve got two left feet?\n\nWatching is fine. For the twenty-sixth of December, the Douglas gathering is listed outside the Woodbourne Hotel at a quarter past ten in the morning. The event is due to start at half past.\n\nFifteen minutes to find someone with two right feet."
+    "summary": "Here’s how to spot Hunt the Wren in Douglas on Boxing Day. Look for a pole dressed with greenery and ribbons.\n\nHang on. What about the bird?\n\nOn the pole. It’s a replica. Culture Vannin describes how people sing and dance their way through the streets. The dancers form a circle around the wren.\n\nAnd if I’ve got two left feet?\n\nWatching is fine. For the twenty-sixth of December, the Douglas gathering is listed outside the Woodbourne Hotel at a quarter past ten in the morning. The event is due to start at half past.\n\nFifteen minutes to find someone with two right feet.",
+    "announcement": {
+      "key": "douglas-wren-26dec",
+      "startsAt": "2026-12-26T07:00:00Z",
+      "endsAt": "2026-12-26T10:15:00Z",
+      "maxPlays": 1
+    }
   },
   {
     "headline": "British gambling sponsorship plans · the Douglas connection",
@@ -102,5 +110,29 @@
       }
     ],
     "summary": "A betting logo on a football shirt sleeve. Could it stay there if the club’s already signed a deal?\n\nThe UK government says existing contracts won’t get an exemption. This Boxing Day, ministers set out plans to bar gambling firms without a British licence from sponsorship and physical advertising in Great Britain from August twenty twenty-seven. They still need to bring in the legislation.\n\nWhere does Douglas come into this?\n\nThere’s a local example from May twenty twenty-five. The Gambling Commission’s register lists Douglas as the head office of T G P Europe. When it gave up its British licence, the regulator contacted several football clubs about their sponsorship arrangements.\n\nSo is it where the company’s based that counts?\n\nIt’s the British licence that matters for these deals. A Manx licence alone wouldn’t qualify a sponsor under the plan. This announcement says nothing about changing the rules for sport here on the Island."
+  },
+  {
+    "headline": "Union Mills · housing proposal for three fields at Camlork",
+    "publisher": "Isle of Man Government",
+    "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TO2T7RIPHKI00",
+    "citations": [
+      {
+        "label": "Isle of Man Government, 26/01010/A, status and proposal",
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TO2T7RIPHKI00"
+      },
+      {
+        "label": "Planning register, standard consultation dates",
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TO2T7RIPHKI00"
+      },
+      {
+        "label": "Manx Radio, 26 December 2026 at 08:28",
+        "url": "https://www.manxradio.com/news/isle-of-man-news/dandara-seeking-planning-in-principle-for-new-housing-estate-in-union-mills/"
+      },
+      {
+        "label": "Planning Portal IoM, Dandara Homes listing for 26/01010/A",
+        "url": "https://planningportal.im/firms/dandara-homes"
+      }
+    ],
+    "summary": "Three fields north of Strang Road in Union Mills are the subject of a new housing application. Manx Radio reports this Boxing Day that Dandara is behind the proposal at Camlork.\n\nWhen you say “in principle”, how much detail are they asking planners to agree to?\n\nThe question is whether homes could be built there at all. The application includes a green gap, with the detailed plans left for another stage.\n\nSo where’s it got to?\n\nThe government’s planning register shows the application was validated on the twenty-third of December. It’s still awaiting a decision. The standard consultation runs until Wednesday the thirteenth of January."
   }
 ]
