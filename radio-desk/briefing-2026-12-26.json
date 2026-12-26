@@ -1,30 +1,34 @@
 [
   {
-    "headline": "Boxing Day yellow warning · exposed coasts and tidal flood risk in Ramsey",
+    "headline": "Two Sunday high tides · yellow warning for Peel and the south",
     "publisher": "Ronaldsway Met Office",
     "url": "https://weather.gov.im/",
+    "summary": "Ronaldsway has issued a new yellow warning for the Manx coast. It runs from eleven forty-five tonight, Boxing Day, until three on Sunday afternoon, the twenty-seventh of December.\n\nWhich stretch of coast is most exposed overnight?\n\nFenella Beach in Peel. The forecasters expect some waves to come over the seafront and leave a little debris. They also flag the promenades at Port Erin and Castletown, and Shore Road in Rushen, to a lesser extent.\n\nAnd for the second high tide?\n\nOn Sunday afternoon the focus shifts to Shore Road and Castletown promenade. Port Erin and Fenella Beach are at lower risk.\n\nWhat time are we talking about?\n\nThe warning puts the two high tides at roughly a quarter past one in the morning and a quarter to two in the afternoon. Local times vary. The tide tables for Peel and Port Erin put the afternoon high closer to half past one.",
     "citations": [
       {
-        "label": "Ronaldsway Met Office, yellow warning issued at 09:15 GMT on 26 December 2026",
-        "url": "https://weather.gov.im/"
+        "url": "https://weather.gov.im/",
+        "label": "Ronaldsway Met Office · yellow coastal warning issued 26 December at 14:45 GMT"
       },
       {
-        "label": "TideTimes · Douglas on 26 December",
-        "url": "https://www.tidetimes.org.uk/douglas-tide-times-20261226"
+        "url": "https://www.tidetimes.org.uk/peel-tide-times-20261227",
+        "label": "TideTimes · Peel predictions for 27 December 2026"
       },
       {
-        "label": "Tideschart · Douglas on 26 December",
-        "url": "https://www.tideschart.com/Isle-of-Man/Douglas/Douglas/"
+        "url": "https://www.tideschart.com/Isle-of-Man/Peel/Peel/",
+        "label": "Tideschart · rolling Peel table checked 26 December 2026 for 27 December · 01:10 and 13:27 GMT"
+      },
+      {
+        "url": "https://www.tidetimes.org.uk/port-erin-tide-times-20261227",
+        "label": "TideTimes · Port Erin predictions for 27 December 2026"
       }
     ],
-    "summary": "Ronaldsway has issued a yellow warning for coastal overtopping and tidal flooding this Boxing Day, from eleven in the morning until two in the afternoon. Around high water, waves are likely to splash over exposed places, including Fenella Beach.\n\nWhat’s the risk in Ramsey?\n\nThe Met Office says a few low-lying properties could see brief, minor flooding. It singles out the area around Riverside Industrial Estate and the banks of the River Sulby on Gardener’s Lane.\n\nAnd the timing of high water?\n\nAround a quarter to one in Douglas. The warning itself covers the full three hours.",
     "announcement": {
-      "key": "coastal-yellow-26dec-0915",
-      "startsAt": "2026-12-26T09:15:00Z",
-      "endsAt": "2026-12-26T14:00:00Z",
+      "key": "coastal-yellow-26dec-1445",
+      "startsAt": "2026-12-26T15:00:00Z",
+      "endsAt": "2026-12-27T00:00:00Z",
       "maxPlays": 3,
       "gapMinutes": 30,
-      "recap": "A reminder for the coast. Ronaldsway’s yellow warning runs until two this afternoon. Exposed spots including Fenella Beach could see waves coming over. In Ramsey, a few low-lying properties are at risk of brief tidal flooding."
+      "recap": "Ronaldsway’s yellow warning for waves coming over the seafront runs from eleven forty-five on Boxing Day night until three on Sunday afternoon. The main concern overnight is Fenella Beach in Peel. On Sunday afternoon it’s Shore Road in Rushen and Castletown promenade."
     },
     "shortRepeats": true
   },
