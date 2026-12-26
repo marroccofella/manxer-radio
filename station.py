@@ -764,6 +764,9 @@ def spoken_pay(value):
         estimate,start,end=guide.groups()
         if not pennies(estimate)<=pennies(start)<=pennies(end):return ''
         return f'The school puts starting pay at about £{estimate} a year plus pension, as a guide.'
+    starting=re.fullmatch(r'From £('+number+r')\. Pay period unspecified\.',value,re.ASCII)
+    if starting:
+        return f'The advert lists pay from £{starting[1]}. It doesn’t specify the pay period.'
     m=re.fullmatch(r'(?:Salary advertised at )?£('+number+r')(?:\s*[–—-]\s*£('+number+r'))?(.+)',value,re.ASCII)
     if not m:return ''
     low,high,tail=m.groups()

@@ -97,6 +97,8 @@ class VacancyPaySpeech(unittest.TestCase):
                 'The advert lists 58,370 pounds to 62,430 pounds. It doesn’t specify the pay period.',
             '£32,760, subject to experience. Pay period unspecified. Holiday pay and a share of tips are mentioned.':
                 'The advert lists 32,760 pounds, subject to experience. It doesn’t specify the pay period.',
+            'From £70,000. Pay period unspecified.':
+                'The advert lists pay from 70,000 pounds. It doesn’t specify the pay period.',
             '£20.00 per hour as a self-employed contractor':
                 'That pays 20 pounds an hour as a self-employed contractor.',
         }
@@ -114,10 +116,18 @@ class VacancyPaySpeech(unittest.TestCase):
             self.assertIn(expected, ' '.join(text for part in combined['parts'] for text in part['paragraphs']))
         for invalid in ('£32,760–£33,000, subject to experience. Pay period unspecified. Holiday pay and a share of tips are mentioned.',
                         '£32,760, subject to experience. Pay period unspecified. A share of commission is mentioned.',
+                        'From £70,000 to £76,000. Pay period unspecified.',
+                        'From £70,000. Bonus and period depend on grade.',
+                        'Salary from £70,000. Pay period unspecified.',
+                        'from £70,000. Pay period unspecified.',
                         '£32,760.00 perhaps annual', '£62,430–£58,370. Pay period unspecified.',
                         '£20–£30 per hour as a self-employed contractor'):
             with self.subTest(pay=invalid):
                 self.assertEqual(st.spoken_pay(invalid), '')
+
+    def test_starting_pay_decimal(self):
+        self.assertEqual(st.voice_pay(st.spoken_pay('From £70,000.00. Pay period unspecified.')),
+                         'The advert lists pay from 70,000 pounds. It doesn’t specify the pay period.')
 
     def test_fractional_range_and_whole_pounds(self):
         self.assertIn('14 pounds and 5 pence to 16 pounds and one penny',
