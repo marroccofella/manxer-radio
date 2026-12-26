@@ -1,11 +1,11 @@
 [
   {
-    "headline": "Boxing Day at sea · gale warning updated at 03:47 GMT",
+    "headline": "Boxing Day crossings · Irish Sea outlook issued at 05:05 GMT",
     "publisher": "UK Met Office",
     "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast",
     "citations": [
       {
-        "label": "UK Met Office · Irish Sea gale warning at 03:47 UTC on 26 December 2026",
+        "label": "UK Met Office · Irish Sea forecast issued 05:05 UTC, 26 December 2026",
         "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast"
       },
       {
@@ -21,6 +21,22 @@
         "url": "https://www.steam-packet.com/sailing-status"
       }
     ],
-    "summary": "If you’re booked on a ferry to or from the Island this Boxing Day, there’s a new gale warning for the Irish Sea. At three forty-seven this morning, the UK Met Office warned of force eight winds turning westerly soon.\n\nKit, how close to the Island are we talking?\n\nIn its midnight forecast, Ireland’s weather service, Met Éireann, picked out the waters south of the Isle of Man for gales overnight and for part of Saturday morning.\n\nWhat about the northern Irish Sea?\n\nRonaldsway’s shipping forecast, issued at nine forty-five on Christmas night, put the chance of occasional gales in central waters early on Boxing Day. It forecast moderate or rough seas, with westerly winds of force five to seven during the morning.\n\nSo if I’ve a ticket, where do I check my crossing?\n\nGo straight to the Steam Packet’s sailing status page and look up your departure. A gale warning on its own can’t tell you whether your ferry will sail."
+    "summary": "The UK Met Office has updated its Irish Sea forecast for Boxing Day. From six this morning, it expects winds from the west or southwest, force six to gale force eight, easing to between four and six later.\n\nAnd closer to the Island?\n\nAt midnight, Met Éireann picked out the Irish Sea south of the Isle of Man for gales overnight and into the morning. Ronaldsway’s Christmas night forecast put the chance of occasional gales in central parts of the northern Irish Sea early today.\n\nSo what does that tell me about my ferry?\n\nThe forecast covers a stretch of sea. For your crossing, check the departure you’ve booked on the Steam Packet’s sailing status page."
+  },
+  {
+    "headline": "Tynwald in review · local servers and Microsoft cloud services",
+    "publisher": "Tynwald",
+    "url": "https://tynwald.org.im/spfile?file=/business/BusinessHansardIndex2126/W-202631-0089.pdf",
+    "citations": [
+      {
+        "label": "Tynwald · written answer W-202631-0089, 16 December 2026",
+        "url": "https://tynwald.org.im/spfile?file=/business/BusinessHansardIndex2126/W-202631-0089.pdf"
+      },
+      {
+        "label": "Isle of Man Today · report on that answer, 26 December 2026",
+        "url": "https://www.iomtoday.co.im/news/isle-of-man-governments-reliance-on-microsoft-under-the-spotlight-1336033"
+      }
+    ],
+    "summary": "When the Manx government brings in Microsoft’s cloud services, what happens to the servers here on the Island?\n\nThat’s part of a question from Alfred Cannan, published by Tynwald on the seventh of December. Isle of Man Today reports on the reply this Boxing Day, but the answer itself was published on the sixteenth of December.\n\nWhat did the Chief Minister say?\n\nChris Thomas said the government was adding SharePoint and Copilot while keeping local servers in use. He said the government still uses a range of suppliers.\n\nDoes that tell us where a particular record is kept?\n\nNo. The reply sets out how the government chooses where to run services. It doesn’t give a list of which records are stored where."
   }
 ]
