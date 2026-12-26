@@ -214,7 +214,8 @@
   <section id="yours" aria-labelledby="yours-title">
     <details id="profiles">
       <summary>My radio · listener profiles</summary>
-      <p>Optional. Use a nickname and choose an area for local notices. Profiles and listening history stay in this browser. Manxer checks the last 14 days of listening.</p>
+      <p><a href="https://manxer-listen.marroccofella.chatgpt.site/" target="_top">Sign in to sync across devices</a> or use a local profile below.</p>
+      <p>Use a nickname and choose an area for local notices. Profiles and listening history stay in this browser. Manxer checks the last 14 days of listening.</p>
       <label for="listener-switch">Listening as</label><select id="listener-switch"><option value="">Guest</option></select>
       <form id="listener-form">
         <label for="listener-name">Nickname</label><input id="listener-name" maxlength="40" required autocomplete="off">
@@ -645,7 +646,7 @@ let masterStartedAt=null, musicVisibility=null;
 let updateWatermark=0;
 const airedUpdates=new Set();
 try {
-  const saved=JSON.parse(sessionStorage.getItem('manxer-news-progress') || '{}');
+  const saved=window.parent!==window?{}:JSON.parse(sessionStorage.getItem('manxer-news-progress') || '{}');
   if (Number.isFinite(saved.time) && saved.time>=0 && Array.isArray(saved.ids)) {
     updateWatermark=saved.time;
     saved.ids.slice(-256).forEach(id=>airedUpdates.add(id));
@@ -663,7 +664,7 @@ function rememberStory(item,enough=true) {
     airedUpdates.add(v.storyKey+'|'+when);
   }
   if (!activeListener) {
-    try {sessionStorage.setItem('manxer-news-progress',JSON.stringify({time:updateWatermark,ids:[...airedUpdates].slice(-256)}));} catch {}
+    try {if(!syncMode)sessionStorage.setItem('manxer-news-progress',JSON.stringify({time:updateWatermark,ids:[...airedUpdates].slice(-256)}));} catch {}
   }
 }
 function updateCandidate(edition,baseDate) {
@@ -1165,7 +1166,7 @@ async function connect(token) {
       statusTime = measured;
       show(data);
       if (data.state !== 'on-air') break;
-      if (activeListener && data.personal && data.preferenceVersion!==listenerPreferenceVersion && !steering()) {await nextCycle(token);return;}
+      if (activeListener && data.personal && !steering() && (data.preferenceVersion!==listenerPreferenceVersion || (syncMode && listeningKeys(data.current).length && !eligibleForListener(data.current,activeListener,profileHistory(),Date.now())))) {await nextCycle(token);return;}
       if (!canHearNotice(data.current,Date.now())) {recheckAnnouncement(token);return;}
       markHeard(data.current);
       if (data.current.kind !== 'music') refreshDeck(data);
@@ -1200,6 +1201,7 @@ async function connect(token) {
       node.connect(gain);
       node.onended = () => {
         node.disconnect();
+        if(playback===node)playback=null;
         if (data.current.kind === 'music') releaseBuffer(data.current);
         if (token !== session || !listening) return;
         if (speech) rememberStory(data.current,offset <= media.duration*.35);
@@ -1473,8 +1475,10 @@ let timeChecks = true;
 try {timeChecks=localStorage.getItem('manxer-time-checks') !== 'off';} catch {}
 const heardAt = new Map();   // segment id → when this listener last started it
 let lastSongAt=-Infinity;
+const syncMode=window.parent!==window && new URLSearchParams(location.search).get('account')==='1';
+let syncEvent=null;
 let profileStorage;
-try {profileStorage=window.localStorage;} catch {}
+try {if(!syncMode)profileStorage=window.localStorage;} catch {}
 let listenerState=loadProfiles(profileStorage);
 let activeListener=listenerState.profiles.find(p=>p.id===listenerState.active);
 let listenerPreferenceVersion=0;
@@ -1501,6 +1505,7 @@ function persistentProfiles() {
   } catch {return null;}
 }
 function updateSavedProfile(id, modify, message) {
+  if(syncMode && activeListener){modify(activeListener);return true;}
   const latest=persistentProfiles() || listenerState;
   const stored=latest.profiles.find(p=>p.id===id);
   if (!stored) return false;
@@ -1527,6 +1532,7 @@ function completeProfileTrack(track) {
     }
     return;
   }
+  syncEvent?.({op:'heard',items:keys,epoch:activeListener.epoch,event:crypto.randomUUID()});
   updateSavedProfile(activeListener.id,p=>{
     const history=new Map(compactHistory(p.history,now).map(e=>[e[0],e]));
     for(const key of keys)history.set(key,[key,now,(history.get(key)?.[2]||0)+1]);
@@ -1557,9 +1563,57 @@ function savePreferences(moodChoice) {
     p.timeChecks=timeChecks;
     if(moodChoice)p.mood=moodChoice;
   });
+  if(syncEvent)syncEvent({op:'settings',settings:{types:activeListener.types,mood:activeListener.mood,timeChecks:activeListener.timeChecks}});
   if(!moodChoice)listenerPreferenceVersion++;
 }
+function setupSyncedPlayer(){
+  document.getElementById('profiles').hidden=true;
+  document.getElementById('profile-nav').hidden=true;
+  const jobs=document.getElementById('jobs-audio');
+  const channel=new MessageChannel();
+  const send=data=>channel.port1.postMessage(data);
+  syncEvent=send;
+  let last='',active=false,ping=0;
+  function sample(){
+    let location='';
+    if(!jobs.paused && !jobs.ended) location='jobs'+jobs.currentTime;
+    else if(listening){
+      if(studioPlayer?.getPlayerState?.()===1)location='studio'+studioPlayer.getCurrentTime();
+      else if(musicPlayer && !musicPlayer.paused)location='music'+musicPlayer.currentTime;
+      else if(playback && context?.state==='running')location='audio'+context.currentTime;
+    }
+    const now=performance.now(),moving=!!location && !!last && last!==location;
+    if(moving!==active || (moving && now-ping>20000)){
+      active=moving;ping=now;send({op:'live',playing:moving});
+    }
+    last=location;
+  }
+  setInterval(sample,2000);
+  button.addEventListener('click',()=>{if(!listening)sample()});
+  jobs.addEventListener('pause',sample);
+  channel.port1.onmessage=({data})=>{
+    const p=validListenerProfile({...data,name:'Listener',id:'synced'});
+    if(!p)return;
+    const changed=activeListener && (activeListener.area!==p.area ||
+      JSON.stringify(activeListener.types)!==JSON.stringify(p.types)||activeListener.timeChecks!==p.timeChecks||
+      activeListener.epoch!==p.epoch);
+    if(activeListener && activeListener.epoch!==p.epoch){heardAt.clear();airedUpdates.clear();updateWatermark=0;}
+    if(changed)listenerPreferenceVersion++;
+    activeListener=p;
+    chosenTypes=new Set(p.types.filter(t=>allTypes.includes(t)));
+    if(!chosenTypes.size)chosenTypes=new Set(allTypes);
+    timeChecks=p.timeChecks;
+    typeBox.querySelectorAll('input').forEach(box=>{box.checked=chosenTypes.has(box.value)});
+    timeBox.checked=timeChecks;
+    if(status?.state==='on-air' && mood.value!==p.mood && [...mood.options].some(o=>o.value===p.mood)){
+      mood.value=p.mood;applyDiscussionDurations(status.lineup,mood.value);
+    }
+    send({op:'ready'});
+  };
+  window.parent.postMessage('manxer-player-v1','https://manxer-listen.marroccofella.chatgpt.site',[channel.port2]);
+}
 function setupListenerProfiles() {
+  if(syncMode)return setupSyncedPlayer();
   const panel=document.getElementById('profiles'), form=document.getElementById('listener-form');
   const choose=document.getElementById('listener-switch'), name=document.getElementById('listener-name');
   const area=document.getElementById('listener-area'), save=document.getElementById('listener-save');
