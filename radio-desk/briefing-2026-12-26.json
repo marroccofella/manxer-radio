@@ -713,5 +713,34 @@
         "label": "IISA · 1,000 metres freestyle, women’s results and age groups, pages 1–2"
       }
     ]
+  },
+  {
+    "headline": "January gas prices · what changes for a hundred kilowatt hours?",
+    "publisher": "Isle of Man Energy",
+    "url": "https://www.isleofmanenergy.im/struggling-to-pay",
+    "format": "explainer",
+    "summary": "What does January’s gas price rise mean in pounds and pence?\n\nLet’s use the same amount of gas each time. On the Island’s domestic mains gas central heating tariff, a hundred kilowatt hours cost about ten pounds and twenty-nine pence now. From the first of January twenty twenty-seven, that goes up to about thirteen pounds and two pence.\n\nAnd the extra two pounds seventy-three, is that for the whole bill?\n\nNo, just for the hundred kilowatt hours. We’ve used the regulator’s rounded prices, including VAT. The standing charge is separate, and the amount of gas you use makes a difference.\n\nWhat if you’re already behind on payments?\n\nThree FM picked up that question on Boxing Day. Isle of Man Energy says customers can ask about a payment plan for an outstanding balance. The link with this story takes you to the supplier’s help page.",
+    "citations": [
+      {
+        "url": "https://www.isleofmanenergy.im/struggling-to-pay",
+        "label": "Isle of Man Energy · help with missed payments and requests for a payment plan"
+      },
+      {
+        "url": "https://www.cura.im/media/2112/2026-12-18-annual-tariff-review-information-notice.pdf",
+        "label": "CURA · tariff review 31/26, paragraph 4, published 18 December 2026"
+      },
+      {
+        "url": "https://www.isleofmanenergy.im/our-tariffs",
+        "label": "Isle of Man Energy · current mains gas heating rate and separate daily charge, checked 26 December"
+      },
+      {
+        "url": "https://www.three.fm/news/isle-of-man-news/advice-on-gas-bills-as-26-rise-approaches/",
+        "label": "3FM · gas arrears report, 26 December 2026 at 16:55"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/gas-bills-to-increase-by-26-from-january-1/",
+        "label": "Manx Radio · 18 December coverage of the same CURA decision"
+      }
+    ]
   }
 ]
