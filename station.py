@@ -810,6 +810,10 @@ def spoken_pay(value):
     return ''
 
 
+# Below this width, a thousand-pound step can distort too much of the band.
+MIN_BAND_WIDTH=4000
+
+
 def broadcast_pay(line):
     """Only ordinary annual salaries qualify. Keep the precise scale in the listing."""
     match=re.fullmatch(r'The salary is £([\d,]+)(?: to £([\d,]+))? a year\.',line)
@@ -819,7 +823,7 @@ def broadcast_pay(line):
     rounded=[(n+500)//1000 for n in amounts]
     # Never collapse a narrow band or round a modest salary disproportionately.
     if min(amounts)<20000 or max(amounts)>=999500 or (
-            len(amounts)==2 and (amounts[1]-amounts[0]<4000 or rounded[0]>=rounded[1])):
+            len(amounts)==2 and (amounts[1]-amounts[0]<MIN_BAND_WIDTH or rounded[0]>=rounded[1])):
         return voice_pay(line)
     qualifier='about ' if any(n!=k*1000 for n,k in zip(amounts,rounded)) else ''
     band=' to '.join(f'{k} thousand' for k in rounded)
@@ -914,7 +918,7 @@ def reading(data, day, *, hour=0, anchors=None):
             seen.add(job['original'])
             title = f"{name} at {employer}"
             links.append({'label': title, 'url': link})
-            vacancies.append((name, employer, f"{end.day} {_JOB_MONTHS[end.month-1]} {end.year}",spoken_pay(job.get("pay"))))
+            vacancies.append((name, employer, f"{end.day} {_JOB_MONTHS[end.month-1]} {end.year}",spoken_pay(job.get("pay")),link))
         except (AttributeError, KeyError, TypeError, ValueError):
             continue
     if not links:
@@ -938,14 +942,16 @@ def reading(data, day, *, hour=0, anchors=None):
     for index, group in enumerate(groups):
         report = lines if not index else []
         turns = []
-        pay_turns = {}
+        speech=[]
         variant = (hour*2 + index) % 16
         if report:
             turns.extend([("What’s been happening in the island jobs market?",
                            "What should jobseekers know?",
                            "What’s caught your eye on the employment desk?",
                            "What’s the news on work?")[(hour//6)%4],report[0]])
+        speech.extend(turns)
         if group:
+            role_url=group[0][4]
             openings = ("What’s open on the island?", "Who’s recruiting this week?",
                         "Let’s take a look at the vacancies.", "Any more openings to pass on?",
                         "Where could people apply today?", "What else has come in from Island Work?",
@@ -956,11 +962,12 @@ def reading(data, day, *, hour=0, anchors=None):
                         "Who’s looking for staff?", "Over to the jobs desk for a moment.")
             closing = group[0][2]
             # A subject-specific link replaces this opener in weave. Let the second pair go straight in.
-            linked=anchors and anchors.get(jobs[index*2]['url'])
+            linked=anchors and anchors.get(role_url)
             if not index or linked:
                 turns.append(openings[variant])
+                speech.append(openings[variant])
             same_day=len(group)==2 and group[1][2]==closing
-            for n,(role,company,deadline,rate) in enumerate(group):
+            for n,(role,company,deadline,rate,_) in enumerate(group):
                 role=role.replace("IT Helpdesk","I T Helpdesk")
                 employer='the '+company if company.startswith('Department of ') else company
                 subject=employer[0].upper()+employer[1:]
@@ -969,33 +976,28 @@ def reading(data, day, *, hour=0, anchors=None):
                 line=choices[(hour+index*2+n)%4]
                 if n and line.startswith(subject):line='And '+employer+line[len(subject):]
                 turns.append(line)
+                spoken_role=line
                 if rate:
-                    pay_turns[len(turns)]=rate
                     turns.append(rate)
-                if same_day and not n:continue
-                date_line=(f'Both applications close on {closing}.' if same_day else
-                          (f'Applications close on {deadline}.',f'The closing date is {deadline}.',
-                           f'The deadline is {deadline}.')[(hour+index+n)%3])
-                turns[-1]+=' '+date_line
-            if index==len(groups)-1 and hour%3==0:
-                turns.append(("The original adverts are under Jobs on Manxer Radio. Do check for early closure.",
-                              "Open the Jobs tab for the employer links and application details.",
-                              "You’ll find those closing dates and the adverts together under Jobs.",
-                              "The Jobs tab takes you through to each employer. Vacancies can close early.",
-                              "For hours and pay where they’re listed, have a look under Jobs.",
-                              "Before applying, check the original listing. We’ve linked it in the Jobs tab.",
-                              "All the application links are on our Jobs page, courtesy of Island Work.",
-                              "That’s from Island Work. The original adverts are a tap away under Jobs.")[hour%8])
-        speech=[]
-        for i,line in enumerate(turns):
-            if i not in pay_turns:
-                speech.append(line)
-                continue
-            # The closing date is appended after the validated rate. Preserve it verbatim.
-            rate=pay_turns[i]
-            detail=broadcast_pay(rate)+line[len(rate):]
-            # Keep each vacancy and its pay together, so the change of voice marks a new job.
-            speech[-1]+=' '+detail
+                    spoken_role+=' '+broadcast_pay(rate)
+                if not (same_day and not n):
+                    date_line=(f'Both applications close on {closing}.' if same_day else
+                              (f'Applications close on {deadline}.',f'The closing date is {deadline}.',
+                               f'The deadline is {deadline}.')[(hour+index+n)%3])
+                    turns[-1]+=' '+date_line
+                    spoken_role+=' '+date_line
+                speech.append(spoken_role)
+            if index==len(groups)-1:
+                credit=("Island Work has the adverts. Check before applying, as jobs can close early.",
+                        "From Island Work. You’ll find the original listings under Jobs.",
+                        "Those are from Island Work. Check the employer links for any changes.",
+                        "Island Work lists the deadlines. Some posts close sooner.",
+                        "For the exact figures, see the Island Work listings under Jobs.",
+                        "The adverts are on Island Work. It’s worth checking they’re still open.",
+                        "You can apply through the employer links on Island Work.",
+                        "That’s from Island Work. The full details are under Jobs.")[hour%8]
+                turns.append(credit)
+                speech.append(credit)
         size = len(group) + len(report)
         label = ' · '.join(job[0] for job in group) or 'Employment news'
         parts.append(dict(title='Island Work · '+label, publisher='Island Work', date=day, bulletinHash=digest, vacancyRead=bool(group),
@@ -1004,7 +1006,7 @@ def reading(data, day, *, hour=0, anchors=None):
                           paragraphs=speech,
                           summary=' '.join(turns), script=' '.join(turns)))
         if group and anchors is not None:
-            anchor=anchors.get(jobs[index*2]['url'])
+            anchor=anchors.get(role_url)
             if anchor:
                 parts[-1].update(anchor=anchor,slot=hour)
         offset += size
@@ -1463,12 +1465,18 @@ def withdrawn_playlist(document):
     return any(key.encode('ascii') in content for key in WITHDRAWN_JOB_AUDIO)
 
 
+def vacancy_voice(hour,first):
+    return (hour+int(not first))%2
+
+
 def vacancy_turns(turns,first_voice=0):
     script=[]
     for i,line in enumerate(turns):
         cadence=job_delivery(line)
         if re.search(r'\bpounds?\b',line) and not (_JOB_REPORT.match(line) or _JOB_ATTRIBUTION.match(line)):
-            cadence='Keep the job and employer together. A small breath before pay. Link the two ends of a range in one easy phrase. Ease off at the closing date.'
+            is_range=re.search(r'\b(?:thousand|pounds?|pence|penny) to [0-9]',line)
+            rhythm='Link the two ends of the range in one easy phrase.' if is_range else 'Keep the amount with its pay period, if given.'
+            cadence=f'Keep the job and employer together. A small breath before pay. {rhythm} Ease off at the closing date.'
         elif i and not line.endswith('?') and not (_JOB_REPORT.match(line) or _JOB_ATTRIBUTION.match(line)):
             cadence+=' Pick up the handover naturally. No new opening flourish.'
         cue=cadence+' Speak only the supplied words. Never supply extra figures or dates.'
@@ -1503,7 +1511,7 @@ def assemble_jobs(day,rows,state,hour):
         turns=item.pop('paragraphs')
         item.pop('script')
         item.pop('summary')
-        first_voice=(hour+int(not first))%2
+        first_voice=vacancy_voice(hour,first)
         if first:
             item['jobSheet']=sheet
             first=False
