@@ -258,6 +258,7 @@
   <p>Station music by <a href="https://incompetech.com/music/royalty-free/">Kevin MacLeod</a> under <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>. Manxer’s radio edits run up to 2½ minutes, with adjusted volume and a closing fade.</p>
   <p>Some station pieces are Kevin MacLeod’s performances of public-domain music by Bach, Grieg, Joplin, Satie, Tchaikovsky and traditional carols. Douglas weather is forecast model data from <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), read on the hour.</p>
   <p>Douglas Harbour photograph by Gareth James. <a href="https://commons.wikimedia.org/wiki/File:Ben-My-Chree_and_Manannan_in_Douglas_Harbour_-_geograph.org.uk_-_8385070.jpg">Photo and licence</a></p>
+  <p>Speech delivery uses GitHub Pages and a second network at manxer-radio.marroccofella.chatgpt.site. Each host receives your IP address when serving audio. We omit cookies and referring URLs on compressed clip requests.</p>
 </footer>
 <script>
 const button = document.getElementById('listen');
@@ -594,7 +595,17 @@ async function loadDelivery(){
   })();
   return deliveryRequest;
 }
+async function sha256Hex(data){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+  return Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
+}
 async function speechFile(id){
+  // The two public origins must allow anonymous CORS. Bound the entire attempt, including index lookup.
+  const speechDeadline=AbortSignal.timeout(1800);
+  const expired=new Promise(resolve=>speechDeadline.addEventListener('abort',()=>resolve(null),{once:true}));
+  return Promise.race([fetchSpeech(id,speechDeadline),expired]);
+}
+async function fetchSpeech(id,deadline){
   const map=await loadDelivery();
   const hash=map[id];
   if(!/^[a-f0-9]{64}$/.test(hash))return null;
@@ -603,12 +614,12 @@ async function speechFile(id){
   const a=speechPrimary+path, b=speechRelay+path;
   const urls=!local?['./'+path]:Date.now()<relayRetryAfter?[a]:preferRelay?[b,a]:[a,b];
   for(const url of urls){
+    if(deadline.aborted)return null;
     try{
-      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(url.startsWith(speechRelay)?4500:8000)});
+      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:deadline});
       if(!r.ok)throw Error();
       const data=await r.arrayBuffer();
-      const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-      if(Array.from(sha,v=>v.toString(16).padStart(2,'0')).join('')!==hash)throw Error();
+      if(await sha256Hex(data)!==hash)throw Error();
       return data;
     }catch{if(url.startsWith(speechRelay))relayRetryAfter=Date.now()+180000;}
   }
@@ -626,8 +637,7 @@ function bufferFor(track) {
       })
       .then(async data => {
         if (verified) {
-          const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-          const hex=Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('');
+          const hex=await sha256Hex(data);
           if(hex!==verified.recordingSha256) throw new Error('Audio differs from reviewed recording');
         }
         return context.decodeAudioData(data);
@@ -2330,8 +2340,14 @@ setInterval(() => {
   if (!touching) {timeline.value=startOf(status,status.current.id)+position;drawTime();}
 }, 250);
 // Recalculate display locally. Fetch a fresh playlist at most once a minute when idle.
-setInterval(()=>{if(!document.hidden && !listening)update();},60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!listening)update();});
+let idleChecked=performance.now();
+function idleUpdate(){
+  if(document.hidden||listening||performance.now()-idleChecked<59000)return;
+  idleChecked=performance.now();
+  update();
+}
+setInterval(idleUpdate,60000);
+document.addEventListener('visibilitychange',idleUpdate);
 let goldPairings = [];
 function showGoldChoice(track) {
   const panel = document.getElementById('gold-choice');

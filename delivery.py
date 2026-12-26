@@ -11,6 +11,9 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
+PCM_BYTES_PER_SECOND=24000*2
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -26,7 +29,7 @@ def convert(tool, source, target):
                    '-movflags', '+faststart', str(target)], check=True, timeout=20)
     decoded = subprocess.run(flags + ['-i', str(target), '-ac', '1', '-ar', '24000',
                               '-f', 's16le', 'pipe:1'], stdout=subprocess.PIPE, check=True, timeout=20)
-    if abs(len(decoded.stdout)/48000-span) > .09:
+    if abs(len(decoded.stdout)/PCM_BYTES_PER_SECOND-span) > .09:
         raise ValueError('AAC timing drift')
 
 
@@ -37,7 +40,14 @@ def eligible(clip):
 
 
 def publish(radio, tool, cache=None):
-    manifest = json.loads((radio/'manifest.json').read_bytes())
+    raw=(radio/'manifest.json').read_bytes()
+    manifest=json.loads(raw)
+    page=radio.parent/'index.html'
+    if page.is_file():
+        # station.py embeds the current manifest hash for clients seeing a stale cached manifest.
+        pointer=re.search(r"radio/edition-([a-f0-9]{64})[.]json",page.read_text(encoding='utf8'))
+        if not pointer or pointer[1]!=digest(raw) or (radio/('edition-'+pointer[1]+'.json')).read_bytes()!=raw:
+            raise ValueError('Live edition digest differs from manifest')
     editions = []
     speech = set()
     def add(clip):
@@ -55,13 +65,16 @@ def publish(radio, tool, cache=None):
                     add(reply)
     collect(manifest)
     current=speech.copy()
+    if any(not (radio/'audio'/(key+'.wav')).is_file() for key in current):
+        raise ValueError('Missing current speech')
     for f in radio.glob('edition-*.json'):
         payload=f.read_bytes()
-        if f.stem!='edition-'+digest(payload):
+        edition_id=digest(payload)
+        if f.stem!='edition-'+edition_id:
             continue
         doc=json.loads(payload)
         if doc.get('updated',0) >= manifest['updated']-6*3600:
-            editions.append(digest(payload))
+            editions.append(edition_id)
             collect(doc)
     dest=radio/'speech'
     dest.mkdir(exist_ok=True)
@@ -96,8 +109,6 @@ def publish(radio, tool, cache=None):
                 if stale.name not in used:
                     stale.unlink()
                     stale.with_suffix('.sha256').unlink(missing_ok=True)
-    if not current <= index.keys():
-        raise ValueError('Missing a current studio voice')
     data=dict(run=manifest['run'],updated=manifest['updated'],editions=editions,
               files=sorted(set(index.values())),audio=index)
     (radio/'delivery.json').write_text(json.dumps(data,separators=(',',':')),encoding='utf8')

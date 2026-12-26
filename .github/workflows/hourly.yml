@@ -66,13 +66,19 @@ jobs:
         run: python3 -I station.py
       - name: Encode and verify alternate speech
         continue-on-error: true
-        timeout-minutes: 5
+        id: speech
+        timeout-minutes: 10
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 -I delivery.py
+      - name: Report WAV-only delivery
+        if: steps.speech.outcome == 'failure'
+        run: |
+          echo "::warning::Speech compression failed. Publishing WAV audio."
+          python3 -c "import shutil; shutil.rmtree('site/radio/speech', ignore_errors=True)"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

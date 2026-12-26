@@ -20,3 +20,7 @@ broken=true
 assert.equal(await api.speechFile('first'),null)
 assert.equal(await api.speechFile('other'),null)
 console.log('PASS speech checksum rejection, alternate edge and WAV fallback signal')
+const stalled=runInNewContext(script+';({speechFile})',{...vars,fetch:()=>new Promise(()=>{})})
+const timer=setTimeout(()=>{},3000)
+try { assert.equal(await stalled.speechFile('first'),null) } finally { clearTimeout(timer) }
+console.log('PASS bounded stalled index fallback')
