@@ -1,34 +1,26 @@
 [
   {
-    "headline": "Boxing Day morning · coastal warning and possible North Irish Sea gales",
-    "publisher": "Ronaldsway Met Office",
-    "url": "https://weather.gov.im/",
+    "headline": "Boxing Day at sea · gale warning updated at 03:47 GMT",
+    "publisher": "UK Met Office",
+    "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast",
     "citations": [
       {
-        "label": "Ronaldsway Met Office · Amber coastal warning for 25 and 26 December",
-        "url": "https://weather.gov.im/"
-      },
-      {
-        "label": "Ronaldsway Met Office · North Irish Sea forecast, 21:45 GMT on 25 December",
-        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast"
-      },
-      {
-        "label": "UK Met Office · wider Irish Sea gale warning, 15:51 GMT on 25 December",
+        "label": "UK Met Office · Irish Sea gale warning at 03:47 UTC on 26 December 2026",
         "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast"
       },
       {
-        "label": "Tide Times · Douglas high water at 00:27 GMT on Boxing Day",
-        "url": "https://www.tidetimes.org.uk/douglas-tide-times-20261226"
+        "label": "Met Éireann · midnight forecast on 26 December for waters south of the Isle of Man",
+        "url": "https://www.met.ie/forecasts/marine-inland-lakes/sea-area-forecast"
       },
       {
-        "label": "Manx.News · report on the Ronaldsway overtopping warning",
-        "url": "https://www.manx.news/new-amber-weather-warning-issued/"
+        "label": "Ronaldsway Met Office · North Irish Sea, 21:45 GMT on 25 December, valid for 24 hours",
+        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast"
       },
       {
-        "label": "Isle of Man Steam Packet · live sailing status, check before travel",
+        "label": "Isle of Man Steam Packet Company · check your own departure with the operator",
         "url": "https://www.steam-packet.com/sailing-status"
       }
     ],
-    "summary": "If you’re heading near an exposed stretch of the Manx coast this Boxing Day morning, check Ronaldsway’s warnings first. Its amber warning for waves coming over sea defences was scheduled from half past ten on Christmas night through half past two on Boxing Day morning.\n\nWhy those hours, Kit?\n\nHigh water in Douglas is timed for twenty-seven minutes past midnight. Strong winds from the south or south west meant waves could carry debris ashore. The warning named Shore Road, Castletown promenade and northern parts of Douglas promenade, among other places.\n\nWhat about the North Irish Sea?\n\nIn its quarter-to-ten forecast on Christmas night, Ronaldsway said central parts of the North Irish Sea could see occasional gale force eight at first on Boxing Day. The wind was expected to turn westerly during the morning, force five to seven, with moderate or rough seas.\n\nAnd the UK Met Office had a gale warning for the wider Irish Sea as well. Can we tell people if their ferry is running?\n\nThat is the forecast, Ellie. Check with the Steam Packet before setting off. The sailing status page is where the operator gives updates for individual crossings."
+    "summary": "If you’re booked on a ferry to or from the Island this Boxing Day, there’s a new gale warning for the Irish Sea. At three forty-seven this morning, the UK Met Office warned of force eight winds turning westerly soon.\n\nKit, how close to the Island are we talking?\n\nIn its midnight forecast, Ireland’s weather service, Met Éireann, picked out the waters south of the Isle of Man for gales overnight and for part of Saturday morning.\n\nWhat about the northern Irish Sea?\n\nRonaldsway’s shipping forecast, issued at nine forty-five on Christmas night, put the chance of occasional gales in central waters early on Boxing Day. It forecast moderate or rough seas, with westerly winds of force five to seven during the morning.\n\nSo if I’ve a ticket, where do I check my crossing?\n\nGo straight to the Steam Packet’s sailing status page and look up your departure. A gale warning on its own can’t tell you whether your ferry will sail."
   }
 ]
