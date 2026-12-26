@@ -401,6 +401,11 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # Dated or superseded festive items. Hold from speech only, keep links for reference.
+    'https://www.iomtoday.co.im/sport/football/corinthians-and-st-johns-go-head-to-head-in-railway-cup-final-1181554',
+    'https://www.manxradio.com/news/isle-of-man-news/traditional-boxing-day-cammag-match-takes-place-this-afternoon/',
+    'https://www.manx.news/a-mild-christmas-day-could-break-records/',
+    'https://www.iomtoday.co.im/news/entertainment/hunt-the-wren-and-cammag-two-unusual-manx-traditions-returning-on-boxing-day-982023',
     # 25 Dec 2026: Headline guarantees participation. The report only expects it.
     'https://www.iomtoday.co.im/sport/cycling/rigid-turkey-race-will-include-three-members-of-the-cavendish-family-1180399',
     # 25 Dec 2026: Same Onchan election interview first published on 15 December.
