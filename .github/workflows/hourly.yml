@@ -18,16 +18,25 @@ jobs:
     outputs:
       build: ${{ steps.age.outputs.build }}
     steps:
-      - name: Skip a scheduled run while the edition on air is under 50 minutes old
+      - name: Build when the public edition is due or from an earlier Manx day
         id: age
         env:
           EVENT: ${{ github.event_name }}
+          TZ: Europe/Isle_of_Man
         run: |
           build=true
           if [ "$EVENT" = schedule ]; then
-            updated=$(curl -fsS --max-time 20 "https://marroccofella.github.io/manxer-radio/radio/manifest.json?due=$GITHUB_RUN_ID" | jq -r '.updated | floor' || true)
-            # An unreadable station is a reason to publish, not to wait.
-            if [[ "$updated" =~ ^[0-9]+$ ]] && (( $(date +%s) - updated < 3000 )); then build=false; fi
+            # Track dates are the Manx broadcast day in YYYY-MM-DD format.
+            # An unavailable or unrecognised edition should not delay a new build.
+            if edition=$(curl -fsS --max-time 20 "https://marroccofella.github.io/manxer-radio/radio/manifest.json?due=$GITHUB_RUN_ID" |
+              jq -er '[(.updated | floor), (.expires | floor), (.tracks[0].date // "")] | @tsv'); then
+              IFS=$'\t' read -r updated expires edition_day <<< "$edition"
+              read -r now manx_day < <(date '+%s %F')
+              if [[ "$updated" =~ ^[0-9]{1,12}$ && "$expires" =~ ^[0-9]{1,12}$ && "$edition_day" == "$manx_day" ]] &&
+                (( updated <= now && now - updated < 3000 && expires > now )); then
+                build=false
+              fi
+            fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "Scheduled publish needed: $build"
