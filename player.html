@@ -75,10 +75,10 @@
   #share-station{background:transparent;color:var(--accent);border-color:var(--border)}#share-result{display:block;font-size:.85rem}
   @media(max-width:520px){.programme{display:block}.programme>div{margin-top:8px}}
   /* Keep the station artwork. Listen starts directly with the edition. */
-  #intro-wrap{position:relative;width:min(100%,220px);aspect-ratio:9/16;margin:0 0 18px;border:1px solid var(--border);background:#000}
-  #intro{display:block;width:100%;height:100%;object-fit:cover}
-  @media(min-width:900px){.hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:28px;align-content:end}.hero>*{grid-column:1}#intro-wrap{grid-column:2;grid-row:1/span 6;align-self:center;margin:0}}
-  @media(max-width:45rem){#intro-wrap{width:min(46vw,170px);float:right;margin:0 0 10px 14px}}
+  #station-art-wrap{position:relative;width:min(100%,220px);aspect-ratio:9/16;margin:0 0 18px;border:1px solid var(--border);background:#000}
+  #station-art{display:block;width:100%;height:100%;object-fit:cover}
+  @media(min-width:900px){.hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:28px;align-content:end}.hero>*{grid-column:1}#station-art-wrap{grid-column:2;grid-row:1/span 6;align-self:center;margin:0}}
+  @media(max-width:45rem){#station-art-wrap{width:min(46vw,170px);float:right;margin:0 0 10px 14px}}
   /* Evidence label: says at a glance who stands behind what is on air. */
   #evidence{display:inline-block;margin:0 0 .9em;padding:.25em .7em;border:1px solid var(--border);color:var(--muted);font:600 .74rem ui-monospace,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
   #evidence[data-kind=unchecked]{color:var(--warn);border-color:#6b5a2a}#evidence[data-kind=reviewed]{color:var(--accent);border-color:#17603f}
@@ -149,7 +149,7 @@
   <section class="hero" aria-labelledby="station">
     <span class="signal" id="signal" role="status">Checking station</span>
     <h1 id="station">Manxer <span>Radio</span></h1>
-    <div id="intro-wrap"><img id="intro" src="./radio/intro/manxer-intro.jpg" alt=""></div>
+    <div id="station-art-wrap"><img id="station-art" src="./radio/intro/manxer-intro.jpg" alt=""></div>
     <p>Island news and classic records with Kit and Ellie, Manxer’s synthetic hosts. <a href="#jobs">Hear the latest jobs bulletin</a></p>
     <p><a id="gold-edition" href="./classic-gold.html">Play the original hits with Kit &amp; Ellie ↗</a></p>
     <div class="controls">
@@ -1224,6 +1224,14 @@ function skipSong(d, track, reason) {
   direct(startOf(d, after.id), true);
 }
 
+function startEdition(data,clock,heard){
+  if(!Array.isArray(data.lineup)||!data.lineup.length)return null;
+  const lineup=data.lineup.slice();
+  if(lineup.length>1 && lineup[0].kind==='ident' && heard.has(lineup[0].id))lineup.shift();
+  if(clock)lineup.unshift(clock);
+  return {...data,lineup};
+}
+
 async function connect(token) {
   try {
     for (let attempt = 0; attempt < 3 && token === session; attempt++) {
@@ -1343,7 +1351,7 @@ button.addEventListener('click', async () => {
     listening = true;
     show(status);
     await context.resume();
-    // A Manxer ident plays to the end before the news; a silent prime never delays it.
+    // Only a separately configured YouTube ident can delay the news. Silent priming runs alongside it.
     if (priming && INTRO_VIDEO) await priming;
     if(token===session && cursor)cursor.started=performance.now();
     if (token === session && !cursor) {
@@ -1352,11 +1360,8 @@ button.addEventListener('click', async () => {
       if(data.state==='on-air'){
         lastFullEdition=data;
         const clock=dueClock(data);
-        const lineup=data.lineup.slice();
-        // A restart in the same tab can go straight to the report after an already heard station ID.
-        if(lineup.length>1 && lineup[0].kind==='ident' && heardAt.has(lineup[0].id))lineup.shift();
-        if(clock)lineup.unshift(clock);
-        const edition={...data,lineup};
+        const edition=startEdition(data,clock,heardAt);
+        if(!edition)throw Error('No current programme');
         if (activeListener) {await nextCycle(token);return;}
         cursor={edition,position:0,started:performance.now()};
       }
