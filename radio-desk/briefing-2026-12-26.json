@@ -1,27 +1,35 @@
 [
   {
-    "headline": "Boxing Day crossings · Irish Sea outlook issued at 05:05 GMT",
-    "publisher": "UK Met Office",
-    "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast",
+    "headline": "Boxing Day · high water in Douglas and the updated coastal forecast",
+    "publisher": "Ronaldsway Met Office",
+    "url": "https://weather.gov.im/weather/rss5dayforecast",
     "citations": [
+      {
+        "label": "Ronaldsway Met Office · land forecast, 05:15 GMT on 26 December 2026",
+        "url": "https://weather.gov.im/weather/rss5dayforecast"
+      },
+      {
+        "label": "Ronaldsway Met Office · North Irish Sea, 05:15 GMT on 26 December",
+        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast"
+      },
+      {
+        "label": "TideTimes · Douglas on 26 December",
+        "url": "https://www.tidetimes.org.uk/douglas-tide-times-20261226"
+      },
+      {
+        "label": "Tideschart · Douglas on 26 December",
+        "url": "https://www.tideschart.com/Isle-of-Man/Douglas/Douglas/"
+      },
       {
         "label": "UK Met Office · Irish Sea forecast issued 05:05 UTC, 26 December 2026",
         "url": "https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast"
-      },
-      {
-        "label": "Met Éireann · midnight forecast on 26 December for waters south of the Isle of Man",
-        "url": "https://www.met.ie/forecasts/marine-inland-lakes/sea-area-forecast"
-      },
-      {
-        "label": "Ronaldsway Met Office · North Irish Sea, 21:45 GMT on 25 December, valid for 24 hours",
-        "url": "https://weather.gov.im/current-shipping-forecast/rsscurrentshippingforecast"
       },
       {
         "label": "Isle of Man Steam Packet Company · check your own departure with the operator",
         "url": "https://www.steam-packet.com/sailing-status"
       }
     ],
-    "summary": "The UK Met Office has updated its Irish Sea forecast for Boxing Day. From six this morning, it expects winds from the west or southwest, force six to gale force eight, easing to between four and six later.\n\nAnd closer to the Island?\n\nAt midnight, Met Éireann picked out the Irish Sea south of the Isle of Man for gales overnight and into the morning. Ronaldsway’s Christmas night forecast put the chance of occasional gales in central parts of the northern Irish Sea early today.\n\nSo what does that tell me about my ferry?\n\nThe forecast covers a stretch of sea. For your crossing, check the departure you’ve booked on the Steam Packet’s sailing status page."
+    "summary": "If you’re heading for the promenade in Douglas this Boxing Day, high tide is due at about a quarter to one this afternoon. Ronaldsway’s five fifteen forecast flags a risk of waves coming over the sea defences around high water.\n\nEven if the rain’s cleared by then?\n\nYes. The local forecast has the rain clearing around midday, but the wind staying fresh to strong. Out in the northern Irish Sea, Ronaldsway says there could be occasional gales in central waters. It expects the wind to turn west this morning.\n\nAnd what about the crossing?\n\nFor the Irish Sea, the UK Met Office forecasts winds from the west or southwest, force six to gale force eight, easing later. For your own sailing, check the departure on the Steam Packet’s sailing status page."
   },
   {
     "headline": "Tynwald in review · local servers and Microsoft cloud services",
