@@ -737,5 +737,44 @@
     ],
     "archiveDate": "2026-12-26",
     "archiveDigest": "80dd10dec364c504c196c0d1562b71642f3643706817daddc727a7bc1eb3c5d2"
+  },
+  {
+    "headline": "Sunday in Peel · how a polar bear looked into the lens",
+    "publisher": "Manx National Heritage",
+    "url": "https://manxnationalheritage.im/shop/product/wildlife-photographer-of-the-year/",
+    "summary": "There’s a polar bear looking straight down at you through a hole in the sea ice. That’s the picture Isle of Man Today used for its report on the wildlife photography exhibition in Peel.\n\nHang on. If the bear’s looking down, where’s the camera?\n\nUnderwater. The Natural History Museum tells the story behind Icy Window, by Audun Rikardsen. He spotted polar bear tracks near a seal’s breathing hole, drilled another hole for the camera and linked it to a motion sensor up on the ice.\n\nHow long before the bear had a look?\n\nEight hours. The judges gave it a highly commended rating in the animal portraits category.\n\nAnd when can we see the exhibition in Peel?\n\nThe House of Manannan is due to reopen after its Christmas break today, Sunday the twenty-seventh of December. The published hours are half past nine this morning to half past four this afternoon. Wildlife Photographer of the Year runs until the thirty-first of January.\n\nWhat would it cost for two adults and two children?\n\nThe family ticket is twenty-two pounds. Bought separately, two standard adult tickets at eight pounds each and two child tickets at four pounds each come to twenty-four pounds. So if both children pay that rate, the family saves two pounds.",
+    "citations": [
+      {
+        "url": "https://manxnationalheritage.im/shop/product/wildlife-photographer-of-the-year/",
+        "label": "Manx National Heritage · Wildlife Photographer of the Year dates, venue and booking"
+      },
+      {
+        "url": "https://manxnationalheritage.im/about-us/opening-times/",
+        "label": "Manx National Heritage · House of Manannan daily hours and Christmas closures"
+      },
+      {
+        "url": "https://manxnationalheritage.im/news/world-renowned-wildlife-photographer-of-the-year-exhibition-comes-to-the-house-of-manannan/",
+        "label": "Manx National Heritage · 2 November 2026 · exhibition admission rates and dates"
+      },
+      {
+        "url": "https://www.three.fm/island-info/events/2026/12/27/",
+        "label": "3FM · Peel listing for Sunday 27 December 2026"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/environment/wildlife-photographer-of-the-year-exhibition-comes-to-peel-981312",
+        "label": "Isle of Man Today · 16 December 2026 · local report illustrated with Icy Window"
+      },
+      {
+        "url": "https://www.nhm.ac.uk/wpy/gallery/2026-icy-window?tags=ed.current",
+        "label": "Natural History Museum · Icy Window by Audun Rikardsen · Animal Portraits, highly commended"
+      }
+    ],
+    "announcement": {
+      "key": "peel-photography-27dec",
+      "startsAt": "2026-12-27T04:00:00Z",
+      "endsAt": "2026-12-27T09:25:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
