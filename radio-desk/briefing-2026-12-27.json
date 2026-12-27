@@ -855,5 +855,36 @@
       "recap": "Around three thousand Manx businesses are being invited to give their views on trading and staffing. The survey is voluntary. It’s separate from the changes to registration rules coming in April."
     },
     "shortRepeats": true
+  },
+  {
+    "headline": "Douglas horse trams · why two January dates matter",
+    "publisher": "Department of Infrastructure",
+    "url": "https://www.gov.im/categories/business-and-industries/expressions-of-interest",
+    "summary": "You’ve been looking at the plans to bring the horse trams back along Douglas Promenade to the Sea Terminal. One date says the eighth of January. Another says the fifteenth. Which is it?\n\nBoth. Take the Department of Infrastructure’s search for a planning supervisor. The first date is for firms to say they’re interested. The second is for them to put in their quote.\n\nSo a firm waiting until the fifteenth to put its hand up could miss out?\n\nYes. The planning notice gives noon on Friday the eighth of January for expressions of interest, and noon the following Friday, the fifteenth, for submissions. Firms should check the latest notice on the government procurement portal.\n\nIsle of Man Today reported trial holes on Loch Promenade in November. Are these the contracts to lay the tracks?\n\nNo. These notices are for professional services. Alongside the planning work, Manx Radio reports the department wants a consultant to assess a wall along the route.\n\nI’d want to know what that means for getting along the Prom while the work’s on.\n\nThat’s the question I’d put to the department too. Neither of those January dates is a start date for digging up the road.",
+    "citations": [
+      {
+        "url": "https://www.gov.im/categories/business-and-industries/expressions-of-interest",
+        "label": "Isle of Man Government · expressions of interest, two Douglas Bay Horse Tram entries checked 27 December 2026"
+      },
+      {
+        "url": "https://www.tendersignal.co.uk/tender/83403242",
+        "label": "Planning supervisor quotation · published 21 December 2026, full buyer description reproduced by TenderSignal"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/government-seeks-consultants-and-planners-for-horse-tram-works/",
+        "label": "Manx Radio · 27 December 2026 at 11:07 GMT · planned engineering assessment and planning supervisor"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/work-begins-on-next-stage-of-ps3m-douglas-horse-tram-extension-971817",
+        "label": "Isle of Man Today · 11 November 2026 · earlier trial holes and separate construction tender"
+      }
+    ],
+    "announcement": {
+      "key": "douglas-horse-tram-tenders-27dec",
+      "startsAt": "2026-12-27T11:15:00Z",
+      "endsAt": "2026-12-27T23:50:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
