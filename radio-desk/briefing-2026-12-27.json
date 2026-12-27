@@ -32,39 +32,39 @@
     "shortRepeats": false
   },
   {
-    "headline": "Sunday coastal warning · Shore Road and Castletown in the afternoon",
+    "headline": "Sunday coastal warning · noon to 3pm on 27 December",
     "publisher": "Ronaldsway Met Office",
     "url": "https://weather.gov.im/",
-    "summary": "Ronaldsway’s yellow warning for waves coming over the coast runs until three on Sunday afternoon, the twenty-seventh of December.\n\nWhere does the forecast put the greatest risk this afternoon?\n\nShore Road in Rushen and Castletown promenade. The Met Office expects some waves to wash over the seafront and leave a little debris. It also lists Port Erin promenade and Fenella Beach in Peel, to a lesser extent.\n\nDoes the warning give an exact time for Castletown?\n\nNo. A quarter to two this afternoon is the Met Office’s rough guide for high water. It doesn’t give a separate time for Castletown. The tide tables linked with this report are for Peel and Port Erin.",
+    "summary": "Noon to three this afternoon. That’s the window for Sunday’s yellow coastal warning in the update from the Ronaldsway Met Office at a quarter past seven this morning.\n\nWhere are waves most likely to come over the seafront?\n\nShore Road in Rushen and Castletown promenade. The Met Office expects some water and a little debris to come over in places. It also names Port Erin promenade and Fenella Beach in Peel, to a lesser extent.\n\nWhat’s bringing the water over?\n\nA high spring tide and a fresh to strong southwesterly wind. The warning gives roughly a quarter to two for high water.\n\nI’ve seen half past one for Peel. Is that a different tide?\n\nThat’s the same afternoon tide. Two tide tables for Peel put high water at one twenty-seven and one thirty-one. Those are predictions for Peel. The warning covers the full three hours, from noon until three on Sunday the twenty-seventh of December.",
     "citations": [
       {
         "url": "https://weather.gov.im/",
-        "label": "Ronaldsway Met Office · yellow coastal warning issued 26 December at 14:45 GMT"
-      },
-      {
-        "url": "https://www.tidetimes.org.uk/peel-tide-times-20261227",
-        "label": "TideTimes · Peel predictions for 27 December 2026"
+        "label": "Ronaldsway Met Office · updated 27 December 2026 at 07:15 GMT · warning valid 12:00 to 15:00 GMT"
       },
       {
         "url": "https://www.tideschart.com/Isle-of-Man/Peel/Peel/",
-        "label": "Tideschart · rolling Peel table checked 26 December 2026 for 27 December · 01:10 and 13:27 GMT"
+        "label": "Tideschart · Peel, Sunday 27 December 2026 · high water forecast at 13:27 GMT"
       },
       {
-        "url": "https://www.tidetimes.org.uk/port-erin-tide-times-20261227",
-        "label": "TideTimes · Port Erin predictions for 27 December 2026"
+        "url": "https://www.tidetimes.org.uk/peel-tide-times-20261227",
+        "label": "TideTimes · Peel, Sunday 27 December 2026 · high water forecast at 13:31 GMT"
       },
       {
-        "url": "https://www.manx.news/weather-warning-for-sunday/",
-        "label": "Manx.News · 26 December · reporting the same Met Office warning"
+        "url": "https://www.manxradio.com/news/isle-of-man-news/yellow-weather-warning-remains-in-place-until-3pm/",
+        "label": "Manx Radio · 27 December at 06:39 GMT · earlier report on the affected seafronts and 15:00 end time"
+      },
+      {
+        "url": "https://www.manx.news/cloud-cover-but-mostly-dry/",
+        "label": "Manx.News · 27 December · coastal warning in the Sunday forecast"
       }
     ],
     "announcement": {
       "key": "coastal-27dec-afternoon",
-      "startsAt": "2026-12-27T01:00:00Z",
+      "startsAt": "2026-12-27T07:15:00Z",
       "endsAt": "2026-12-27T15:00:00Z",
       "maxPlays": 3,
       "gapMinutes": 30,
-      "recap": "Ronaldsway’s yellow warning runs until three on Sunday afternoon. Around the afternoon high tide, waves could come over Shore Road in Rushen and Castletown promenade and leave some debris."
+      "recap": "The Ronaldsway Met Office has a yellow coastal warning for Sunday from noon until three this afternoon. Waves could wash over Shore Road in Rushen and Castletown promenade, and to a lesser extent Port Erin promenade and Fenella Beach in Peel. There may be a little debris."
     },
     "shortRepeats": true
   },
