@@ -126,6 +126,7 @@ def headline_segments(items,today,hour=0,history=None):
                 end_on_story(tail,history,hour)
                 group[1:]=tail
         lines=[]
+        boundaries=[]
         if not n:
             lines.append(("The island headlines. Manxer hasn't checked them yet.",
                           "Here’s the press round-up. These reports await our own checks.",
@@ -133,6 +134,7 @@ def headline_segments(items,today,hour=0,history=None):
         prev=None
         detailed={id(a) for a in sorted((x for x in reversed(group) if x.get('exchange')),key=lambda v:v.get('method')!='Business report')[:2]}
         for j,a in enumerate(group):
+            if j:boundaries.append(len(lines))
             prefix=''
             if not j:prefix=frames[(hour+n)%len(frames)].format(publisher)+' '
             elif a.get('category')!=prev and not a.get('exchange'):
@@ -162,7 +164,7 @@ def headline_segments(items,today,hour=0,history=None):
                    citations=[dict(label=f"{a['publisher']}: {a['title']}",url=a['url'],date=a.get('date') or today) for a in group],
                    depth=[a['title'] for a in group if id(a) in detailed],
                    relatedSources=[c for a in group if id(a) in detailed for c in a.get('relatedSources',[])],
-                   script=turns)
+                   script=turns,topicBreaks=boundaries)
 
 # Dated, manually written local business coverage. Never substitute a company's publicity copy.
 class BusinessReport(NamedTuple):
@@ -257,12 +259,16 @@ def render_groups(items,day,hour,library=False,history=None):
     clips=[]
     for meta in headline_segments(items,day,hour,history):
         script=meta.pop('script')
+        breaks=meta.pop('topicBreaks')
         if library:meta['onDemand']=True
-        directed=[(speaker,line,'Ask the other presenter directly. Pause for the reply.' if line.endswith('?') else
-                   'Answer the question straight away, then ease into the detail.' if n and script[n-1][1].endswith('?') else
-                   'Conversational newsroom pace. A small reset at a change of subject. Take time over dates and place names.')
+        directed=[(speaker,line,turn_direction(speaker,line,script[n-1][1] if n and n not in breaks else ''))
                   for n,(speaker,line) in enumerate(script)]
-        try:clips.append(render(meta,directed))
+        try:
+            try:clips.append(render_topics(meta,directed,breaks))
+            except (ValueError,OSError,HTTPException,wave.Error):
+                if not breaks:raise
+                # A failed short take should not prevent the whole edition from airing.
+                clips.append(render(meta,directed))
         except (ValueError,OSError,HTTPException,wave.Error):
             if not meta['depth']:raise
             # A long take can be rejected. Retry as plain attributed headlines.
@@ -1249,6 +1255,42 @@ def news(now, retry_before=None):
 
 def encode(obj):
     return json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
+
+def turn_direction(host,line,previous):
+    if line.rstrip().endswith('?'):
+        return ('Ask with quiet curiosity. Lift one key word, then give Ellie room.' if host=='Kit' else
+                'Ask Kit as a colleague. A small change of pitch on the point in question, then wait.')
+    if previous.rstrip().endswith('?'):
+        return ('Answer Ellie in a low, relaxed register. Land the answer first. Breathe before the detail.' if host=='Kit' else
+                'Let the question land, then answer Kit warmly and directly. Ease back for the explanation.')
+    return ('Measured and reflective. Let the final word settle before the next thought.' if host=='Kit' else
+            'Warm, clear and unhurried. Vary the stress, with a gentle fall at the full stop.')
+
+def render_topics(meta,script,breaks):
+    """Keep a single source credit but give independent stories an audible boundary."""
+    if not breaks:return render(meta,script)
+    gap=0.72
+    bounds=[0,*breaks,len(script)]
+    key=hashlib.sha256(encode(['group-v1',gap,script,bounds,HOSTS,GEMINI_MODEL,GEMINI_STYLE,HOST_DELIVERY])).hexdigest()
+    clip=CACHE/(key+'.wav')
+    if not clip.exists():
+        parts=[]
+        for a,b in zip(bounds,bounds[1:]):
+            take=render({},script[a:b])
+            with wave.open(str(CACHE/(take['id']+'.wav')),'rb') as src:
+                if (src.getnchannels(),src.getsampwidth(),src.getframerate())!=(1,2,SAMPLE_RATE):
+                    raise ValueError('Unexpected headline format')
+                parts.append(src.readframes(src.getnframes()))
+        data=bytes(2*round(SAMPLE_RATE*gap)).join(parts)
+        if len(data)>2*SAMPLE_RATE*120:raise ValueError('Long headline block')
+        tmp=clip.with_suffix('.part')
+        with wave.open(str(tmp),'wb') as dst:
+            dst.setparams((1,2,SAMPLE_RATE,0,'NONE','not compressed'))
+            dst.writeframes(data)
+        tmp.replace(clip)
+    with wave.open(str(clip),'rb') as src:
+        duration=src.getnframes()/src.getframerate()
+    return dict(meta,id=key,duration=duration)
 
 def render(meta, script, host='Kit'):
     key = hashlib.sha256(encode([script,host,HOSTS,GEMINI_MODEL,GEMINI_STYLE,HOST_DELIVERY])).hexdigest()
@@ -2363,6 +2405,41 @@ def record_intro(song,story,hour):
 def feature_safe(tracks):
     return all(any(x.get('sourceGroup') for x in tracks[i+1:]) for i,t in enumerate(tracks) if t.get('kind')=='feature')
 
+HARBOUR_SHA='65bba0b352808a6c490f6d0c5d8a8d80b68428fe309249ba3dd4ce995667c6c0'
+HARBOUR=dict(id='original-'+HARBOUR_SHA[:12],kind='music',song='Harbour Lights',artist='Manxer Radio',
+             style='orchestral piano pop',original=True,duration=95,
+             audioUrl='./radio/licensed/harbour-lights.mp3',source='./radio/licensed/harbour-lights.mp3')
+EDIT_STYLES={'George Street Shuffle':'swing jazz','Sidewalk Shade':'laid-back jazz',
+             'Adding the Sun':'electronic chill-out','Highlight Reel':'driving instrumental rock',
+             'Jingle Bells':'festive instrumental'}
+
+def station_edit(key,backup,alts):
+    # Match the arrangement first. Never pass off a station piece as a cover.
+    if key in ('music','history','future','time','road','rail','aviation','sea','school','office'):
+        return HARBOUR.copy()
+    if key in ('post','move','telephone','housing') and 'Highlight Reel' in alts:
+        backup='Highlight Reel'
+    if backup in alts:
+        return dict(alts[backup],style=EDIT_STYLES.get(backup,alts[backup].get('style') or 'instrumental music'))
+
+def alternative_takes(track):
+    return list(track.get('alternativeLinks',{}).values())
+
+def alternative_links(edit):
+    title=edit['song']
+    tune=f"{title}, {edit['style']} from {edit['artist']}."
+    lines={'background':f"Manxer’s in the background. We’ve switched from YouTube to {tune} Bring Manxer back on screen and tap Try original to give the video another go.",
+           'unavailable':f"YouTube couldn’t play that here. Here’s {tune} You can tap Try original, or open the song on YouTube."}
+    links={}
+    for reason,line in lines.items():
+        host='Ellie' if reason=='background' else 'Kit'
+        try:
+            links[reason]=render(dict(kind='link',title=title,lines=[line]),[(host,line,
+                'Friendly, matter of fact. Pause before the title and soften the last sentence.')],host)
+        except (OSError,ValueError,HTTPException,wave.Error):
+            print('::warning::Station music explanation unavailable',reason)
+    return links
+
 def select_music(tracks,library,manifest,state,hour):
     alts={s['alternative']['song']:s['alternative'] for s in manifest['tracks']+manifest.get('jukebox',[]) if s.get('alternative')}
     last=state.setdefault('music',{})
@@ -2370,7 +2447,8 @@ def select_music(tracks,library,manifest,state,hour):
         key=cue_topic(t)
         if not key:return
         _,_,backup,choices=next(row for row in MUSIC if row[0]==key)
-        if backup not in alts:return
+        edit=station_edit(key,backup,alts)
+        if not edit:return
         for r in sorted(choices,key=lambda c:last.get(c['video'],-100)):
             if hour-last.get(r['video'],-100)<8:continue
             title=cue_title(t)
@@ -2378,7 +2456,7 @@ def select_music(tracks,library,manifest,state,hour):
             reason=f'Chosen for “{title}” · {key}.'
             return dict(r,kind='music',following=t['title'],cueHeadline=title,theme=key,cueKind=kind,
                         cueSource=t['citations'][-1]['url'] if kind=='vacancy' else t['source'],selectionReason=reason,
-                        alternative=dict(alts[backup],theme=key,reason=reason))
+                        alternative=dict(edit,theme=key,reason=reason))
     def options(tracks):
         elapsed=list(accumulate((x['duration'] for x in tracks),initial=0))
         # Aim for two minutes of speech. Short editions can play one record after 90 seconds
@@ -2426,6 +2504,11 @@ def select_music(tracks,library,manifest,state,hour):
             except (OSError,ValueError,HTTPException,wave.Error):continue
             choices[song['video']]=song
     manifest['jukebox']=list(choices.values())[:8]
+    links={}
+    for song in [*tracks,*manifest['jukebox']]:
+        if not song.get('video') or not (edit:=song.get('alternative')):continue
+        if edit['id'] not in links:links[edit['id']]=alternative_links(edit)
+        song['alternativeLinks']=links[edit['id']]
 
 
 
@@ -2519,7 +2602,9 @@ def released_briefing(day,folder=None):
             reports.append(dict(title=row['headline'],publisher=row['publisher'],source=row['url'],
                                 citations=refs,date=day,hosts='Kit and Ellie',briefingHash=digest,copyDigest=hashlib.sha256(row['summary'].encode()).hexdigest(),
                                 category=category(row['headline'],source=row['publisher']),
-                                script=[(('Kit','Ellie')[n%2],line,'Conversational reporting. Keep dates and conditions clear.')
+                                script=[(('Kit','Ellie')[n%2],line,
+                                         'Conversational reporting. Keep dates and conditions clear.' if row.get('archiveDate')
+                                         else turn_direction(('Kit','Ellie')[n%2],line,turns[n-1] if n else '')+' Keep dates and conditions clear.')
                                         for n,line in enumerate(turns)]))
             if row.get('format')=='explainer':
                 reports[-1]['explainer']=True
@@ -2736,6 +2821,10 @@ def main():
             tracks.insert(places[-1],feature)
     add_discussions(tracks,state,hour)
     library.extend(archive)
+    music=Path(__file__).with_name('harbour-lights.mp3').read_bytes()
+    if hashlib.sha256(music).hexdigest()!=HARBOUR_SHA:raise ValueError('Station edit differs')
+    (RADIO/'licensed').mkdir(exist_ok=True)
+    (RADIO/'licensed'/'harbour-lights.mp3').write_bytes(music)
     select_music(tracks,library,manifest,state,hour)
     # The publisher requires a nonempty library. A reference (not a second render)
     # preserves on-demand access in sparse hours. Stable keys prevent automatic replay.
@@ -2786,6 +2875,7 @@ def main():
                     if not re.fullmatch('[a-f0-9]{64}',intro['id']):raise ValueError('Invalid introduction audio')
                     keep.add(intro['id']+'.wav')
                 variants=list(t.get('discussion',{}).values())
+                variants.extend(alternative_takes(t))
                 if recap:=t.get('announcementRecap'):
                     variants.append(recap)
                 for variant in variants:

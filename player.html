@@ -679,7 +679,7 @@ function bufferFor(track) {
     }) : null;
     buffers.set(key, Promise.all([main,lead ? decode(clip(lead)) : null,debate]).then(([body,opening,after]) => {
         if(after) {
-          const gap=Math.round(body.sampleRate*.22);
+          const gap=Math.round(body.sampleRate*.44);
           const mix=context.createBuffer(body.numberOfChannels,body.length+gap+after.length,body.sampleRate);
           for(let i=0;i<body.numberOfChannels;i++){
             mix.copyToChannel(body.getChannelData(i),i);
@@ -709,6 +709,9 @@ function resetMusic() {
   if (musicVisibility) document.removeEventListener('visibilitychange',musicVisibility);
   musicVisibility=null;
   masterStartedAt=null;
+  if(switchVoice){switchVoice.onended=null;try{switchVoice.stop();}catch{}switchVoice.disconnect();switchVoice=null;}
+  const switchNote=document.getElementById('song-skipped');
+  if(switchNote.dataset.alternative){switchNote.hidden=true;switchNote.replaceChildren();delete switchNote.dataset.alternative;}
   clearTimeout(studioTimer);
   clearTimeout(studioStartup);
   clearTimeout(studioSkip);
@@ -731,7 +734,16 @@ function resetMusic() {
 
 let studioPlayer, studioTimer, studioStartup, studioSkip, studioAPI, cursor = null, held = false;
 const studioStatus = document.getElementById('studio-status');
-let masterStartedAt=null, musicVisibility=null;
+let masterStartedAt=null, musicVisibility=null, retrySession=-1;
+let lastBoundary=null, switchVoice=null;
+function topicDelay(next,offset=0) {
+  if(!lastBoundary || offset>.05)return 0;
+  const gap=next.bulletinHash && !lastBoundary.jobs ? .48 : next.kind==='link' ? .38 : .85;
+  return Math.max(0,gap-(performance.now()-lastBoundary.at)/1000);
+}
+function endTopic(t) {
+  lastBoundary={at:performance.now(),jobs:!!t.bulletinHash};
+}
 let updateWatermark=0;
 const airedUpdates=new Set();
 try {
@@ -742,6 +754,10 @@ try {
   }
 } catch {}
 function rememberStory(item,enough=true) {
+  if(enough && item.announcement && item.shortRepeats && item.announcementRecap && !item.isRecap &&
+      ![...(activeListener?profileHistory():guestNoticeHistory).keys()].some(k=>k.startsWith('notice:'))) {
+    nextHeadlines=Date.now()+HEADLINE_INTERVAL;
+  }
   if(enough)completeProfileTrack(item);
   if (activeListener && !enough) return;
   airedUpdates.add(item.id);
@@ -1001,6 +1017,7 @@ async function rebaseCursor() {
 // Stop, seek and another user selection all invalidate the session token.
 async function introduceRecord(d, measured, token) {
   const song=d.current, intro=song.presenterIntro;
+  if(document.hidden || retrySession===token)return playStudio(d,measured,token);
   const previous=d.lineup[d.lineup.findIndex(t=>t.id===song.id)-1];
   if (!intro || d.offset>2 || !previous || previous.title!==song.following || !heardWithin(previous,10)) {
     return playStudio(d,measured,token);
@@ -1018,7 +1035,7 @@ async function introduceRecord(d, measured, token) {
   try {
     const audio=await bufferFor(intro);
     if(!valid()){ releaseBuffer(intro); return; }
-    if(document.hidden && song.alternative)bufferFor(song.alternative).catch(()=>{});
+    if(document.hidden){releaseBuffer(intro);start();return;}
     const node=context.createBufferSource();
     node.buffer=audio;
     node.connect(gain);
@@ -1031,7 +1048,7 @@ async function introduceRecord(d, measured, token) {
       if(playback===node)playback=null;
       start();
     };
-    node.start();
+    node.start(context.currentTime+topicDelay(intro));
   } catch {
     if(valid())start();
   }
@@ -1048,10 +1065,75 @@ async function playStudio(d, measured, token) {
   studioStatus.textContent = track.audioUrl ? 'Loading the full station recording…' : 'Connecting to ' + track.provider + ' on YouTube…';
   let finished = false;
   let attemptedMaster=false;
-  async function playFullMaster(position, recording=track) {
+  let switched=false;
+  function offerOriginal(recording,reason) {
+    const note=document.getElementById('song-skipped');
+    const retry=document.createElement('button'),open=document.createElement('a');
+    retry.type='button';
+    retry.textContent='Try original';
+    retry.onclick=()=>{
+      if(!stillHere() || finished || document.hidden)return;
+      direct(startOf(d,track.id),false,true);
+    };
+    open.href='https://www.youtube.com/watch?v='+encodeURIComponent(track.video);
+    open.target='_blank';open.rel='noopener';open.textContent='Open in YouTube';
+    open.onclick=()=>{if(stillHere())button.click();};
+    note.dataset.alternative='yes';
+    note.replaceChildren(reason+' Instead of '+track.artist+' — '+track.song+', '+recording.song+' · '+(recording.style || recording.artist)+'. ',retry,' ',open);
+    note.hidden=false;
+  }
+  async function playFullMaster(position, recording=track, reason='') {
     attemptedMaster=true;
     try {
-      const audio=await bufferFor(recording);
+      let audio;
+      if(recording!==track) {
+        const link=track.alternativeLinks?.[reason===LOCKED?'background':'unavailable'];
+        // Cached editions can predate presenter explanations.
+        offerOriginal(recording,reason);
+        studioStatus.textContent='Switching to station music…';
+        speechClock={id:track.id,offset:0,time:context.currentTime,scale:0};
+        const [voice,edit]=await Promise.all([
+          link ? bufferFor(link).catch(()=>null) : null,bufferFor(recording)]);
+        if(!stillHere() || finished) {
+          if(link)releaseBuffer(link);
+          releaseBuffer(recording);
+          return;
+        }
+        audio=edit;
+        current.textContent=recording.song;
+        meta.textContent=[recording.artist,recording.style,recording.composer].filter(Boolean).join(' · ');
+        source.hidden=false;source.href=recording.source;
+        source.textContent=recording.original?'Station recording':'Recording and composer credit';
+        companionWrap.hidden=true;
+        const label=document.getElementById('evidence');
+        label.dataset.kind='';
+        label.textContent=recording.original?'Music · Manxer original · AI-generated':'Music · station edit · CC BY 4.0';
+        musicNote.textContent=recording.reason || '';
+        if(navigator.mediaSession && typeof MediaMetadata==='function') navigator.mediaSession.metadata=new MediaMetadata({title:recording.song,artist:recording.artist,album:'Manxer Radio'});
+        if(voice) {
+          const handover=context.createBufferSource();
+          handover.buffer=voice;
+          handover.connect(gain);
+          switchVoice=handover;
+          studioStatus.textContent=link.lines.join(' ');
+          // Schedule both sources together. A background tab can delay onended events.
+          const when=context.currentTime+Math.max(.24,topicDelay(link));
+          handover.onended=()=>{
+            handover.disconnect();releaseBuffer(link);
+            if(switchVoice===handover)switchVoice=null;
+            if(stillHere() && !finished){
+              studioStatus.textContent='Station music · '+recording.song;
+              logSong(recording,'station alternative · '+recording.style);
+            }
+          };
+          handover.start(when);
+          position=-(when-context.currentTime+voice.duration+.34);
+        } else {
+          studioStatus.textContent='Station music · '+recording.song+' · spoken explanation unavailable';
+          logSong(recording,'station alternative · spoken explanation unavailable');
+          position=-topicDelay({kind:'link'});
+        }
+      } else audio=await bufferFor(recording);
       if (!stillHere() || finished) return;
       const node=context.createBufferSource();
       node.buffer=audio;
@@ -1062,28 +1144,23 @@ async function playStudio(d, measured, token) {
       canvas.parentElement.hidden=false;
       masterStartedAt=context.currentTime-position;
       node.onended=()=>{masterStartedAt=null;node.disconnect();releaseBuffer(recording);finish(false);};
-      node.start(0,Math.min(position,audio.duration));
-      studioStatus.textContent='Playing · '+recording.artist+' — '+recording.song;
-      if (recording!==track) {
-        current.textContent=recording.song;
-        meta.textContent=recording.artist+(recording.composer ? ' · music by '+recording.composer : '')+' · Manxer radio edit · CC BY 4.0';
-        source.hidden=false;source.href=recording.source;source.textContent='Recording and composer credit';
-        companionWrap.hidden=true;
-        const label=document.getElementById('evidence');
-        label.dataset.kind='';label.textContent='Music · station edit · CC BY 4.0';
-        musicNote.textContent=(recording.reason ? recording.reason+' ' : '')+'Standing in for '+track.artist+' — '+track.song+', which plays from YouTube when the page is open and YouTube allows it.';
-        studioStatus.textContent='Playing the station alternative · '+recording.song;
-        if(navigator.mediaSession && typeof MediaMetadata==='function') navigator.mediaSession.metadata=new MediaMetadata({title:recording.song,artist:recording.artist,album:'Manxer Radio'});
-        logSong(recording,'royalty-free alternative playing');
+      node.start(context.currentTime+Math.max(0,-position),Math.max(0,Math.min(position,audio.duration)));
+      if(recording===track)studioStatus.textContent='Playing · '+recording.artist+' — '+recording.song;
+    } catch {
+      if(stillHere() && !finished) {
+        finished=true;resetMusic();
+        skipSong(d,track,'Station recording or spoken introduction unavailable.');
       }
-    } catch {if (stillHere() && !finished) finish(true);}
+    }
   }
   function finish(blocked,code) {
-    if (!stillHere() || finished) return;
+    if (!stillHere() || finished || (blocked && switched)) return;
     if (blocked && !attemptedMaster && track.alternative) {
+      switched=true;
+      const reason=typeof code==='string'?code:'YouTube couldn’t play this video here.';
       logSong(track,'switching to station music · '+(typeof code==='string' ? code : code ? 'YouTube error '+code : 'YouTube unavailable'));
       resetMusic();
-      playFullMaster(0,track.alternative);
+      playFullMaster(0,track.alternative,reason);
       return;
     }
     finished = true;
@@ -1097,6 +1174,7 @@ async function playStudio(d, measured, token) {
       skipSong(d, track, reason);
       return;
     }
+    endTopic(track);
     startUpdate().then(started=>{if(!started && token===session) direct(startOf(d,d.next.id),true);});
   }
   if (track.audioUrl) {
@@ -1114,7 +1192,7 @@ async function playStudio(d, measured, token) {
     studioStartup = setTimeout(() => finish(true, 'YouTube did not start.'),15000);
     // Give someone looking at the page a moment to press Play; never wait on a locked screen.
     const handsFree = reason => {
-      if (!stillHere() || finished) return;
+      if (!stillHere() || finished || attemptedMaster) return;
       clearTimeout(studioStartup);
       if (document.hidden) return finish(true, LOCKED);
       if (studioPlayer?.getPlayerState?.()===1) return;
@@ -1130,7 +1208,7 @@ async function playStudio(d, measured, token) {
       const index = (deck.getPlaylist?.() || []).indexOf(track.video);
       const usePlaylist = index >= 0;
       deckHandlers = {
-        state: e => { if (!stillHere() || finished) return;
+        state: e => { if (!stillHere() || finished || attemptedMaster) return;
           const videoId = deck.getVideoData?.().video_id;
           const onThisSong = videoId === track.video;
           // The playlist advances by itself when a song ends, sometimes before reporting the end.
@@ -1148,7 +1226,7 @@ async function playStudio(d, measured, token) {
           }
           if (e.data===2 && document.hidden) finish(true, LOCKED);
         },
-        blocked: () => { wasBlocked = true; logSong(track, 'browser blocked autoplay — needs a tap'); showDeck(); handsFree('Your browser needs a tap to start this YouTube song.'); },
+        blocked: () => { if(!stillHere() || finished || attemptedMaster)return; wasBlocked = true; logSong(track, 'browser blocked autoplay — needs a tap'); showDeck(); handsFree('Your browser needs a tap to start this YouTube song.'); },
         error: e => finish(true, e.data)
       };
       showDeck();
@@ -1208,7 +1286,7 @@ async function streamMusic(data, measured, token) {
 
 // A YouTube embed cannot start by itself on a locked phone, and some browsers block it
 // without a fresh tap. Keep the programme hands-free: note the song, then carry on.
-const LOCKED = 'The screen is locked, and YouTube songs need the page open to play.';
+const LOCKED = 'Manxer went into the background. YouTube needs the page visible here.';
 function followingSegment(d) {
   const i = d.lineup.findIndex(t => t.id === d.next.id);
   return d.lineup[(i + 1) % d.lineup.length];
@@ -1217,7 +1295,9 @@ const youtubeOnly = track => Boolean(track?.video && !track.audioUrl);
 function prefetchAhead(d) {
   if (d.next.kind !== 'music') bufferFor(d.next).catch(() => {});
   else if (youtubeOnly(d.next)) {
-    if(d.next.presenterIntro)bufferFor(d.next.presenterIntro).catch(()=>{});
+    if(!document.hidden && d.next.presenterIntro)bufferFor(d.next.presenterIntro).catch(()=>{});
+    const voice=d.next.alternativeLinks?.[document.hidden?'background':'unavailable'];
+    if(voice)bufferFor(voice).catch(()=>{});
     // Screen off: YouTube can't play, so have the station's own short edit ready instead.
     if (document.hidden && d.next.alternative) bufferFor(d.next.alternative).catch(() => {});
     // Have the segment after the song ready in case the song has to be skipped.
@@ -1267,7 +1347,10 @@ async function connect(token) {
       show(data);
       if (data.state !== 'on-air') break;
       if (activeListener && data.personal && !steering() && (data.preferenceVersion!==listenerPreferenceVersion || (syncMode && listeningKeys(data.current).length && !eligibleForListener(data.current,activeListener,profileHistory(),Date.now())))) {await nextCycle(token);return;}
-      if (!canHearNotice(data.current,Date.now())) {recheckAnnouncement(token);return;}
+      if (!canHearNotice(data.current,Date.now()) || (data.current.shortRepeats && !data.current.isRecap &&
+          (activeListener?profileHistory():guestNoticeHistory).has(listeningKeys(data.current)[0]))) {
+        recheckAnnouncement(token);return;
+      }
       markHeard(data.current);
       if (data.current.kind !== 'music') refreshDeck(data);
       if (data.current.video) {
@@ -1305,6 +1388,7 @@ async function connect(token) {
         if(playback===node)playback=null;
         if (data.current.kind === 'music') releaseBuffer(data.current);
         if (token !== session || !listening) return;
+        endTopic(data.current);
         if (speech) rememberStory(data.current,offset <= media.duration*.35);
         if (data.current.id===data.lineup.at(-1)?.id) {nextCycle(token);return;}
         if (data.next.kind==='music' && (!musicFits(data,data.next) || dueClock(data))) {
@@ -1316,13 +1400,14 @@ async function connect(token) {
         direct(startOf(data,data.next.id),true);
       };
       playback = node;
-      if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime,scale:data.current.duration/media.duration};
-      if (!canHearNotice(data.current,Date.now())) {node.disconnect();playback=null;recheckAnnouncement(token);return;}
+      const delay=topicDelay(data.current,clockOffset);
+      if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime+delay,scale:data.current.duration/media.duration};
+      if (!canHearNotice(data.current,Date.now()+delay*1000)) {node.disconnect();playback=null;recheckAnnouncement(token);return;}
       if(cursor){
         cursor.position=startOf(data,data.current.id)+clockOffset;
         cursor.started=performance.now();
       }
-      node.start(0, offset);
+      node.start(context.currentTime+delay, offset);
       prefetchAhead(data);
       return;
     }
@@ -1340,6 +1425,7 @@ button.addEventListener('click', async () => {
   session++;
   if (listening) {
     listening = false;
+    lastBoundary=null;
     document.getElementById('song-skipped').hidden = true;
     cancelPrime?.();
     setPlaybackSession(false);
@@ -1378,6 +1464,7 @@ button.addEventListener('click', async () => {
       context.createMediaElementSource(musicPlayer).connect(gain);
     }
     listening = true;
+    nextHeadlines=Date.now()+HEADLINE_INTERVAL;
     show(status);
     await context.resume();
     if (token!==session || !listening)return;
@@ -1547,7 +1634,7 @@ function selectListenerProgramme(edition, profile, now, wanted, canPlayMusic) {
     const recap=previous && (t.shortRepeats || previous[2]%2===1) && t.announcementRecap;
     if(previous && t.shortRepeats && !recap)continue;
     if (recap) {
-      const version={...t,...recap,title:t.title+' · recap'};
+      const version={...t,...recap,isRecap:true,title:t.title+' · recap'};
       for(const k of ['discussion','discussionTopic','reportDuration','moods','moodLinks','moodReadings','script','summary','transcript'])
         delete version[k];
       delete version.copyDigest;
@@ -1654,7 +1741,8 @@ function completeProfileTrack(track) {
 }
 function canHearNotice(t,now) {
   if (!t.announcement) return true;
-  return eligibleForListener(t,activeListener||{area:''},activeListener?profileHistory():guestNoticeHistory,now);
+  const history=activeListener?profileHistory():guestNoticeHistory;
+  return eligibleForListener(t,activeListener||{area:''},history,now);
 }
 function recheckAnnouncement(token) {
   cursor=null;
@@ -2131,9 +2219,9 @@ let touching = false, rundownPicked = false;
 let speechClock=null;
 function currentPosition() {
   if (held) return status.offset;
-  if (masterStartedAt!==null) return Math.min(status.current.duration, context.currentTime-masterStartedAt);
+  if (masterStartedAt!==null) return Math.min(status.current.duration, Math.max(0,context.currentTime-masterStartedAt));
   if (listening && speechClock?.id===status.current.id) {
-    return Math.min(status.current.duration,speechClock.offset+(context.currentTime-speechClock.time)*speechClock.scale);
+    return Math.min(status.current.duration,speechClock.offset+Math.max(0,context.currentTime-speechClock.time)*speechClock.scale);
   }
   if (studioPlayer?.getPlayerState?.()===1) return studioPlayer.getCurrentTime();
   return Math.min(status.current.duration,status.offset+(performance.now()-statusTime)/1000);
@@ -2236,6 +2324,13 @@ function renderDirector(d) {
   document.getElementById('play-mode').textContent = cursor ? 'Your programme position' : 'Following the live schedule';
   if (!touching) {timeline.value=startOf(d,d.current.id)+d.offset;drawTime();}
 }
+// The 30 minute check uses elapsed listening time, even with time checks disabled.
+// Rejoin the latest reviewed rundown between subjects, never mid-report or mid-record.
+const HEADLINE_INTERVAL=30*60*1000;
+let nextHeadlines=Infinity;
+function headlineBreak(d,now) {
+  return now>=nextHeadlines && !d.next?.bulletinHash && d.next?.kind!=='music' && !steering();
+}
 let lastFullEdition=null;
 async function nextCycle(token) {
   // A personal run may omit stories. Rejoin the current edition at a speech boundary.
@@ -2249,6 +2344,7 @@ async function nextCycle(token) {
     return;
   }
   lastFullEdition=data;
+  if(Date.now()>=nextHeadlines)nextHeadlines=Date.now()+HEADLINE_INTERVAL;
   const clock=dueClock(data);
   // Even while steering, keep the active profile's area and heard items.
   const profile=activeListener || {history:Array.from(guestNoticeHistory.values()),area:''};
@@ -2264,9 +2360,10 @@ async function nextCycle(token) {
   status={...data,lineup:next,personal:!!activeListener,preferenceVersion:listenerPreferenceVersion};
   direct(0);
 }
-function direct(position, continuation=false) {
+function direct(position, continuation=false, retryOriginal=false) {
   if (!status?.lineup) return;
   if (continuation && listening) {
+    if(headlineBreak(status,Date.now())){nextCycle(session);return;}
     if(position===0 && status.current?.id===status.lineup.at(-1)?.id){
       nextCycle(session); return;
     }
@@ -2281,10 +2378,11 @@ function direct(position, continuation=false) {
   held = false;
   if (!listening) {button.click();return;}
   const token = ++session;
+  if(retryOriginal)retrySession=token;
   clearTimeout(reconnect);
   resetMusic();
   if (playback) {playback.onended=null;try {playback.stop();} catch {} playback.disconnect();playback=null;}
-  if (!continuation) studioStatus.replaceChildren();
+  if (!continuation) {studioStatus.replaceChildren();lastBoundary=null;}
   connect(token);
 }
 timeline.oninput = () => {touching=true;drawTime();};

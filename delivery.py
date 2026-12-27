@@ -60,6 +60,7 @@ def publish(radio, tool, cache=None):
             for track in document.get(section,[]):
                 add(track)
                 add(track.get('presenterIntro'))
+                for link in track.get('alternativeLinks',{}).values():add(link)
                 add(track.get('announcementRecap'))
                 for reply in track.get('discussion',{}).values():
                     add(reply)

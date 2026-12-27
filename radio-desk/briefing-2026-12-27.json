@@ -72,8 +72,8 @@
     "headline": "School breakfast clubs · would the bus get there in time?",
     "url": "https://consult.gov.im/education-and-children/school-breakfast-clubs/",
     "publisher": "Department of Education, Sport and Culture",
-    "shortRepeats": false,
-    "summary": "Say the school bus gets in just before the bell. What use is a breakfast club if the children arrive after breakfast?\n\nThat’s a question families can put to the Education Department. The closing date is today, Sunday the twenty-seventh of December. Parents and carers of children at Manx schools can say whether their usual school transport would get them there in time.\n\nI spotted a box for five pounds or more. Is that what breakfast would cost?\n\nNo. That’s one of the answers on the form. It asks what you could afford per child, per day, including supervision. You can also say it would need to be free.\n\nWhy ask about buses as well as the price?\n\nBecause a club has to work in practice. In July, Tynwald heard that the department would look at both the costs and how the clubs could run. The survey makes clear there’s no promise of a club at every school. Look for School Breakfast Clubs on the government consultation site and check it’s still open. Leave names and identifying details out of your response.",
+    "shortRepeats": true,
+    "summary": "Say the school bus gets in just before the bell. What use is a breakfast club if the children arrive after breakfast?\n\nThat’s a question families can put to the Education Department. The closing date is today, Sunday the twenty-seventh of December. Parents and carers of children at Manx schools can say whether their usual school transport would get them there in time.\n\nI spotted a box for five pounds or more. Is that what breakfast would cost?\n\nNo. That’s one of the answers on the form. It asks what you could afford per child, per day, including supervision. You can also say it would need to be free.\n\nI’d put the price first. If a family can’t afford it, does the bus timetable really matter?\n\nI’d start with the bus. Even a free breakfast is no use if you get there as they’re clearing the plates.\n\nFair point. So for a school weighing this up, I’d want to know two things. Who could afford to come, and who could actually get there?\n\nAnd that’s why both questions are worth answering. In July, Tynwald heard that the department would look at both the costs and how the clubs could run. The survey makes clear there’s no promise of a club at every school. Look for School Breakfast Clubs on the government consultation site and check it’s still open. Leave names and identifying details out of your response.",
     "citations": [
       {
         "url": "https://consult.gov.im/education-and-children/school-breakfast-clubs/",
@@ -96,8 +96,9 @@
       "key": "breakfast-27dec-survey",
       "startsAt": "2026-12-27T00:00:00Z",
       "endsAt": "2026-12-27T18:00:00Z",
-      "maxPlays": 1,
-      "gapMinutes": 30
+      "maxPlays": 2,
+      "gapMinutes": 30,
+      "recap": "The school breakfast survey closes today. Parents and carers can tell the Education Department what they could afford, and whether the school bus would get children there in time. No price has been set by the survey."
     }
   },
   {
@@ -804,9 +805,11 @@
       "key": "railway-cup-review-27dec",
       "startsAt": "2026-12-27T07:00:00Z",
       "endsAt": "2026-12-27T21:00:00Z",
-      "maxPlays": 1
+      "maxPlays": 2,
+      "gapMinutes": 30,
+      "recap": "In football, a first Railway Cup for St John’s United. They beat the holders, Corinthians, three two at the Bowl on Boxing Day."
     },
-    "shortRepeats": false
+    "shortRepeats": true
   },
   {
     "headline": "Manx business · the January survey and the April registry changes",
@@ -847,8 +850,10 @@
       "key": "business-survey-and-registry-27dec",
       "startsAt": "2026-12-27T10:00:00Z",
       "endsAt": "2026-12-27T23:50:00Z",
-      "maxPlays": 1
+      "maxPlays": 2,
+      "gapMinutes": 30,
+      "recap": "Around three thousand Manx businesses are being invited to give their views on trading and staffing. The survey is voluntary. It’s separate from the changes to registration rules coming in April."
     },
-    "shortRepeats": false
+    "shortRepeats": true
   }
 ]
