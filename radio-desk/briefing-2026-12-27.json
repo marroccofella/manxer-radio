@@ -917,5 +917,36 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Why a Manx law award leads back to a mock bail hearing in Douglas",
+    "publisher": "Isle of Man Law Society",
+    "url": "https://iomlawsociety.co.im/the-deemster-kerruish-endeavour-award/",
+    "summary": "Imagine standing up at Douglas courthouse. You’ve read the papers for a mock hearing. The magistrates are listening, and you’ve got to argue for or against bail. You’re still in the sixth form.\n\nManx News reports this Sunday on an award for the man who set up the Isle of Man Mock Court Competition. The Isle of Man Law Society lists Alexander Armstrong as this year’s winner of the Deemster Kerruish Endeavour Award.\n\nSo, real magistrates, but whose case were the students arguing?\n\nA fictional one. In November, Isle of Man Today reported that the Courts and Tribunals Service wrote the case papers. About twenty-five students took part. They argued about sentencing in the first round. Twelve made the final, where they tackled the question of bail.\n\nI’d find it harder to argue a side I didn’t agree with than to stand up in front of the magistrates.\n\nI’m the other way round. I could practise the argument at home. It’s looking up from my notes and seeing who’s listening that would get me.",
+    "citations": [
+      {
+        "url": "https://iomlawsociety.co.im/the-deemster-kerruish-endeavour-award/",
+        "label": "Isle of Man Law Society · Deemster Kerruish Endeavour Award · 2026 winner, register checked 27 December"
+      },
+      {
+        "url": "https://www.manx.news/legal-officer-honoured-for-contributions-to-education/",
+        "label": "Manx.News · 27 December 2026 · award coverage and legal education work"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/st-ninians-student-wins-isle-of-man-mock-court-competition-974567",
+        "label": "Isle of Man Today · 23 November 2026 · competition founder, format and number of participants"
+      },
+      {
+        "url": "https://www.manx.news/catrina-courts-competition-success/",
+        "label": "Manx.News · 22 November 2026 · earlier account of the mock hearing, same event"
+      }
+    ],
+    "announcement": {
+      "key": "law-education-mock-court-27dec",
+      "startsAt": "2026-12-27T13:15:00Z",
+      "endsAt": "2026-12-27T23:50:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
