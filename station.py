@@ -1534,9 +1534,20 @@ WITHDRAWN_JOB_AUDIO = frozenset({
     '000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193',  # Unscripted postscript contradicted the advert.
 })
 
+# This generated feature continued speaking after the signed final line.
+WITHDRAWN_AUDIO = WITHDRAWN_JOB_AUDIO | frozenset({
+    'a9ca82ca3a7a1db1a3597c89bfb0965c09d387b4c87517e4a1b52f0f9997e201',
+})
+
+
+AUDIO_ID = re.compile('[a-f0-9]{64}')
+if any(not AUDIO_ID.fullmatch(key) for key in WITHDRAWN_AUDIO):
+    raise ValueError('Invalid withdrawal ID')
+
+
 def withdrawn_playlist(document):
     content=encode(document)
-    return any(key.encode('ascii') in content for key in WITHDRAWN_JOB_AUDIO)
+    return any(key.encode('ascii') in content for key in WITHDRAWN_AUDIO)
 
 
 def vacancy_voice(hour,first):
@@ -2729,6 +2740,52 @@ def order_reports(desk,segments,chosen,day):
     return [*segments[:1],*desk[:middle],*segments[1:],*desk[middle:]]
 
 
+def restore_playlists():
+    keep=set()
+    playlists=sorted(CACHE.glob('edition-*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
+    # The pinned base predates the ad-free rundown. Exclude those static playlists too.
+    for legacy in RADIO.glob('edition-*.json'):
+        document=json.loads(legacy.read_bytes())
+        rows=document.get('tracks')
+        if withdrawn_playlist(document) or not rows or any(t.get('kind')=='ad' for t in rows):
+            legacy.unlink()
+    retained=0
+    for p in playlists:
+        if retained>=3:
+            p.unlink()
+            continue
+        if p.name!='edition-'+hashlib.sha256(p.read_bytes()).hexdigest()+'.json':raise ValueError('Invalid playlist')
+        prev=json.loads(p.read_bytes())
+        if withdrawn_playlist(prev):
+            p.unlink()
+            continue
+        retained+=1
+        if not prev.get('tracks') or any(t.get('kind')=='ad' for t in prev['tracks']):continue
+        (RADIO/p.name).write_bytes(p.read_bytes())
+        for key in ('tracks','library','clock','cues','jukebox'):
+            for t in prev.get(key,[]):
+                if intro:=t.get('presenterIntro'):
+                    if not AUDIO_ID.fullmatch(intro['id']):raise ValueError('Invalid introduction audio')
+                    keep.add(intro['id']+'.wav')
+                variants=list(t.get('discussion',{}).values())
+                variants.extend(alternative_takes(t))
+                if recap:=t.get('announcementRecap'):
+                    variants.append(recap)
+                for variant in variants:
+                    if not AUDIO_ID.fullmatch(variant['id']):raise ValueError('Invalid discussion audio')
+                    keep.add(variant['id']+'.wav')
+                if not t.get('video') and not t.get('audioUrl'):
+                    if not AUDIO_ID.fullmatch(t['id']):raise ValueError('Invalid clip')
+                    keep.add(t['id']+'.wav')
+    for key in WITHDRAWN_AUDIO:
+        (RADIO/'audio'/(key+'.wav')).unlink(missing_ok=True)
+    for f in CACHE.glob('*.wav'):
+        if f.name in keep: (RADIO/'audio'/f.name).write_bytes(f.read_bytes())
+        else: f.unlink()
+    if any(not (RADIO/'audio'/file).is_file() for file in keep):raise ValueError('Missing audio')
+    return keep
+
+
 def main():
     CACHE.mkdir(exist_ok=True)
     now=time.time()
@@ -2853,43 +2910,7 @@ def main():
     raw=encode(manifest)
     name='edition-'+hashlib.sha256(raw).hexdigest()+'.json'
     (CACHE/name).write_bytes(raw)
-    keep=set()
-    playlists=sorted(CACHE.glob('edition-*.json'),key=lambda p:p.stat().st_mtime,reverse=True)
-    # The pinned base predates the ad-free rundown. Exclude those static playlists too.
-    for legacy in RADIO.glob('edition-*.json'):
-        document=json.loads(legacy.read_bytes())
-        rows=document.get('tracks')
-        if withdrawn_playlist(document) or not rows or any(t.get('kind')=='ad' for t in rows):
-            legacy.unlink()
-    for i,p in enumerate(playlists):
-        if i>=3:
-            p.unlink()
-            continue
-        if p.name!='edition-'+hashlib.sha256(p.read_bytes()).hexdigest()+'.json':raise ValueError('Invalid playlist')
-        prev=json.loads(p.read_bytes())
-        if withdrawn_playlist(prev) or not prev.get('tracks') or any(t.get('kind')=='ad' for t in prev['tracks']):continue
-        (RADIO/p.name).write_bytes(p.read_bytes())
-        for key in ('tracks','library','clock','cues','jukebox'):
-            for t in prev.get(key,[]):
-                if intro:=t.get('presenterIntro'):
-                    if not re.fullmatch('[a-f0-9]{64}',intro['id']):raise ValueError('Invalid introduction audio')
-                    keep.add(intro['id']+'.wav')
-                variants=list(t.get('discussion',{}).values())
-                variants.extend(alternative_takes(t))
-                if recap:=t.get('announcementRecap'):
-                    variants.append(recap)
-                for variant in variants:
-                    if not re.fullmatch('[a-f0-9]{64}',variant['id']):raise ValueError('Invalid discussion audio')
-                    keep.add(variant['id']+'.wav')
-                if not t.get('video') and not t.get('audioUrl'):
-                    if not re.fullmatch('[a-f0-9]{64}',t['id']):raise ValueError('Invalid clip')
-                    keep.add(t['id']+'.wav')
-    for key in WITHDRAWN_JOB_AUDIO:
-        (RADIO/'audio'/(key+'.wav')).unlink(missing_ok=True)
-    for f in CACHE.glob('*.wav'):
-        if f.name in keep: (RADIO/'audio'/f.name).write_bytes(f.read_bytes())
-        else: f.unlink()
-    if any(not (RADIO/'audio'/file).is_file() for file in keep):raise ValueError('Missing audio')
+    keep=restore_playlists()
     for ad in old:
         # Only prune obsolete advert copies inside the temporary build output.
         if ad.get('kind')=='ad' and re.fullmatch('[a-f0-9]{64}',ad['id']) and ad['id']+'.wav' not in keep:
