@@ -807,5 +807,48 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Manx business · the January survey and the April registry changes",
+    "publisher": "Tynwald",
+    "url": "https://tynwald.org.im/spfile?file=/business/opqp/sittings/20212026/2026-SD-0178.pdf",
+    "summary": "You run a business in the Isle of Man. A letter arrives asking about your staffing plans. Is that part of the new checks on company records?\n\nIf it’s the business survey from Statistics Isle of Man, no. That’s a separate invitation. Taking part is voluntary.\n\nWho gets asked?\n\nAround three thousand businesses, chosen at random. The Cabinet Office says to allow about forty minutes. You can save your answers and come back to them. The closing date is Sunday the twenty-fourth of January, twenty twenty-seven.\n\nSo where does the first of April come in?\n\nThat’s in the order on Tynwald’s December agenda. It sets out three stages for the Verification of Entity Registration Act. The first began in October. From the first of April twenty twenty-seven, the changes include new rules on what information registered entities must supply and keep up to date.\n\nDoes that mean every company has to file something on the first of April?\n\nThat date tells us when those provisions start. It doesn’t tell us when any particular company has to file. The Companies Registry lists companies, limited partnerships, limited liability companies and foundations among those affected.\n\nWhy split the changes up?\n\nThe Department for Enterprise says firms need time to adapt and the Registry needs time to update its systems. The third stage, covering registration, disclosure and public registers, is set for the thirty-first of December twenty twenty-seven.",
+    "citations": [
+      {
+        "url": "https://tynwald.org.im/spfile?file=/business/opqp/sittings/20212026/2026-SD-0178.pdf",
+        "label": "Tynwald · SD 2026/0178 · appointed day order, articles 3, 5 and 6"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/business/opqp/sittings/20212026/2026-SD-0178-memo.pdf",
+        "label": "Department for Enterprise · explanatory memorandum to Tynwald · reasons for the three stages"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/business/opqp/opqp/2026-PP-0183.pdf",
+        "label": "Tynwald Court · 15 December 2026 order paper · item 1, page 3"
+      },
+      {
+        "url": "https://www.gov.im/categories/business-and-industries/companies-registry",
+        "label": "Companies Registry · scope and implementation timetable"
+      },
+      {
+        "url": "https://www.gov.im/news/2026/dec/21/survey-launches-for-feedback-on-business-confidence",
+        "label": "Cabinet Office · 21 December 2026 · invitations, timing and closing date"
+      },
+      {
+        "url": "https://www.manx.news/government-wants-business-feedback/",
+        "label": "Manx.News · 27 December 2026 · business survey coverage"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/businesses-advised-of-new-registration-requirements/",
+        "label": "Manx Radio · 27 December 2026, 09:14 GMT · registration coverage"
+      }
+    ],
+    "announcement": {
+      "key": "business-survey-and-registry-27dec",
+      "startsAt": "2026-12-27T10:00:00Z",
+      "endsAt": "2026-12-27T23:50:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
