@@ -776,5 +776,36 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Railway Cup final · how St John’s beat the holders to lift the trophy for the first time",
+    "publisher": "Manx Radio Sport",
+    "url": "https://www.manxradio.com/news/isle-of-man-sport/st-johns-united-win-railway-cup-for-first-time/",
+    "summary": "Twice Sean Doyle scored for Corinthians. And he still ended up on the losing side.\n\nSo who got the last word at the Bowl?\n\nDean Leece. His late winner gave St John’s United their first Railway Cup. They beat the holders, Corinthians, three goals to two in Douglas on Boxing Day, Saturday the twenty-sixth of December.\n\nTake me back a minute. How close was it before that?\n\nTwo all, with just a few minutes left. Corinthians were down to ten men when Leece struck.\n\nThe league leaders against a side in fifth. Sounds like an upset.\n\nThose were the league positions going into the final. But there was a clue back in September, when these two drew one all. Here’s a question for you. In their eleven league games up to that point, Corinthians had dropped just four points. How many of those did they drop against St John’s?\n\nTwo. So half the points they’d dropped came in that one game?\n\nExactly. In September, St John’s came away with a point. On Boxing Day they came away with the cup.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/st-johns-united-win-railway-cup-for-first-time/",
+        "label": "Manx Radio Sport · 27 December 2026, 06:34 · first win, score and decisive goal"
+      },
+      {
+        "url": "https://www.manx.news/st-johns-end-120-year-drought-in-thrilling-railway-cup-win/",
+        "label": "Manx.News · 26 December 2026 · match report from the Bowl"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/sport/football/corinthians-and-st-johns-go-head-to-head-in-railway-cup-final-1181554",
+        "label": "Isle of Man Today · 24 December 2026 · league positions and points dropped before the final"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/corinthians-and-st-johns-united-to-contest-2026-railway-cup-final/",
+        "label": "Manx Radio Sport · 26 December 2026, 08:26 · fixture date and September league draw"
+      }
+    ],
+    "announcement": {
+      "key": "railway-cup-review-27dec",
+      "startsAt": "2026-12-27T07:00:00Z",
+      "endsAt": "2026-12-27T21:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
