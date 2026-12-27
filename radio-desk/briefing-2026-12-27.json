@@ -948,5 +948,36 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Ramsey’s beekeepers at a hundred · when a pot of colour offers bees nothing",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/entertainment/illustrated-guide-highlights-best-flowers-for-isle-of-man-bees-and-butterflies-1275392",
+    "summary": "Say you’ve got room for one pot by the front door. One heather’s got a few flowers open. The other’s covered in bright pink buds and promises weeks of colour. Which would you pick?\n\nWeeks of colour, easily. Have you seen my front step in December?\n\nWhat if you’re choosing for the bees? Back in April, Manx Radio reported on the centenary of Ramsey’s beekeeping group. This morning, Isle of Man Today quoted the artist who illustrated the group’s guide. She suggests growing winter heather in pots.\n\nSo I’m looking for a heather that flowers in winter. What’s the catch?\n\nSome varieties of Calluna heather are bred to stay in bud. That’s how they keep their colour for so long. Those buds never open. The open flowers on winter heather can give bees nectar. The Royal Horticultural Society suggests steering clear of those bud bloomers if you’re planting for bees.\n\nAh, I’d have asked how long the colour lasts. Now I’d ask whether the flowers actually open.",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/news/entertainment/illustrated-guide-highlights-best-flowers-for-isle-of-man-bees-and-butterflies-1275392",
+        "label": "Isle of Man Today · 27 December 2026 · Ramsey centenary and winter planting suggestions"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/beekeeping-association-to-mark-centenary-with-art-trail/",
+        "label": "Manx Radio · 7 April 2026 · Ramsey beekeepers’ centenary"
+      },
+      {
+        "url": "https://www.rhs.org.uk/plants/types/heathers",
+        "label": "Royal Horticultural Society · Heathers · checked 27 December 2026"
+      },
+      {
+        "url": "https://journals.rbge.org.uk/rbgesib/article/download/1887/1796/6052#page=12",
+        "label": "Sibbaldia · Where have all the heathers gone? · 22 February 2022 · PDF page 12"
+      }
+    ],
+    "announcement": {
+      "key": "ramsey-heather-bees-27dec",
+      "startsAt": "2026-12-27T14:20:00Z",
+      "endsAt": "2026-12-27T23:50:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
