@@ -886,5 +886,36 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Company tax returns · which Manx firms does the January reminder cover?",
+    "publisher": "Isle of Man Government",
+    "url": "https://www.gov.im/categories/business-and-industries/news?altTemplate=ViewCategorisedNews&id=210398",
+    "summary": "Imagine two people running companies in Douglas. One has a tax return to file over New Year. The other says theirs isn’t due for months. Could they both be right?\n\nYes. Three F M ran a reminder this Sunday. The government’s notice of the tenth of December covers companies whose accounting period ended on the thirty-first of December, twenty twenty-five.\n\nSo if that’s when your accounting period ended, why are there two dates in January for the same return?\n\nThe government’s Pay and File guidance gives the usual filing deadline as twelve months and a day after the accounting period ends. For those companies that falls on New Year’s Day, twenty twenty-seven, when the Income Tax Division is closed.\n\nAnd what does the division say about Monday the fourth?\n\nThe division says a fully completed return for that period won’t count as late if it’s submitted by midnight on Monday the fourth of January. That’s about filing the return. If your accounts end on a different date, check the timetable for your own company.",
+    "citations": [
+      {
+        "url": "https://www.gov.im/categories/business-and-industries/news?altTemplate=ViewCategorisedNews&id=210398",
+        "label": "Government business news index · 10 December · accounting period and effective filing deadline"
+      },
+      {
+        "url": "https://www.gov.im/categories/tax-vat-and-your-money/income-tax-and-national-insurance/business-and-corporations/pay-and-file",
+        "label": "Income Tax Division · Pay and File · normal timetable by accounting period"
+      },
+      {
+        "url": "https://manxwire.im/business/2026-12-10-corporate-tax-returns-for-2025-year-ends-accepted-until-midnight-on-4/",
+        "label": "Manx Wire · 10 December 2026 · secondary account of the government notice and completed form condition"
+      },
+      {
+        "url": "https://www.three.fm/news/isle-of-man-news/corporate-tax-deadline-looms/",
+        "label": "3FM · 27 December 2026 at 07:55 GMT · Sunday reminder"
+      }
+    ],
+    "announcement": {
+      "key": "return-dec-2025-27dec-reminder",
+      "startsAt": "2026-12-27T12:15:00Z",
+      "endsAt": "2026-12-27T23:50:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
