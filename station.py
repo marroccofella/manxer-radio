@@ -401,6 +401,10 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 26 Dec 2026: both outward turnback updates were superseded by arrival in Liverpool.
+    # Review on 2027-01-02 for corrections or reused URLs. No automatic expiry.
+    'https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489',
+    'https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/',
     # 26 Dec: ambiguous Island/Ireland delivery, Christmas Day guide and pre-noon forecast.
     'https://www.manxradio.com/news/isle-of-man-news/warmest-ever-christmas-eve-for-island-but-christmas-day-misses-record/',
     'https://www.manxradio.com/news/isle-of-man-news/nollick-ghennal-merry-christmas/',

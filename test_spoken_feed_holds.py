@@ -4,6 +4,23 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_boxing_day_turnback_updates_are_index_only(self):
+        ferry = ['https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489',
+                 'https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/']
+        other = dict(url='https://www.manxradio.com/news/isle-of-man-news/dandara-seeking-planning-in-principle-for-new-housing-estate-in-union-mills/',
+                     title='New housing proposed in Union Mills')
+        titles = ['Manxman returns to Douglas after Liverpool Bar closure',
+                  'Manxman turns back midway through crossing to Liverpool']
+        for url in ferry:
+            self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        for suffix in ('', '?utm_source=feed', '#top'):
+            with self.subTest(suffix=suffix):
+                reports = [dict(url=u+suffix, title=title) for u, title in zip(ferry, titles, strict=True)]
+                entries = [reports[0], other, reports[1]]
+                indexed, spoken = s.feed_lists(entries, set(), lambda _: False)
+                self.assertEqual(indexed, entries)
+                self.assertEqual(spoken, [other])
+
     def test_all_hold_keys(self):
         keys=set()
         for url in s.SPOKEN_FEED_HOLDS:
