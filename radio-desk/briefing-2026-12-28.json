@@ -110,5 +110,40 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "After Bonjour · a question for Douglas South’s unopposed councillor",
+    "publisher": "Douglas City Council",
+    "url": "https://www.douglas.gov.im/2026/11/05/new-councillor-confirmed/",
+    "summary": "There’s a council story behind the news from Bonjour, the restaurant on Ridgeway Street in Douglas. The business announced its permanent closure on Sunday.\n\nWhat’s the link with City Hall?\n\nLivia Lenarduzzi managed Bonjour from the end of twenty nineteen. In November she was elected to Douglas City Council for South ward. Her name was the only one put forward for the vacant seat, so there was no contest.\n\nWhat did the business say about closing?\n\nIn its statement, reported this Monday morning, Bonjour blamed rising costs and customers having less money to spend. It said the chance to spend more time on council work also helped make the choice clearer.\n\nHere’s what I’d ask her. What did people tell you over the counter that they’d never dream of bringing up at a council meeting?\n\nI’d go a step further. How do you reach the residents who never walked through that door? Her term runs until April twenty twenty-nine. We’ve linked her council page with this story.",
+    "citations": [
+      {
+        "url": "https://www.douglas.gov.im/2026/11/05/new-councillor-confirmed/",
+        "label": "Douglas City Council · South ward vacancy and term, 5 November 2026"
+      },
+      {
+        "url": "https://www.douglas.gov.im/councillors/councillor-ms-livia-lenarduzzi/",
+        "label": "Douglas City Council · South ward councillor page"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685",
+        "label": "Isle of Man Today · business statement, 28 December 2026, 10.10am"
+      },
+      {
+        "url": "https://www.manx.news/au-revoir-to-douglas-cafe/",
+        "label": "Manx.News · same statement, 28 December 2026"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/douglas-restaurant-closes-doors-for-final-time/",
+        "label": "Manx Radio · closure report, 28 December 2026 at 9.27am"
+      }
+    ],
+    "announcement": {
+      "key": "douglas-south-28dec",
+      "startsAt": "2026-12-28T10:35:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
