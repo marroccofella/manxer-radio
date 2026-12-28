@@ -407,6 +407,11 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 28 Dec 2026. Keep all three in the public index.
+    # Review on 2027-01-04 for corrections or reused URLs. No automatic expiry.
+    'https://www.iomtoday.co.im/news/isle-of-man-christmas-tractor-run-raises-ps25000-for-charity-1745708',  # Headline rounds £24,809.13 up to £25,000.
+    'https://www.manx.news/council-leader-criticises-charter-for-change/',  # Same housing report as the 06:16 story.
+    'https://www.manxradio.com/news/isle-of-man-news/prestigious-award-for-public-health-isle-of-man/',  # Repeats 21 Dec government news.
     # 26 Dec 2026: both outward turnback updates were superseded by arrival in Liverpool.
     # Review on 2027-01-02 for corrections or reused URLs. No automatic expiry.
     'https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489',
