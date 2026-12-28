@@ -92,6 +92,34 @@ class SpokenFeedHolds(unittest.TestCase):
                     self.assertEqual(indexed, entries)
                     self.assertEqual(pool, [other, different_host])
 
+    def test_december_award_repeat_stays_in_index_only(self):
+        url = 'https://www.iomtoday.co.im/news/business/public-health-isle-of-man-wins-national-research-award-1754109'
+        other = 'https://www.iomtoday.co.im/news/sport/example-2345'
+        for suffix in ('', '/', '?utm_source=feed', '#story'):
+            with self.subTest(suffix=suffix):
+                repeat = dict(url=url+suffix, date='2026-12-28', stamp=3, publisher='Isle of Man Today',
+                              title='Public Health Isle of Man wins national research award')
+                fresh = dict(repeat, url=other, stamp=2, title='An unrelated report')
+                later = dict(repeat, url=other+'6', stamp=1, title='Another unrelated report')
+                items = [repeat, fresh, later]
+                indexed, pool = s.feed_lists(items, set(), lambda a: False)
+                self.assertEqual(indexed, items)
+                self.assertEqual(pool, [fresh, later])
+                main = s.choose_news(pool, {}, 1)
+                reserve = s.choose_news([a for a in pool if a not in main], {}, 30)
+                self.assertEqual(main + reserve, [fresh, later])
+                # Even an edited, music-eligible heading must never cue the held report.
+                from unittest.mock import patch
+                controls = [dict(x, title='Flights resume at Ronaldsway airport') for x in items]
+                _, spoken = s.feed_lists(controls, set(), lambda a: False)
+                library = [dict(x, source=x['url']) for x in spoken]
+                manifest = dict(tracks=[])
+                with patch.object(s, 'record_intro', return_value={}), patch.object(s, 'alternative_links', return_value={}):
+                    s.select_music([], library, manifest, {}, 100)
+                self.assertEqual([song['cueSource'] for song in manifest['jukebox']], [other])
+                upper = dict(repeat, url=url.replace('www.iomtoday.co.im', 'WWW.IOMTODAY.CO.IM')+suffix)
+                self.assertEqual(s.feed_lists([upper], set(), lambda a: False), ([upper], []))
+
     def test_single_announcement_stays_indexed_only(self):
         urls = ['https://www.manx.news/strand-street-chocolatier-closes-doors-for-good/', 'https://www.iomtoday.co.im/news/douglas-city-centre-shop-announces-permanent-closure-1337599']
         def item(url, stamp):
