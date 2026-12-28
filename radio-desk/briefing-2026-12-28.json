@@ -1,0 +1,33 @@
+[
+  {
+    "headline": "School breakfast survey closes. Who would open the doors?",
+    "publisher": "Department of Education, Sport and Culture",
+    "url": "https://consult.gov.im/education-and-children/school-breakfast-clubs/",
+    "summary": "The Isle of Man’s school breakfast survey closed on Sunday, the twenty-seventh of December. What happens now?\n\nThe Education Department says it’ll publish a summary of the replies and explain how it might use them. That leaves a question for me. Who’d be there to open the doors?\n\nSome schools already run clubs. Back in July, Tynwald heard that costs, staffing, school facilities and transport would all matter if every school were to offer breakfast.\n\nI’d start with the schools that already do it. What does it take to cover an early shift, five mornings a week?\n\nHang on. Why assume five? I’d ask families which mornings they’d use it before drawing up a rota.\n\nFair point. I’d like to see how the demand varies across the week. The department’s looking at what’s possible. There’s no promise of a club at every school.",
+    "citations": [
+      {
+        "url": "https://consult.gov.im/education-and-children/school-breakfast-clubs/",
+        "label": "Isle of Man Government · School breakfast clubs · closed 27 December 2026, What happens next"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2Fhansard%2F20202040%2Ft260721.pdf",
+        "label": "Tynwald Hansard · 21 July 2026 · page 2301, lines 5116–22"
+      },
+      {
+        "url": "https://www.three.fm/news/isle-of-man-news/have-you-had-your-say-on-school-breakfast-clubs/",
+        "label": "3FM · 26 December 2026 · reminder based on the same consultation"
+      },
+      {
+        "url": "https://consult.gov.im/consultation_finder/",
+        "label": "Government consultation register · closed status checked 28 December 2026"
+      }
+    ],
+    "announcement": {
+      "key": "breakfast-28dec-closed",
+      "startsAt": "2026-12-28T00:40:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
+  }
+]
