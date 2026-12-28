@@ -207,5 +207,45 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Higgins wins it for the Ravens · check the kick-off before travelling to Longridge",
+    "publisher": "North West Counties Football League",
+    "url": "https://www.nwcfl.com/clubpage.php?id=884",
+    "summary": "F C Isle of Man have beaten Prestwich Heys two one at home this afternoon. Charlie Higgins got the winner with about ten minutes left.\n\nThat’s the bit I’d want to see again. How did he hit it?\n\nLow, curling, from the edge of the box, in Manx Radio’s account. Ellis Dunn had put the Ravens ahead. Takura Sambizi equalised for Prestwich before half time.\n\nNow, if you’re following the Ravens away to Longridge Town on Saturday the second of January, there’s an hour’s difference between the listings.\n\nWhen we checked just after four, the club and the league both showed three in the afternoon. Manx Radio’s match report says two.\n\nI’d check with the clubs before booking the trip. We’ve linked the fixtures with this result.",
+    "citations": [
+      {
+        "url": "https://www.nwcfl.com/clubpage.php?id=884",
+        "label": "League club record · home win 28 December 2026 and away fixture 2 January 2027"
+      },
+      {
+        "url": "https://www.nwcfl.com/results.php",
+        "label": "League results · Premier Division · 28 December · scorers and half-time score"
+      },
+      {
+        "url": "https://fcisleofman.im/",
+        "label": "FC Isle of Man · result and Longridge listing at 15:00, checked 28 December"
+      },
+      {
+        "url": "https://www.nwcfl.com/fixtures.php",
+        "label": "League fixtures · Longridge Town v FC Isle of Man · 2 January 2027 at 15:00"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/fc-isle-of-man-sign-off-2026-with-a-victory/",
+        "label": "Manx Radio Sport · 28 December at 15:59 · description of winner and different kick-off time of 14:00"
+      },
+      {
+        "url": "https://fcisleofman.im/matches",
+        "label": "FC Isle of Man · next match at Longridge Town · 2 January at 15:00"
+      }
+    ],
+    "announcement": {
+      "key": "ravens-prestwich-result-28dec",
+      "startsAt": "2026-12-28T16:30:00Z",
+      "endsAt": "2026-12-28T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-28T16:13:00Z"
   }
 ]
