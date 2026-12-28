@@ -1215,14 +1215,19 @@ def news(now, retry_before=None):
                     f = {el.tag.split('}')[-1]:(el.text or '').strip() for el in item.iter()}
                     url = f.get('link','')
                 title = ' '.join(unescape(f.get('title','')).split()).rstrip('.')
-                labels=' '.join((tag.text or '') for tag in item.iter() if tag.tag.split('}')[-1]=='category')
+                categories=[tag.text or '' for tag in item.iter() if tag.tag.split('}')[-1]=='category']
+                labels=' '.join(categories)
                 if PROMOTION.search(title+' '+labels) or re.search(r'\bsponsored\b',labels,re.I) or re.match(r'^sponsored\b\s*[:|–-]',title,re.I):continue
                 try:
                     stamp = (parsedate_to_datetime(f['pubDate']).timestamp() if f.get('pubDate') else
                              sitemap_timestamp(f['publication_date']))
                     if stamp > now+120 or stamp < now-36*3600: continue
                     # Rolling weather belongs to the current forecast, not yesterday's news pool.
-                    if SERVICE_FORECAST.search(title) and (now-stamp>3*3600 or
+                    forecast_tags = FORECAST_CATEGORIES.get(publisher, ())
+                    tagged_forecast = any(
+                        ' '.join(tag.casefold().split()) in forecast_tags
+                        for tag in categories)
+                    if (tagged_forecast or SERVICE_FORECAST.search(title)) and (now-stamp>3*3600 or
                             datetime.fromtimestamp(stamp,ISLAND).date()!=datetime.fromtimestamp(now,ISLAND).date()):continue
                     parts = urlsplit(url)
                     if publisher=='Isle of Man Today' and (parts.query or parts.fragment or
@@ -2086,6 +2091,9 @@ HEALTH_SERVICE=re.compile(
     r'health\w*|hospitals?|manx care|medical|pharmac\w*|ambulances?|hospice|patients?|service arrangements)\b',re.I)
 SPORT_TERMS=re.compile(
     r'\b(?:squash|rugby|football|tennis|athletics|cycling|leagues?|tournaments?|rac(?:es?|ing)|matches|match|fixtures?)\b',re.I)
+FORECAST_CATEGORIES = {
+    'Manx News': frozenset({'manx weather', 'isle of man weather'}),
+}
 SERVICE_FORECAST=re.compile(r'\b(?:forecast|weather warning|weather update|Douglas weather|icy patches)\b',re.I)
 
 # Separate optional commentary. Match the specific reviewed account and its complete text.
