@@ -29,5 +29,32 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Castletown and Onchan offices closed on Monday · Castletown Town Hall reopens Tuesday",
+    "publisher": "Castletown Town Commissioners",
+    "url": "https://www.castletown.gov.im/2026/12/16/office-opening-hours-over-the-christmas-and-new-year-period/",
+    "summary": "Before you head into town today, Monday, the twenty-eighth of December, Castletown Town Hall and Onchan Commissioners’ office are both closed.\n\nSo what if I leave it till Tuesday?\n\nDepends where you’re going. Castletown Town Hall opens at nine on Tuesday the twenty-ninth and closes at four. The library opens two hours later, at eleven. That closes at four as well.\n\nAnd in Onchan, the commissioners’ office stays closed on Tuesday. What about the government counters?\n\nThe Cabinet Office says most government offices are closed on both days. If it’s a passport you’re after, the counter’s due to reopen on Wednesday the thirtieth, from ten in the morning until two.",
+    "citations": [
+      {
+        "url": "https://www.castletown.gov.im/2026/12/16/office-opening-hours-over-the-christmas-and-new-year-period/",
+        "label": "Castletown Town Commissioners · 16 December 2026 · Town Hall and library holiday timetable"
+      },
+      {
+        "url": "https://www.onchan.org.im/news/onchan-news/christmas-and-new-year-office-opening-hours-2026-27",
+        "label": "Onchan District Commissioners · 15 December 2026 · office closure on 28 and 29 December"
+      },
+      {
+        "url": "https://www.gov.im/news/2026/dec/14/closure-of-government-offices-christmasnew-year-period-20262027",
+        "label": "Isle of Man Cabinet Office · 14 December 2026 · holiday closures and passport counter hours"
+      }
+    ],
+    "announcement": {
+      "key": "council-closures-28dec",
+      "startsAt": "2026-12-28T04:00:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
