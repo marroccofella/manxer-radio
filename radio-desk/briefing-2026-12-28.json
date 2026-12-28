@@ -145,5 +145,67 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Port Erin · two dates in print for the change at Darnills",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/port-erins-darnills-to-become-a-costcutter-store/",
+    "summary": "If you usually fill up on Station Road in Port Erin, there’s a wrinkle in the plans for Darnills. The shop is due to become a Costcutter in the new year. The tricky bit is when trading stops for the changeover.\n\nI had New Year’s Eve in mind. Where did that come from?\n\nManx Radio reported it in November. Isle of Man Today also gave the thirty-first of December for Spar in its Christmas Eve report. This Monday morning, the twenty-eighth, Manx Radio reported a pause at the site on the second of January, citing Manx Petroleum.\n\nI’d want to know something quite specific. If the shop shuts, can I still get petrol?\n\nThat’s the detail I wouldn’t guess at. The earlier plan covered both the shop and the forecourt. Those reports don’t give us a reliable timetable for the pumps over New Year.\n\nI’d check with the station before making a special trip. You’ll find the dated reports in the story links.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/port-erins-darnills-to-become-a-costcutter-store/",
+        "label": "Manx Radio · 28 December 2026, 11.20am · reports a 2 January pause"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/costcutter-shop-set-to-open-in-port-erin-next-year-1417552",
+        "label": "Isle of Man Today · 24 December 2026 · earlier 31 December SPAR date and planned Costcutter"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/darnills-to-reopen-under-new-operator-next-year/",
+        "label": "Manx Radio · 24 November 2026 · original shop and forecourt plans"
+      }
+    ],
+    "announcement": {
+      "key": "darnills-timetable-28dec",
+      "startsAt": "2026-12-28T11:40:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
+  },
+  {
+    "headline": "Two Manx women’s football squads · who goes to the Island Games?",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724",
+    "summary": "Two women’s football squads, some familiar names, and a question. Has the Isle of Man picked the team that’ll go to the Faroe Islands next summer?\n\nThere’s a step still to come. Isle of Man Today reports this Monday, the twenty-eighth of December, that Wayne Brown has named his first national training squad. Training is the key word.\n\nAnd the squad we heard about in November?\n\nThat was the club side, F C Isle of Man, managed by Donna Harrison. The club planned friendlies. Brown’s group is preparing for the Island Games.\n\nSo when do we find out who’s going?\n\nThe timetable announced before the trials puts the final selection in April twenty twenty-seven, with twenty places in the Games squad.\n\nI’d love to hear how you’d pick those last few places. One place left. Do you pick the player who already knows her strike partner’s every move, or someone who can cover three positions?",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724",
+        "label": "Isle of Man Today · 28 December 2026, 11.20am · national training squad and club overlap"
+      },
+      {
+        "url": "https://fcisleofman.im/news/fc-isle-of-man-to-launch-womens-team",
+        "label": "FC Isle of Man · women’s team launch and planned friendlies"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/fc-isle-of-man-announces-first-womens-squad/",
+        "label": "Manx Radio Sport · 27 November 2026 · first club squad"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/football-open-trials-for-womens-national-team-announced/",
+        "label": "Manx Radio Sport · 3 December 2026 · national trials and selection timetable"
+      },
+      {
+        "url": "https://www.manx.news/open-trials-planned-for-womens-national-team/",
+        "label": "Manx.News · 2 December 2026 · same national trials plan"
+      }
+    ],
+    "announcement": {
+      "key": "games-football-28dec",
+      "startsAt": "2026-12-28T11:45:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
