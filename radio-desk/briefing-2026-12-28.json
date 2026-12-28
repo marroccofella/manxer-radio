@@ -56,5 +56,32 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "Empty buildings in Douglas · what would changing the rates actually do?",
+    "publisher": "Manx Radio · Local Democracy Reporting Service",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/douglas-council-says-housing-measures-in-charter-for-change-dont-go-far-enough/",
+    "summary": "Douglas Council says the housing measures in the Charter for Change don’t go far enough. The Local Democracy Reporting Service says council leader Devon Watson wants more incentives for owners to restore buildings, especially empty ones.\n\nThe plan sets a target for the second quarter of twenty twenty-seven to end the rates exemption for dangerous or ruinous buildings.\n\nBut a building can stand empty and still be perfectly safe. How far would that change reach?\n\nThat’s the distinction the council made in its consultation response last year. It said the empty properties it saw in dangerous or ruinous cases were a tiny share of all the vacant properties in Douglas.\n\nSo what else is on the table?\n\nStarting from that quarter, the government plans to consult on ways to bring empty properties back into use. One option is a premium for leaving a property empty. It’s up for discussion. The plan doesn’t set an amount.\n\nI’d want to know how many front doors actually open again. A bigger rates bill on its own won’t tell you that.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/douglas-council-says-housing-measures-in-charter-for-change-dont-go-far-enough/",
+        "label": "Manx Radio · Local Democracy Reporting Service · Douglas Council leader on housing, 28 December 2026, 6.16am"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0114.pdf",
+        "label": "Charter for Change 2027 Plan · GD 2026/0114 · page 21, actions 6A05 and 6A06, and page 30"
+      },
+      {
+        "url": "https://www.douglas.gov.im/~documents/democratic-services/consultation-responses/proposed-amendments-to-the-rating-and-valuation-act-1953pdf/?layout=file",
+        "label": "Douglas City Council · rating consultation resubmission · closing date 31 October 2025 · proposal 1, pages 1 and 2"
+      }
+    ],
+    "announcement": {
+      "key": "douglas-empty-homes-28dec",
+      "startsAt": "2026-12-28T07:00:00Z",
+      "endsAt": "2026-12-28T18:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
