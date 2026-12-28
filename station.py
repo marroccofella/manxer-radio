@@ -1297,8 +1297,42 @@ def render_topics(meta,script,breaks):
         duration=src.getnframes()/src.getframerate()
     return dict(meta,id=key,duration=duration)
 
+# Desk edits pin the exact heard audio, not just the text submitted for synthesis.
+# 28 Dec: keep all six signed turns and end in the quiet gap before an extra reply.
+DESK_EDITS = {
+    'f2451445f13107508028a449d4e51fddc6808a34b40d21bff9e3cb40ffe1e858': (1152000, '675a842613ce471081cb62b66322f6f727328e74cc8ccbab9b35235afb9dd477'),
+}
+
+
+def edited_take(meta, key):
+    frames, approved = DESK_EDITS[key]
+    target = CACHE / (approved+'.wav')
+    cached = target.exists()
+    if cached:
+        data = target.read_bytes()
+    else:
+        buffer = BytesIO()
+        try:
+            with wave.open(str(CACHE / (key+'.wav')), 'rb') as src, wave.open(buffer, 'wb') as dst:
+                dst.setparams(src.getparams())
+                dst.writeframes(src.readframes(frames))
+        except EOFError as exc:
+            raise ValueError('Incomplete desk recording') from exc
+        data = buffer.getvalue()
+    if hashlib.sha256(data).hexdigest() != approved:
+        raise ValueError('Unverified desk edit')
+    if not cached:
+        pending = target.with_suffix('.part')
+        pending.write_bytes(data)
+        pending.replace(target)
+    # The approved WAV header must match SAMPLE_RATE for the pinned frame count.
+    return dict(meta, id=approved, duration=frames/SAMPLE_RATE)
+
+
 def render(meta, script, host='Kit'):
     key = hashlib.sha256(encode([script,host,HOSTS,GEMINI_MODEL,GEMINI_STYLE,HOST_DELIVERY])).hexdigest()
+    if key in DESK_EDITS:
+        return edited_take(meta, key)
     clip = CACHE / (key+'.wav')
     lite = hashlib.sha256((key+'-lite').encode()).hexdigest()
     if not clip.exists() and (CACHE/(lite+'.wav')).exists():
@@ -1539,8 +1573,8 @@ WITHDRAWN_JOB_AUDIO = frozenset({
     '000abb198f7910b8b387ebaea164f0b7862b737eb2112c19fead074da0e22193',  # Unscripted postscript contradicted the advert.
 })
 
-# This generated feature continued speaking after the signed final line.
-WITHDRAWN_AUDIO = WITHDRAWN_JOB_AUDIO | frozenset({
+# These generated features continued speaking after the signed final line.
+WITHDRAWN_AUDIO = WITHDRAWN_JOB_AUDIO | frozenset(DESK_EDITS) | frozenset({
     'a9ca82ca3a7a1db1a3597c89bfb0965c09d387b4c87517e4a1b52f0f9997e201',
 })
 
