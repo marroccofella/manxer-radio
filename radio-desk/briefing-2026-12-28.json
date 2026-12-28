@@ -83,5 +83,32 @@
       "maxPlays": 1
     },
     "shortRepeats": false
+  },
+  {
+    "headline": "One o’clock at the Bowl · FC Isle of Man host Prestwich Heys",
+    "publisher": "FC Isle of Man",
+    "url": "https://fcisleofman.im/matches",
+    "summary": "If you’re going to the Bowl in Douglas today, Monday the twenty-eighth of December, it’s an early kick-off. F C Isle of Man are due to play Prestwich Heys at one this afternoon.\n\nAnd the six o’clock kick-off against Glossop?\n\nThat’s the next home league game. Glossop North End are due here on Saturday the ninth of January. Today’s match is at one.\n\nSo this is the last chance to watch the Ravens at home this year. I’d better move lunch.\n\nCheck the club’s match page before you set off. We’ve put the link with the story.",
+    "citations": [
+      {
+        "url": "https://fcisleofman.im/matches",
+        "label": "FC Isle of Man · 2026/27 fixtures · 28 December and 9 January home matches"
+      },
+      {
+        "url": "https://www.nwcfl.com/fixtures.php",
+        "label": "North West Counties Football League · The Bowl · 28 December 2026 and 9 January 2027 · Premier Division"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-sport/post-christmas-prestwich-heys-test-awaits-ravens/",
+        "label": "Manx Radio Sport · match preview, 28 December 2026 at 7.11am"
+      }
+    ],
+    "announcement": {
+      "key": "bowl-prestwich-28dec",
+      "startsAt": "2026-12-28T08:20:00Z",
+      "endsAt": "2026-12-28T12:30:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false
   }
 ]
