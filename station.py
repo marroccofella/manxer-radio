@@ -715,12 +715,23 @@ def pool(data,day):
     return dict(day=day,news=news,jobs=sorted(result.values(),key=lambda j:j['url']))
 
 
-def select(data,stories,state,hour):
+VACANCY_REFRESH_SECONDS = 50 * 60
+
+
+def select(data,stories,state,started):
+    hour=int(started//3600)
     # Prefer the least recently aired tier, then the closest topic and nearest deadline.
     history=state.get('vacancies',{})
     last=history.get('aired',{})
     rows=data['jobs']
-    current=history.get('hour')==hour
+    # A scheduled edition can be due 50 minutes after the previous one,
+    # even if both producers started in the same UTC hour. Freeze short retries.
+    selected=history.get('selectedAt')
+    same_hour=history.get('hour')==hour
+    # Legacy caches recorded only an hour. Do not restart the timer on a retry.
+    if not isinstance(selected,(int,float)):
+        selected=hour*3600
+    current=same_hour and started-selected<VACANCY_REFRESH_SECONDS
     by_url={r['url']:r for r in rows}
     frozen=[u for u in history.get('order',[]) if u in by_url] if current else []
     available=[r for r in rows if r['url'] not in frozen]
@@ -775,9 +786,11 @@ def select(data,stories,state,hour):
     played.update({r['url']:hour for r in chosen})
     news=data['news']
     last_news=history.get('newsHour',-100)
-    if news and history.get('newsUrl')==news['url'] and 0<hour-last_news<6:
-        news=None
-    state['vacancies']=dict(hour=hour,order=[r['url'] for r in chosen],aired=played,anchors=anchors_by_role,
+    if news and history.get('newsUrl')==news['url']:
+        if 0<hour-last_news<6 or (hour==last_news and (not current or not history.get('includesNews',True))):
+            news=None
+    state['vacancies']=dict(hour=hour,selectedAt=selected if current else started,
+                            includesNews=bool(news),order=[r['url'] for r in chosen],aired=played,anchors=anchors_by_role,
                             newsHour=hour if news else last_news,
                             newsUrl=news['url'] if news else history.get('newsUrl'))
     return dict(day=data['day'],news=news,jobs=chosen),anchors_by_role
@@ -1610,7 +1623,8 @@ def vacancy_turns(turns,first_voice=0):
     return script
 
 
-def assemble_jobs(day,rows,state,hour):
+def assemble_jobs(day,rows,state,started):
+    hour=int(started//3600)
     stories=[]
     for t in rows:
         # A block ends with one attributed headline. Other headlines are not context for this join.
@@ -1620,7 +1634,7 @@ def assemble_jobs(day,rows,state,hour):
     raw=json.loads(read_public(DATA,4000000))
     if not raw.get('roles'): raise ValueError('Empty dataset')
     data=pool(raw,day)
-    sheet,anchors=select(data,stories,state,hour)
+    sheet,anchors=select(data,stories,state,started)
     if not sheet['news'] and not sheet['jobs']:return rows,True
     bulletin=reading(sheet,day,hour=hour,anchors=anchors)
     if not bulletin or len(bulletin['citations'])!=len(sheet['jobs'])+bool(sheet['news']):
@@ -1647,10 +1661,10 @@ def assemble_jobs(day,rows,state,hour):
     return result,True
 
 
-def safe_jobs(day,stories,state,hour):
+def safe_jobs(day,stories,state,started):
     pending=dict(state)
     try:
-        result=assemble_jobs(day,stories,pending,hour)
+        result=assemble_jobs(day,stories,pending,started)
         state.update(pending)
         return result
     except (OSError,HTTPException,KeyError,TypeError,ValueError,AttributeError,wave.Error):
@@ -2898,7 +2912,7 @@ def main():
     ordered=order_reports(desk,segments,chosen,day)
     # Prioritise time-limited alerts before assigning the jobs and music joins.
     rows=prioritise_notices(ordered)
-    woven,complete=safe_jobs(day,rows,state,hour)
+    woven,complete=safe_jobs(day,rows,state,now)
     if not complete:print('::warning::Employment coverage incomplete')
     tracks=[lead,*woven]
     job_clips=[t for t in woven if t.get('bulletinHash')]
