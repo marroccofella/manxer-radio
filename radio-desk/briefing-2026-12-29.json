@@ -1,5 +1,32 @@
 [
   {
+    "headline": "Apprenticeships · What’s funded, and when could recruitment start?",
+    "publisher": "Manx News",
+    "url": "https://www.manx.news/can-govt-deliver-a-strong-and-confident-economy/",
+    "summary": "Ellie, imagine you’re leaving school in Peel. You want to earn while you learn. When you hear there’ll be more apprenticeships, what’s the first thing you want to know?\n\nWhen can I put my name down? And can I get the form filled in before Mum starts correcting my spelling?\n\nThe plan doesn’t give you an opening date. Manx News has been through the economic promises in the Charter for Change this evening. We checked page eleven of the plan. There are two very different dates worth picking out.\n\nFirst up, the Department of Infrastructure. It’s aiming to launch its apprenticeship scheme and start recruiting from the first quarter of twenty twenty-seven. The plan marks that as funded.\n\nGood. And how many places are we talking about?\n\nThat’s the missing number. There’s no headcount in that entry. And the wider plan to expand apprenticeships and vocational training has a different timetable.\n\nThe target for the fourth quarter of that same year is to have proposals with a price attached. The plan shows initial funding for that proposal work. It doesn’t promise funding for every new place.\n\nFor a sense of scale, take one Island employer. Earlier this month, Manx Radio heard from the manufacturer Swagelok. It reported that the firm usually has about five apprentices at a time on the Island.\n\nHere’s what I’d ask when those proposals come out. How many extra people could start training, and how many employers are ready to take them on?",
+    "citations": [
+      {
+        "url": "https://www.manx.news/can-govt-deliver-a-strong-and-confident-economy/",
+        "label": "Manx News · 29 December 2026, 18:01 · analysis of the economic commitments"
+      },
+      {
+        "url": "https://tynwald.org.im/spfile?file=/sites/Business/TynwaldPapers20212026/2026-GD-0114.pdf",
+        "label": "Tynwald · Charter for Change, 2027 Plan · GD2026/0114, page 11 entry 2B01, page 11 entry 2A04 and page 11 funding key · checked 29 December 2026"
+      },
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/apprenticeships-a-critical-pipeline-to-address-manufacturing-skills-shortage/",
+        "label": "Manx Radio · 2 December 2026, 18:08 · manufacturing interview and typical apprenticeship numbers"
+      }
+    ],
+    "announcement": {
+      "key": "training-charter-29dec",
+      "startsAt": "2026-12-29T18:25:00Z",
+      "endsAt": "2026-12-29T23:55:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T18:17:37Z"
+  },
+  {
     "headline": "Peel · Would a 57-space car park at QEII mean 57 extra spaces?",
     "publisher": "Isle of Man Today",
     "url": "https://www.iomtoday.co.im/news/new-car-park-and-tennis-courts-planned-for-isle-of-man-school-1797092",
