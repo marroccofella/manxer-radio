@@ -554,7 +554,7 @@ CATEGORIES = {
     'travel': r"ferr(?:y|ies)|steam packet|manxman|airport|flight|airline|\broads?\b|traffic|\bbus(?:es)?\b|"
               r"\btrams?\b|railway|parking|sinkhole|\broute\b|temporary lights|motorists|driv(?:er|ing)|sailing|"
               r"baggage|harbour",
-    'health': r"health|hospital|\bnurs|doctor|\bGPs?\b|\bNHS\b|patient|mental|\bcare\b|carers|school|education|"
+    'health': r"health|hospital(?!it)|\bnurs|doctor|\bGPs?\b|\bNHS\b|patient|mental|\bcare\b|carers|school|education|"
               r"student|pupil|teacher|college|universit|breakfast club",
     'business': r"\bjobs?\b|recruit|employ|business|compan(?:y|ies)|\bfirms?\b|econom|\bbank|financ|invest|profit|"
                 r"\bwages?\b|earnings|salar|\btrade\b|\bshops?\b|retail|hospitality|industr|manufactur|staff|skills|"
@@ -676,7 +676,7 @@ DATA = SITE + 'api.php?resource=dataset'
 TOPICS = {
     'education': r'\b(?:school\w*|education|teaching|lecturer|pupils?|college|students?|teacher\w*)\b',
     'energy': r'\b(?:electricity|power systems|utilities|energy|gas|tariffs?|heating)\b',
-    'health': r'\b(?:hospital\w*|healthcare|health service|manx care|nurs\w+|care practitioner|support worker|autism)\b',
+    'health': r'\b(?:hospital(?!it)\w*|healthcare|health service|manx care|nurs\w+|care practitioner|support worker|autism)\b',
     'transport': r'\b(?:airport|aviation|ronaldsway|transport|airline|flights?|runway)\b',
     'farming': r'\b(?:creamery|farms?|farmers?|farming|agriculture|dairy|cheese\w*)\b',
     'environment': r'\b(?:environment\w*|biodiversity|wildlife|conservation|recycling|climate)\b',
@@ -2238,7 +2238,10 @@ def debate_topic(t):
     if t.get('lastHeadline') and any(HEADLINE_HOLD.search(c['label']) or SOLEMN.search(c['label']) for c in t.get('citations',[])):return
     if SOLEMN.search(title) or HEADLINE_HOLD.search(title) or re.search(
         r'warning|incident|concern|injur|threat|safety|cancel|delay|tariff|redundan|crisis|closure|emergency|health|debt|hospice|bereav|protest|security|victim|court|charity|ambulance',title,re.I):return
-    return next((key for key,(pattern,_) in DEBATES.items() if re.search(pattern,title,re.I)),None)
+    topic=next((key for key,(pattern,_) in DEBATES.items() if re.search(pattern,title,re.I)),None)
+    # All six sport exchanges assume a result. Only the reviewed desk mapping
+    # above can establish that context. A feed headline is not sufficient.
+    return None if topic=='sport' else topic
 
 def add_discussions(tracks,state,hour):
     history=state.setdefault('discussion',{})
