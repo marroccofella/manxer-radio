@@ -4,6 +4,26 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_each_held_host_ignores_case_in_feed_and_key(self):
+        for url in s.SPOKEN_FEED_HOLDS:
+            parsed = urlsplit(url)
+            upper = parsed._replace(netloc=parsed.netloc.upper()).geturl()
+            with self.subTest(url=url):
+                self.assertEqual(s._spoken_hold_key(upper), s._spoken_hold_key(url))
+                for suffix in ('', '/?utm_source=rss#top'):
+                    rows = [dict(url=upper.rstrip('/')+suffix, title='Held report')]
+                    self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, []))
+
+    def test_douglas_rates_syndication_stays_indexed(self):
+        # The 29 December follow-up repeats the council response aired on 28 December.
+        url = 'https://www.iomtoday.co.im/news/douglas-council-says-housing-measures-dont-go-far-enough-1794350'
+        self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        new_report = dict(url=url+'-followup', title='Council votes on new housing plans')
+        for suffix in ('', '/', '?utm_source=rss', '/?utm_source=rss#top'):
+            with self.subTest(suffix=suffix):
+                rows = [dict(url=url+suffix, title='Council response'), new_report]
+                self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [new_report]))
+
     def test_december_29_duplicate_question_and_pending_nomination(self):
         held = [
             'https://www.manx.news/thomas-quizzed-on-tv-licence-changes/',

@@ -413,6 +413,8 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026, review 30 Dec. Index only: same LDRS council response as the 28 Dec Douglas rates segment.
+    'https://www.iomtoday.co.im/news/douglas-council-says-housing-measures-dont-go-far-enough-1794350',
     # 29 Dec 2026, review 30 Dec. Index only. Manx.News at 09:00 duplicates
     # the retained 11:30 Isle of Man Today headline on Tynwald question W-202631-0111.
     'https://www.manx.news/thomas-quizzed-on-tv-licence-changes/',
