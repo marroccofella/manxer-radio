@@ -4,6 +4,15 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_enduro_result_recap_is_index_only(self):
+        url = 'https://www.manx.news/keenan-and-moyer-claim-crown-at-boxing-day-enduro/'
+        self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        update = dict(url='https://www.manx.news/enduro-calendar-update/',
+                      title='New enduro calendar')
+        rows = [update, dict(url=url, title='Keenan and Moyer Claim Crown at Boxing Day Enduro')]
+        expected = [dict(item) for item in rows]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (expected, [expected[0]]))
+
     def test_post_office_tribute_recap_is_index_only(self):
         url = 'https://www.manx.news/stamp-of-approval-for-maxines-45-years/'
         self.assertIn(url, s.SPOKEN_FEED_HOLDS)

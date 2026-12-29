@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026, review 30 Dec. Index only: same West Kimmeragh pairs result
+    # as Isle of Man Today (27 Dec), aired in eight editions on 28 and 29 Dec.
+    'https://www.manx.news/keenan-and-moyer-claim-crown-at-boxing-day-enduro/',
     # 29 Dec 2026, review 30 Dec. Index only: repeats the 24 Dec Post Office tribute.
     # The final day and reported product manager handover need separate confirmation.
     'https://www.manx.news/stamp-of-approval-for-maxines-45-years/',
