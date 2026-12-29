@@ -1,5 +1,32 @@
 [
   {
+    "headline": "El Niño · Why a mild start can still give way to cold",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/el-nino-could-mean-cold-end-to-winter-for-isle-of-man/",
+    "summary": "What can warm water in the Pacific tell us about the rest of a Manx winter?\n\nThere’s a chance of a colder finish here on the Island. Manx Radio reported this morning that a senior forecaster at Ronaldsway says some models allow for that possibility.\n\nThat forecaster also described a milder, windier start. In November, Ronaldsway told Isle of Man Today the UK Met Office saw higher odds of a mild, windy start to winter with El Niño. How does that fit?\n\nIt depends which part of winter you’re looking at. El Niño is a warming of surface waters in the tropical Pacific. One way it can influence weather much further away is by changing how air circulates.\n\nThe UK Met Office looked at past winters. It says a strong El Niño has tended to increase the chances of colder, drier weather around the UK later in winter.\n\nThat’s the UK pattern. How much does it tell us about a particular day in Douglas?\n\nVery little. I’d think of it as a change in the odds over a season. It can’t tell me what the weather will do on a Saturday afternoon.\n\nThat’s the distinction I’d keep in mind. A colder finish is possible here. There’s no date for it in that outlook.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/el-nino-could-mean-cold-end-to-winter-for-isle-of-man/",
+        "label": "Manx Radio · 29 December 2026, 08:10 · Ronaldsway on the possibility of a colder finish"
+      },
+      {
+        "url": "https://www.metoffice.gov.uk/blog/2026/deep-dive-is-a-colder-winter-more-likely-this-year",
+        "label": "UK Met Office · 2 December 2026 · historical UK pattern and limits of seasonal outlooks"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/is-el-nino-making-the-isle-of-mans-weather-worse-what-met-office-says-969018",
+        "label": "Isle of Man Today · 4 November 2026 · earlier Ronaldsway explanation of mild, windy starts"
+      }
+    ],
+    "announcement": {
+      "key": "winter-odds-29dec",
+      "startsAt": "2026-12-29T09:20:00Z",
+      "endsAt": "2026-12-29T18:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T08:55:53Z"
+  },
+  {
     "headline": "Food hygiene ratings · What if the café window is blank?",
     "publisher": "Manx Radio",
     "url": "https://www.manxradio.com/news/isle-of-man-news/rating-scheme-will-help-expose-businesses-in-need-of-improvement-says-douglas-chef/",
