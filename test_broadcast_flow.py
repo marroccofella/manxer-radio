@@ -67,6 +67,70 @@ class Cadence(unittest.TestCase):
             cue=st.vacancy_turns([line])[0][2]
             self.assertEqual('two ends' in cue,band)
 
+    def test_overnight_news_makes_two_job_breaks(self):
+        day='2026-12-26'
+        reports=[dict(url=str(n),publisher=name,date='2026-12-25',stamp=100-n)
+                 for n,name in enumerate(['Manx Radio']*3+['Manx Radio Sport','Manx News'])]
+        last={'4':99}
+        chosen=st.choose_news(reports,last,8,today=day,now=150)
+        self.assertEqual(len(chosen),4)
+        self.assertIs(chosen[0],reports[0])
+        self.assertEqual({st.newsroom(a['publisher']) for a in chosen},{'Manx Radio','Manx News'})
+        reports[1]['date']=day
+        chosen=st.choose_news(reports,last,8,today=day,now=150)
+        self.assertIs(chosen[0],reports[1])
+        self.assertEqual(len(chosen),3)
+        self.assertIn(reports[4],chosen)
+
+    def test_reserved_business_newsroom(self):
+        reserved=[dict(publisher='Manx Radio Business')]
+        reports=[dict(url=str(n),publisher=name,date='2026-12-25',stamp=100-n)
+                 for n,name in enumerate(['Manx Radio','Manx Radio Sport','Manx News','Manx News'])]
+        chosen=st.choose_news(reports,{},8,reserved,today='2026-12-26',now=150)
+        self.assertIs(chosen[0],reports[2])
+        self.assertEqual({st.newsroom(a['publisher']) for a in chosen+reserved},{'Manx Radio','Manx News'})
+        reports[0]['date']='2026-12-26'
+        fresh=st.choose_news(reports,{},8,reserved,today='2026-12-26',now=150)
+        self.assertIs(fresh[0],reports[0])
+        undated=dict(url='missing',publisher='Manx News',stamp=200)
+        older=st.choose_news([undated]+reports[1:],{},8,reserved,today='2026-12-26',now=150)
+        self.assertNotIn(undated,older)
+        self.assertIs(older[0],reports[2])
+
+    def test_single_report_keeps_unused_jobs_for_the_next_hour(self):
+        data=self.fixture()
+        one=[dict(title='Transport',source='one')]
+        two=one+[dict(title='Schools',source='two')]
+        state={}
+        sheet,_=st.select(data,one,state,3700)
+        self.assertEqual(len(sheet['jobs']),2)
+        aired={j['url'] for j in sheet['jobs']}
+        self.assertEqual(set(state['vacancies']['aired']),aired)
+        self.assertNotIn('parts',st.reading(sheet,data['day']))
+        following,_=st.select(data,one,state,7300)
+        self.assertTrue(aired.isdisjoint(j['url'] for j in following['jobs']))
+        full,_=st.select(data,two,{},3700)
+        self.assertEqual(len(full['jobs']),4)
+        retry={}
+        original,_=st.select(data,two,retry,3700)
+        earlier=dict(retry['vacancies']['aired'])
+        reduced,_=st.select(data,one,retry,3701)
+        self.assertEqual(reduced['jobs'],original['jobs'][:2])
+        # The previous full selection already ran. Narrow the new running
+        # order without erasing those previous plays from rotation history.
+        self.assertEqual(retry['vacancies']['aired'],earlier)
+        self.assertEqual(retry['vacancies']['order'],[j['url'] for j in reduced['jobs']])
+
+    def test_two_jobs_links_to_one_final_story(self):
+        data=self.fixture()
+        rows=[dict(title='Radio'),dict(title='Other',source='one'),dict(title='Schools',source='two')]
+        anchors={j['url']:('two','education') for j in data['jobs']}
+        bulletin=st.reading(data,data['day'],anchors=anchors)
+        order=st.weave(rows,bulletin)
+        self.assertEqual([i for i,t in enumerate(order) if t.get('bulletinHash')],[2,4])
+        self.assertNotIn('education',order[2]['summary'])
+        self.assertIn('education',order[4]['summary'])
+
     def test_grouping(self):
         day='2026-12-26'
         roles=[dict(title='Role '+str(i),employer='Firm',checked=day,

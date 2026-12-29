@@ -241,6 +241,12 @@ def choose_news(pool,last,count,reserved=(),*,today=None,now=None):
         if today and sum(x.get('date')!=today for x in selected)>=older_limit:
             options=[a for a in options if a.get('date')==today]
         if not options:break
+        # One newsroom renders as one report. Before using another older
+        # headline, find a different newsroom for the second vacancy break.
+        # Keep today's news first, the older-item cap and reserve order intact.
+        if today and len(sizes)==1 and not any(a.get('date')==today for a in options):
+            other=[a for a in options if newsroom(a['publisher']) not in sizes]
+            if other:options=other
         def priority(a):
             if today:
                 age=max(0,now-a['stamp'])
@@ -755,6 +761,10 @@ def select(data,stories,state,started):
     current=same_hour and started-selected<VACANCY_REFRESH_SECONDS
     by_url={r['url']:r for r in rows}
     frozen=[u for u in history.get('order',[]) if u in by_url] if current else []
+    # Only one news report survived selection: use one two-job break.
+    # Apply this before recording history, including on a same-hour retry.
+    limit=2 if len(stories)==1 else 4
+    frozen=frozen[:limit]
     available=[r for r in rows if r['url'] not in frozen]
     chosen=[by_url[u] for u in frozen]
     anchors=[(s['source'],topics(s['title']) or topics(s.get('summary',''))) for s in stories
@@ -772,10 +782,10 @@ def select(data,stories,state,started):
     # Reserve one slot for a priced vacancy when there is a rested option.
     # Keep frozen slots, imminent deadlines and the jobs-to-news pairing intact.
     priced={r['url'] for r in rows if spoken_pay(r.get('pay'))}
-    while available and len(chosen)<4:
+    while available and len(chosen)<limit:
         already={u for u,t in anchors if any(disciplines[j['url']]&t for j in chosen)}
         pick=min(available,key=rank)
-        if len(chosen)==3 and not current and not any(x['url'] in priced for x in chosen):
+        if len(chosen)==limit-1 and not current and not any(x['url'] in priced for x in chosen):
             rested=[x for x in available if x['url'] in priced and hour-last.get(x['url'],-100)>=4]
             if rested and (date.fromisoformat(pick['deadline'])-date.fromisoformat(data['day'])).days>2:
                 pick=min(rested,key=rank)
@@ -1095,6 +1105,7 @@ def weave(stories, bulletin):
     parts = bulletin.get('parts') or [bulletin]
     rows = list(stories)
     # Anchor to a checked report when relevant. Never attribute the listings to that report.
+    # Both enumerate and the fallback range yield strictly increasing nonzero positions.
     anchors = [n for n, story in enumerate(rows) if n and not story.get('kind')]
     if not anchors:
         anchors = list(range(1, len(rows)))
@@ -1105,7 +1116,11 @@ def weave(stories, bulletin):
     if len(parts)==2 and len(anchors)>1 and first==anchors[-1]:
         # A same-hour recheck can move the linked report. Keep each break with its topic.
         other=position(parts[1]) or anchors[-2]
-        if other!=first:
+        if other==first:
+            # Two topics can point at the same final story. Leave the
+            # second there and open the first without a false topic link.
+            first=anchors[-2]
+        else:
             rows[other],rows[first]=rows[first],rows[other]
             first=other
     positions = [first]
