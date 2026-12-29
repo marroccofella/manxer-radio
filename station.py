@@ -1232,6 +1232,14 @@ def read_public(url, limit):
 SITEMAP_NS='{http://www.sitemaps.org/schemas/sitemap/0.9}'
 NEWS_NS='{http://www.google.com/schemas/sitemap-news/0.9}'
 
+# Article datelines checked against the visible byline and datePublished.
+# A later sitemap refresh must not make these reports new again.
+SITEMAP_DATELINES = {
+    'https://www.iomtoday.co.im/sport/motor-sport/jack-keenan-wins-west-kimmeragh-boxing-day-enduro-for-second-year-1667775':
+        '2026-12-27T12:49:25Z',
+}
+
+
 def sitemap_timestamp(value):
     published=datetime.fromisoformat(value.removesuffix('Z')+('+00:00' if value.endswith('Z') else ''))
     if published.tzinfo is None:published=published.replace(tzinfo=ISLAND)
@@ -1269,7 +1277,7 @@ def news(now, retry_before=None):
                 if PROMOTION.search(title+' '+labels) or re.search(r'\bsponsored\b',labels,re.I) or re.match(r'^sponsored\b\s*[:|–-]',title,re.I):continue
                 try:
                     stamp = (parsedate_to_datetime(f['pubDate']).timestamp() if f.get('pubDate') else
-                             sitemap_timestamp(f['publication_date']))
+                             sitemap_timestamp(SITEMAP_DATELINES.get(url, f['publication_date'])))
                     if stamp > now+120 or stamp < now-36*3600: continue
                     # Rolling weather belongs to the current forecast, not yesterday's news pool.
                     forecast_tags = FORECAST_CATEGORIES.get(publisher, ())
