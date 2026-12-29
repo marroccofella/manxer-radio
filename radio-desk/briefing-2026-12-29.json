@@ -1,0 +1,29 @@
+[
+  {
+    "headline": "Food hygiene ratings · What if the café window is blank?",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/rating-scheme-will-help-expose-businesses-in-need-of-improvement-says-douglas-chef/",
+    "summary": "Picture Douglas next year. You’re outside a café. Would you go in if the place next door had a five in the window, and this one had no sticker?\n\nI’d be tempted to go next door. But there’s a catch. Under the Island’s planned food hygiene scheme, putting the sticker up is a choice.\n\nIn a report from Manx Radio this morning, a Douglas chef says he thinks the scores could help people decide where to eat. He’s hoping for a five himself.\n\nWhat are the inspectors actually looking for?\n\nHow staff handle food, the condition and cleanliness of the place, and how managers keep standards up. The scale goes from zero to five. Five’s the top mark. Zero calls for urgent improvement.\n\nThe government plans to inspect more than three hundred places from early next year. It says it’ll put the results online as it goes.\n\nI’d like to see the inspection date alongside the score. How recent was that five?\n\nI’d check both cafés online. One might still be waiting for an inspection. A missing sticker isn’t a score of zero.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/rating-scheme-will-help-expose-businesses-in-need-of-improvement-says-douglas-chef/",
+        "label": "Manx Radio · 29 December 2026, 06:34 · Douglas chef’s view and inspection criteria"
+      },
+      {
+        "url": "https://www.gov.im/news/2026/jul/13/isle-of-man-diners-to-see-food-hygiene-ratings-for-the-first-time",
+        "label": "Isle of Man Government · 13 July 2026 · planned rollout, online results and optional stickers"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/isle-of-mans-new-food-hygiene-rating-scheme-still-on-track-under-new-minister-970065",
+        "label": "Isle of Man Today · 7 November 2026 · follow-up on the same department’s plans"
+      }
+    ],
+    "announcement": {
+      "key": "food-hygiene-window-29dec",
+      "startsAt": "2026-12-29T07:10:00Z",
+      "endsAt": "2026-12-29T12:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T06:58:59Z"
+  }
+]
