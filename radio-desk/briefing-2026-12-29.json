@@ -1,5 +1,48 @@
 [
   {
+    "headline": "Peel · Would a 57-space car park at QEII mean 57 extra spaces?",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/new-car-park-and-tennis-courts-planned-for-isle-of-man-school-1797092",
+    "summary": "Fifty-seven spaces in a proposed car park at Queen Elizabeth the Second High School in Peel. How many extra cars would that get off Douglas Road?\n\nWell, fifty-seven sounds like the answer. I’m guessing you’ve set me a trap.\n\nOnly the word extra. Isle of Man Today reports that the proposed science, technology, engineering and maths block would mean moving existing parking and tennis courts. So some of what we’re talking about here is replacement.\n\nRight. You’d need to know how many spaces were being lost before you could work out the gain. And even then, who gets to park there?\n\nExactly. We checked the planning register. The car park and the courts have separate applications. If you’re looking them up, both references are in the source links.\n\nWhat would the pupils get on the sports side?\n\nThree tennis courts and one multi-sport court, all with a tarmac surface. The paper says pupils could use them at break and lunchtime.\n\nThere’s a third application too, for a two-storey extension. Its standard consultation ends on Thursday, the thirty-first of December. That date only applies to the extension. The register doesn’t list a standard consultation deadline for the other two.\n\nAnd all three are still awaiting a decision.",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/news/new-car-park-and-tennis-courts-planned-for-isle-of-man-school-1797092",
+        "label": "Isle of Man Today · 29 December 2026, 16:47 · school proposals and relocation of existing facilities"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TQ34IBIPIQQ00",
+        "label": "Planning register · 29 December 2026 · 26/01161/B · 57-space car park"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TQ19BQIPIOD00",
+        "label": "Planning register · 29 December 2026 · 26/01151/B · three tennis courts and one multi-sport court"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TPQ3Y2IPIF500",
+        "label": "Planning register · 29 December 2026 · 26/01129/B · two-storey extension"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TPQ3Y2IPIF500",
+        "label": "Important dates · 29 December 2026 · 26/01129/B · standard consultation ends 31 December"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TQ34IBIPIQQ00",
+        "label": "Important dates · 29 December 2026 · 26/01161/B · car park"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TQ19BQIPIOD00",
+        "label": "Important dates · 29 December 2026 · 26/01151/B · courts"
+      }
+    ],
+    "announcement": {
+      "key": "peel-qeii-parking-29dec",
+      "startsAt": "2026-12-29T17:25:00Z",
+      "endsAt": "2026-12-29T23:55:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T17:11:56Z"
+  },
+  {
     "headline": "Douglas · What the Christmas gymnastics shows help fund, and how the family drop-ins work",
     "publisher": "Isle of Man Today",
     "url": "https://www.iomtoday.co.im/sport/gymnastics/mgce-celebrates-another-stellar-year-with-annual-festive-display-1261922",
