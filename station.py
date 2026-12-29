@@ -407,6 +407,8 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec: yesterday's final score supersedes the Prestwich preview. Review 4 Jan.
+    'https://www.manxradio.com/news/isle-of-man-sport/post-christmas-prestwich-heys-test-awaits-ravens/',
     # 28 Dec 2026. Keep these reports in the public index.
     # Review on 2027-01-04 for corrections or reused URLs. No automatic expiry.
     'https://www.iomtoday.co.im/news/isle-of-man-christmas-tractor-run-raises-ps25000-for-charity-1745708',  # Headline rounds £24,809.13 up to £25,000.
@@ -456,6 +458,17 @@ def _spoken_hold_key(url):
 _SPOKEN_HOLD_KEYS=frozenset(map(_spoken_hold_key,SPOKEN_FEED_HOLDS))
 
 
+# Confirmed same-event reports from 28 December. Choose one for the whole
+# programme, after other filters. Keep both indexed and either usable alone.
+# Recheck these exact paths for corrections or reuse on 4 January 2027.
+_REPEAT_REPORTS={
+    _spoken_hold_key('https://www.manx.news/au-revoir-to-douglas-cafe/'):
+        _spoken_hold_key('https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685'),
+    _spoken_hold_key('https://www.manx.news/national-womens-football-training-squad-announced/'):
+        _spoken_hold_key('https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724'),
+}
+
+
 def feed_lists(articles,written,duplicate):
     # Reviewed business copy replaces its feed entry in the public index.
     indexed=[a for a in articles if a['url'] not in written]
@@ -485,7 +498,9 @@ def programme_copy(articles):
         if len(terms)>=5 and fingerprint in fingerprints:continue
         fingerprints.add(fingerprint)
         distinct.append(a)
-    return distinct
+    available={_spoken_hold_key(a['url']) for a in distinct}
+    return [a for a in distinct
+            if _REPEAT_REPORTS.get(_spoken_hold_key(a['url'])) not in available]
 
 def feed_detail(title,description):
     """Use narrowly defined factual fields from the same public RSS item, never an unchecked paragraph."""

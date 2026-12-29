@@ -4,6 +4,28 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_overnight_reports_preserve_links_and_fallback(self):
+        preview=dict(url='https://www.manxradio.com/news/isle-of-man-sport/post-christmas-prestwich-heys-test-awaits-ravens/',title='Prestwich match preview')
+        pairs=[
+            ('https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685',
+             'https://www.manx.news/au-revoir-to-douglas-cafe/'),
+            ('https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724',
+             'https://www.manx.news/national-womens-football-training-squad-announced/'),
+        ]
+        other=dict(url=preview['url'].rstrip('/')+'-result/',title='Match result')
+        for primary,secondary in pairs:
+            for suffix in ('','/?via=rss#top'):
+                first=dict(url=primary.rstrip('/')+suffix,title='First report')
+                second=dict(url=secondary.rstrip('/')+suffix,title='Different headline')
+                for pair in ([first,second],[second,first]):
+                    entries=[*pair,preview,other]
+                    index,spoken=s.feed_lists(entries,set(),lambda _:False)
+                    self.assertEqual(index,entries)
+                    self.assertEqual(spoken,[first,other])
+                    self.assertEqual(s.feed_lists(entries,set(),lambda a:a==first)[1],[second,other])
+                    self.assertEqual(s.feed_lists(entries,{first['url']},lambda _:False)[1],[second,other])
+                self.assertEqual(s.programme_copy([second]),[second])
+                self.assertEqual(s.programme_copy([first]),[first])
     def test_boxing_day_turnback_updates_are_index_only(self):
         ferry = ['https://www.iomtoday.co.im/news/manxman-returns-to-douglas-after-liverpool-bar-closure-1580489',
                  'https://www.manxradio.com/news/isle-of-man-news/manxman-turns-back-midway-through-crossing-to-liverpool/']
