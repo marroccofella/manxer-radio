@@ -4,6 +4,39 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_hockey_challenge_reprint_is_index_only(self):
+        url = 'https://www.iomtoday.co.im/sport/hockey/challenge-matches-deliver-festive-feast-of-hockey-1795553'
+        self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        recap = dict(url=url, title='Annual challenge matches deliver festive feast of hockey')
+        control = dict(url='https://www.iomtoday.co.im/sport/hockey/new-season', title='New season')
+        self.assertEqual(s.feed_lists([recap, control], set(), lambda _: False),
+                         ([recap, control], [control]))
+
+    def test_association_reports_are_local_links_never_automatic_notices(self):
+        from unittest.mock import patch
+        name = 'Manx Hockey Association'
+        self.assertEqual(s.ISLAND_DESK[name], 'https://mha.org.im/feed/')
+        # Synthetic title would normally qualify for a civic announcement.
+        xml = b'''<rss><channel>
+          <item><title>Club opening hours</title><pubDate>Mon, 28 Dec 2026 13:00:00 GMT</pubDate>
+            <link>https://mha.org.im/2026/12/28/club-hours/</link></item>
+          <item><title>External report</title><pubDate>Mon, 28 Dec 2026 13:00:00 GMT</pubDate>
+            <link>https://other.example/club-hours/</link></item>
+          <item><title>Old report</title><pubDate>Tue, 15 Dec 2026 13:00:00 GMT</pubDate>
+            <link>https://mha.org.im/archive/</link></item>
+        </channel></rss>'''
+        now = s.datetime(2026, 12, 29, 19, tzinfo=s.ISLAND).timestamp()
+        rows = list(s.island_rows(name, xml, now))
+        self.assertEqual(rows, [dict(title='Club opening hours', publisher=name,
+                                      url='https://mha.org.im/2026/12/28/club-hours/',
+                                      date='2026-12-28', method='Association report')])
+        with patch.object(s, 'render') as render:
+            self.assertIsNone(s.island_notice(rows, {}, 200, '2026-12-29'))
+            render.assert_not_called()
+            self.assertEqual(s.island_notice([dict(rows[0], method='Announcement')],
+                                             {}, 200, '2026-12-29'), render.return_value)
+            render.assert_called_once()
+
     def test_enduro_result_recap_is_index_only(self):
         url = 'https://www.manx.news/keenan-and-moyer-claim-crown-at-boxing-day-enduro/'
         self.assertIn(url, s.SPOKEN_FEED_HOLDS)

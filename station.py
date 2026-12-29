@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026, review 30 Dec. Association dates the NSC games 27 Dec.
+    # The paper repeats its report but gives a conflicting relative date.
+    'https://www.iomtoday.co.im/sport/hockey/challenge-matches-deliver-festive-feast-of-hockey-1795553',
     # 29 Dec 2026, review 30 Dec. Index only: same West Kimmeragh pairs result
     # as Isle of Man Today (27 Dec), aired in eight editions on 28 and 29 Dec.
     'https://www.manx.news/keenan-and-moyer-claim-crown-at-boxing-day-enduro/',
@@ -1840,6 +1843,7 @@ WORLD = {
        for term in ('Isle of Man','Crown Dependencies','Irish Sea','Heysham')}
 }
 LOCAL_PAGES={
+    'Manx Hockey Association':'https://mha.org.im/feed/',
     'Culture Vannin':'https://culturevannin.im/news/',
     'Manx Wildlife Trust':'https://www.mwt.im/news',
     'Isle of Man Arts Council':'https://www.iomarts.com/news',
@@ -1853,12 +1857,20 @@ LOCAL_PAGES={
     'Castletown Commissioners':'https://www.castletown.gov.im/feed/',
 }
 
+# Only civic announcements can go to island_notice from these local feeds.
+LOCAL_RSS_METHODS = {
+    'Douglas City Council': 'Announcement',
+    'Castletown Commissioners': 'Announcement',
+    'Manx SPCA': 'Announcement',
+    'Manx Hockey Association': 'Association report',
+}
+
 def public_index(name,raw,now):
     today=datetime.fromtimestamp(now,ISLAND).date()
     host=urlsplit(LOCAL_PAGES[name]).netloc
     text=raw.decode('utf8')
     rows=[]
-    if name in ('Douglas City Council','Castletown Commissioners','Manx SPCA'):
+    if name in LOCAL_RSS_METHODS:
         if b'<!ENTITY' in raw.upper():raise ValueError('Unsafe council feed')
         for item in ET.fromstring(raw).findall('./channel/item'):
             try:
@@ -1909,7 +1921,8 @@ def public_index(name,raw,now):
         except ValueError:continue
         title=clean_heading(label)
         if not title or PROMOTION.search(title) or not 0<=age<14 or not re.fullmatch(r'/(?:[\w][\w/-]*)?(?:\?(?:p|page_id)=\d+)?',path) or path=='/':continue
-        yield dict(publisher=name,url='https://'+host+path,date=stamp,title=title,method='Announcement')
+        method=LOCAL_RSS_METHODS.get(name,'Announcement')
+        yield dict(publisher=name,url='https://'+host+path,date=stamp,title=title,method=method)
 
 
 
