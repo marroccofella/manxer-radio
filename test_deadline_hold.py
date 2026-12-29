@@ -11,19 +11,25 @@ class DeadlineHoldTest(unittest.TestCase):
             data = dict(roles=[dict(base, id=role_id, deadline=closing)])
             return [r['deadline'] for r in s.pool(data, '2026-12-23')['jobs']]
         from unittest.mock import patch
-        expected = {'ifgl-group-legal-counsel-dec-26': '2027-01-04',
-                    'ifgl-head-customer-services-dec-26': '2027-01-04',
-                    'jobtrain-36079': '2027-01-03', 'jobtrain-36132': '2027-01-03'}
+        deadlines = {
+            'ifgl-group-legal-counsel-dec-26': ('2027-01-04', '2027-01-31'),
+            'ifgl-head-customer-services-dec-26': ('2027-01-04', '2027-01-31'),
+            'jobtrain-36079': ('2027-01-03', '2027-01-10'),
+            'jobtrain-36132': ('2027-01-03', '2027-01-10'),
+            'standard-bank-regulatory-compliance-744000168554648': ('2027-01-20', '2027-01-27'),
+        }
+        expected = {key: dates[0] for key, dates in deadlines.items()}
         self.assertEqual(s.SUPERSEDED_DEADLINES, expected)
         with patch('builtins.print') as log:
-            for role_id, old in s.SUPERSEDED_DEADLINES.items():
-                self.assertEqual(listed(role_id, old), [])
-                current = '2027-01-10' if role_id.startswith('jobtrain-') else '2027-01-31'
-                self.assertEqual(listed(role_id, current), [current])
+            for role_id, (old, current) in deadlines.items():
+                with self.subTest(role_id=role_id):
+                    self.assertEqual(listed(role_id, old), [])
+                    self.assertEqual(listed(role_id, current), [current])
             log.reset_mock()
             stale = [dict(base, id=key, deadline=value) for key, value in expected.items()]
             self.assertFalse(s.pool(dict(roles=stale), '2026-12-23')['jobs'])
-            log.assert_called_once_with('Superseded vacancy dates held:', 4)
+            log.assert_called_once_with('Superseded vacancy dates held:', len(expected))
+        self.assertEqual(listed('standard-bank-other', '2027-01-20'), ['2027-01-20'])
         self.assertEqual(listed('jobtrain-36079', '2027-01-10'), ['2027-01-10'])
         self.assertEqual(listed('jobtrain-36073', '2027-01-03'), ['2027-01-03'])
 

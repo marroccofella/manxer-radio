@@ -715,6 +715,8 @@ def topics(text):
 # Remove each pair once the public feed carries the employer's corrected date. A corrected listing
 # can return immediately without overriding Island Work's reviewed job sheet.
 SUPERSEDED_DEADLINES = {
+    # Checked 29 Dec 2026. Employer gives 27 Jan 2027, Island Work lists 20 Jan.
+    'standard-bank-regulatory-compliance-744000168554648': '2027-01-20',
     'ifgl-group-legal-counsel-dec-26': '2027-01-04',
     'ifgl-head-customer-services-dec-26': '2027-01-04',
     'jobtrain-36079': '2027-01-03',
