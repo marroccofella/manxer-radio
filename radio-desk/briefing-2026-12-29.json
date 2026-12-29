@@ -1,5 +1,36 @@
 [
   {
+    "headline": "Douglas · What the Christmas gymnastics shows help fund, and how the family drop-ins work",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/sport/gymnastics/mgce-celebrates-another-stellar-year-with-annual-festive-display-1261922",
+    "summary": "What do you get if you put a West End musical on a balance beam?\n\nPlease tell me you didn’t audition.\n\nI’ll stick to the microphone. In Douglas, the Manx Gymnastics Centre of Excellence billed its Christmas shows as routines inspired by musicals. They were listed for the tenth to the twelfth of December at the Unified Sports Centre on Glencrutchery Road.\n\nIsle of Man Today reports that the display helps pay for replacing and upgrading equipment. It also mentions the club’s programme for children with special educational needs and disabilities.\n\nWhat if your child has additional needs and has never tried gymnastics before?\n\nThe club says families can explore the equipment together at a drop-in, with no previous experience needed. A qualified coach is there, but a parent or carer must stay in the gym and supervise throughout.\n\nAnd does drop-in mean you can just turn up any Sunday?\n\nNo. Don’t count on this Sunday. The club lists selected Sunday afternoons in term time, from half past one to half past three. Contact the centre first to confirm the dates.",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/sport/gymnastics/mgce-celebrates-another-stellar-year-with-annual-festive-display-1261922",
+        "label": "Isle of Man Today · 29 December 2026, 15:25 · display, equipment and inclusive gymnastics"
+      },
+      {
+        "url": "https://www.trybooking.com/uk/event/124879",
+        "label": "Club event listing · 10–12 December 2026 · Christmas musical performances in Douglas"
+      },
+      {
+        "url": "https://www.manxgymnastics.net/copy-of-development-gym",
+        "label": "Manx Gymnastics Centre of Excellence · checked 29 December 2026 · family drop-ins, supervision and dates"
+      },
+      {
+        "url": "https://www.timeenough.im/location/manx-gymnastics/",
+        "label": "Time Enough · checked 29 December 2026 · venue and Glencrutchery Road address"
+      }
+    ],
+    "announcement": {
+      "key": "douglas-gym-drop-in-29dec",
+      "startsAt": "2026-12-29T16:40:00Z",
+      "endsAt": "2026-12-29T22:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T16:15:34Z"
+  },
+  {
     "headline": "Ronaldsway · Why the airport report says thirteen and the Christmas Eve record is twelve point eight",
     "publisher": "Isle of Man Today",
     "url": "https://www.iomtoday.co.im/news/isle-of-man-experiences-warmest-christmas-eve-on-record-1791883",
