@@ -4,6 +4,16 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_post_office_tribute_recap_is_index_only(self):
+        url = 'https://www.manx.news/stamp-of-approval-for-maxines-45-years/'
+        self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        update = dict(url='https://www.manx.news/post-office-confirms-new-appointment/',
+                      title='New Post Office announcement')
+        for suffix in ('', '?utm_source=rss', '#top', '/?utm_source=rss#top'):
+            with self.subTest(suffix=suffix):
+                rows = [update, dict(url=url.rstrip('/')+suffix, title='Post Office tribute')]
+                self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update]))
+
     def test_each_held_host_ignores_case_in_feed_and_key(self):
         for url in s.SPOKEN_FEED_HOLDS:
             parsed = urlsplit(url)

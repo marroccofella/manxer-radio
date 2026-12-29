@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026, review 30 Dec. Index only: repeats the 24 Dec Post Office tribute.
+    # The final day and reported product manager handover need separate confirmation.
+    'https://www.manx.news/stamp-of-approval-for-maxines-45-years/',
     # 29 Dec 2026, review 30 Dec. Index only: same LDRS council response as the 28 Dec Douglas rates segment.
     'https://www.iomtoday.co.im/news/douglas-council-says-housing-measures-dont-go-far-enough-1794350',
     # 29 Dec 2026, review 30 Dec. Index only. Manx.News at 09:00 duplicates
