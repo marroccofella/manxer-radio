@@ -1,5 +1,40 @@
 [
   {
+    "headline": "Camlork · Why does the register list three fields when the paper talks about two?",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/dandara-launches-bid-to-build-on-greenbelt-1788987",
+    "summary": "Two fields or three? On Boxing Day we told you about three fields in Dandara’s housing application at Camlork, near Union Mills. This morning, Isle of Man Today reports that Dandara wants homes on two of those fields.\n\nAre we looking at two different applications?\n\nNo, it’s the same application, still awaiting a decision. The register’s summary lists all three fields on the site. It doesn’t say which would get homes. The newspaper says Dandara would leave the middle one open.\n\nThat’s the gap between the two proposed housing sites. Back in twenty nineteen, the chair of the area plan inquiry recommended keeping the whole field open to separate Union Mills and Strang.\n\nAnd what about the road? Would you be able to drive through to Noble’s Hospital?\n\nThat’s only a possibility. In its planning statement, quoted by Manx News, Dandara describes a possible link between Peel Road and Mount Rule Road. An extension towards the hospital is a further idea.\n\nI’d want to see how much of a gap you’d notice from the road. And where would the extra traffic go?\n\nThose are questions about the detail. Dandara is asking for agreement in principle. The planning register gives Wednesday the thirteenth of January as the end of the standard consultation.",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/news/dandara-launches-bid-to-build-on-greenbelt-1788987",
+        "label": "Isle of Man Today · 29 December 2026, 11:38 · housing on either side of the gap"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TO2T7RIPHKI00",
+        "label": "Isle of Man planning register · checked 29 December 2026 · 26/01010/A, three fields and pending status"
+      },
+      {
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TO2T7RIPHKI00",
+        "label": "Planning register · checked 29 December 2026 · standard consultation deadline"
+      },
+      {
+        "url": "https://www.manx.news/homes-plan-for-braddan/",
+        "label": "Manx News · 24 December 2026 · extracts from the developer’s statement"
+      },
+      {
+        "url": "https://www.iomtoday.co.im/news/politics/victory-for-camlork-campaigners-232116",
+        "label": "Isle of Man Today · 13 December 2019 · inquiry chair’s view on keeping field 521522 open"
+      }
+    ],
+    "announcement": {
+      "key": "camlork-two-or-three-29dec",
+      "startsAt": "2026-12-29T12:30:00Z",
+      "endsAt": "2026-12-29T20:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T12:06:11Z"
+  },
+  {
     "headline": "St John’s fell race · Entries close on Tuesday 29 December",
     "publisher": "Isle of Man Today",
     "url": "https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938",
