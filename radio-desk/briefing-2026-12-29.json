@@ -1,5 +1,32 @@
 [
   {
+    "headline": "Manx Family Centre · Can you join the library on the van?",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/manx-family-centre-bigger-and-better/",
+    "summary": "If the library van comes to your village, do you still need a trip into Douglas to join?\n\nYou can join on the van. And that’s one detail worth picking out of the Manx Family Centre’s year.\n\nIn a report from Manx Radio this morning, the general manager looks back on the year. The centre reckons it’s doing better than ever. How would you measure that?\n\nI’d ask how easy it is to borrow a book if you can’t get to Noble’s Hall, on Westmoreland Road.\n\nThat’s where the old Family Library was. Douglas council papers say it closed in July last year. The building reopened as a community centre that October.\n\nThe centre says thirty pounds a year covers the whole family, including the mobile library. If the cost is a problem, talk to the team. The centre says it won’t turn anyone away for that.\n\nWhat about someone who can’t get to the van either?\n\nThe centre offers home delivery. Give them a ring to check whether they cover your address. You’ll find the number on the centre’s questions and answers page, linked with this story.",
+    "citations": [
+      {
+        "url": "https://www.manxradio.com/news/isle-of-man-news/manx-family-centre-bigger-and-better/",
+        "label": "Manx Radio · 29 December 2026, 09:34 · the centre’s view of its year"
+      },
+      {
+        "url": "https://manxfca.co.uk/faq.html",
+        "label": "Manx Family Centre · checked 29 December 2026 · membership, home delivery and contact details"
+      },
+      {
+        "url": "https://www.douglas.gov.im/~documents/democratic-services/council-meetings-agendas-minutes/council-agenda-08042026pdf/?layout=file",
+        "label": "Douglas City Council · 8 April 2026 agenda, page 8 · closure and reopening at Noble’s Hall"
+      }
+    ],
+    "announcement": {
+      "key": "library-van-29dec",
+      "startsAt": "2026-12-29T10:05:00Z",
+      "endsAt": "2026-12-29T17:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T10:00:39Z"
+  },
+  {
     "headline": "El Niño · Why a mild start can still give way to cold",
     "publisher": "Manx Radio",
     "url": "https://www.manxradio.com/news/isle-of-man-news/el-nino-could-mean-cold-end-to-winter-for-isle-of-man/",
