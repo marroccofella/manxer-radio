@@ -413,6 +413,12 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026. Index only: partnership feature, unconfirmed Round 3 update,
+    # and repeats of the 20 Dec schools award and 28 Dec match. Review 30 Dec.
+    'https://www.iomtoday.co.im/news/business/topcare-training-isle-of-man-health-social-care-1337730',
+    'https://www.manx.news/more-disruption-to-doorstep-milk-deliveries/',
+    'https://www.manxradio.com/news/isle-of-man-news/schools-earn-manx-language-award/',
+    'https://www.iomtoday.co.im/sport/football/higgins-strikes-late-to-seal-ravens-victory-1789396',
     # 29 Dec 2026. Keep links indexed. Review the AI forecast and school
     # disclosure against primary sources before any separate desk coverage.
     'https://www.iomtoday.co.im/weather-forecasts/douglas-weather-forecast-tuesday-december-2026-1782069',
