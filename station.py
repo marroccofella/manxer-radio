@@ -413,6 +413,12 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026. Keep links indexed. Review the AI forecast and school
+    # disclosure against primary sources before any separate desk coverage.
+    'https://www.iomtoday.co.im/weather-forecasts/douglas-weather-forecast-tuesday-december-2026-1782069',
+    'https://www.iomtoday.co.im/news/freedom-of-information-victory-over-isle-of-man-school-report-1083928',
+    # 29 Dec 2026. Court report missed by the keyword gate. Review on correction.
+    'https://www.iomtoday.co.im/news/courts/willaston-man-fined-for-stealing-aftershave-from-boots-1755067',
     # 29 Dec: yesterday's final score supersedes the Prestwich preview. Review 4 Jan.
     'https://www.manxradio.com/news/isle-of-man-sport/post-christmas-prestwich-heys-test-awaits-ravens/',
     # 28 Dec 2026. Keep these reports in the public index.
@@ -539,7 +545,7 @@ YOUNG_FARMERS_RUN = re.compile(
     r"\byoung\s+farmer(?:s['’]?|['’]s)\s+(?=(?:christmas\s+)?tractor runs?\b)", re.I)
 
 CATEGORIES = {
-    'government': r"tynwald|house of keys|\bMHKs?\b|\bMLCs?\b|minister|government|department|council|commissioners|"
+    'government': r"tynwald|house of keys|\bfreedom of information\b|\bMHKs?\b|\bMLCs?\b|minister|government|department|council|commissioners|"
                   r"election|\bpoll\b|candidate|hustings|delegations|policy|budget|\bbill\b|legislat|treasury|"
                   r"consultation|sanctions|\bDEFA\b|\bDoI\b|\bDHSC\b|\bDESC\b|governor|parliament|\bvote|bye-laws",
     'sport': r"\bTT\b|\brac(?:e|es|ing)\b|football|rugby|cricket|hockey|netball|basketball|darts|cycling|golf|athlet|"

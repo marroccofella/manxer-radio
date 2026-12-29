@@ -43,6 +43,41 @@ class SpokenFeedHolds(unittest.TestCase):
                 self.assertEqual(indexed, entries)
                 self.assertEqual(spoken, [other])
 
+    def test_three_december_29_holds_stay_indexed(self):
+        urls = [
+            'https://www.iomtoday.co.im/weather-forecasts/douglas-weather-forecast-tuesday-december-2026-1782069',
+            'https://www.iomtoday.co.im/news/freedom-of-information-victory-over-isle-of-man-school-report-1083928',
+            'https://www.iomtoday.co.im/news/courts/willaston-man-fined-for-stealing-aftershave-from-boots-1755067',
+        ]
+        self.assertTrue(set(urls) <= s.SPOKEN_FEED_HOLDS)
+        held = [dict(url=u, title='Report from the island') for u in urls]
+        allowed = dict(url='https://www.iomtoday.co.im/news/tennis-courts-3456789',
+                       title='Tennis facilities open this week')
+        rows = [*held, allowed]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [allowed]))
+        self.assertEqual(s.category('Freedom of Information victory over school report'), 'government')
+        self.assertEqual(s.category('Opening victory for the football squad'), 'sport')
+
+    def test_existing_keyword_gate_precedes_index(self):
+        from unittest.mock import patch
+        # Same time for all entries, within the feed age window.
+        raw = b"""<rss><channel>
+            <item><title>Court hears drink-driving case</title>
+            <link>https://www.iomtoday.co.im/news/hearing-1234567</link><pubDate>Tue, 29 Dec 2026 05:00:00 GMT</pubDate></item>
+            <item><title>Willaston man fined for stealing aftershave from Boots</title>
+            <link>https://www.iomtoday.co.im/news/courts/willaston-man-fined-for-stealing-aftershave-from-boots-1755067</link>
+            <pubDate>Tue, 29 Dec 2026 05:00:00 GMT</pubDate></item>
+            <item><title>New footpath opens on the coast</title>
+            <link>https://www.iomtoday.co.im/news/path-3456789</link><pubDate>Tue, 29 Dec 2026 05:00:00 GMT</pubDate></item>
+            </channel></rss>"""
+        with patch.object(s, 'FEEDS', {'Isle of Man Today': s.FEEDS['Isle of Man Today']}), patch.object(
+                s, 'read_feed', return_value=raw):
+            items, _ = s.news(s.sitemap_timestamp('2026-12-29T05:00:00Z'))
+        indexed, spoken = s.feed_lists(items, set(), lambda _: False)
+        self.assertEqual({a['title'] for a in indexed}, {
+            'Willaston man fined for stealing aftershave from Boots', 'New footpath opens on the coast'})
+        self.assertEqual([a['title'] for a in spoken], ['New footpath opens on the coast'])
+
     def test_all_hold_keys(self):
         keys=set()
         for url in s.SPOKEN_FEED_HOLDS:
