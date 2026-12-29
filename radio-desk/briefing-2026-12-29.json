@@ -1,5 +1,36 @@
 [
   {
+    "headline": "Ronaldsway · Why the airport report says thirteen and the Christmas Eve record is twelve point eight",
+    "publisher": "Isle of Man Today",
+    "url": "https://www.iomtoday.co.im/news/isle-of-man-experiences-warmest-christmas-eve-on-record-1791883",
+    "summary": "A Christmas Eve puzzle. The reported high for the Isle of Man was twelve point eight degrees Celsius. Yet a weather report from Ronaldsway says thirteen.\n\nHang on. If it got to thirteen, how can twelve point eight be the high?\n\nThat thirteen is in a weather report for pilots. At ten to one in the afternoon, the airport report gave the air temperature as thirteen degrees.\n\nSo where does the decimal point go?\n\nThe UK Civil Aviation Authority’s guide explains the code. Temperatures round to the nearest whole degree. Twelve point eight would show as thirteen. It needn’t have reached thirteen. We can’t tell the exact reading at ten to one.\n\nAnd the high for the whole day?\n\nA Ronaldsway forecaster told Isle of Man Today it was twelve point eight. The old Christmas Eve record was twelve point six, set in twenty twenty-three.\n\nTwo tenths. So if we rounded both records the way that airport report does, we’d have a tie. Thirteen all.",
+    "citations": [
+      {
+        "url": "https://www.iomtoday.co.im/news/isle-of-man-experiences-warmest-christmas-eve-on-record-1791883",
+        "label": "Isle of Man Today · 29 December 2026, 12:17 · Ronaldsway forecaster on the Christmas Eve record"
+      },
+      {
+        "url": "https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py?station=EGNS&data=metar&year1=2026&month1=12&day1=24&year2=2026&month2=12&day2=26&tz=Etc%2FUTC&format=onlycomma&latlon=no&missing=M&trace=T&report_type=3&report_type=4",
+        "label": "Iowa Environmental Mesonet · 24 December 2026 · EGNS airport report at 12:50 UTC, downloadable observations"
+      },
+      {
+        "url": "https://mesonet.agron.iastate.edu/sites/site.php?station=EGNS&network=GB__ASOS",
+        "label": "Iowa Environmental Mesonet · checked 29 December 2026 · Isle of Man station EGNS"
+      },
+      {
+        "url": "https://www.caa.co.uk/publication/download/12602#page=51",
+        "label": "UK Civil Aviation Authority · 4 August 2023 · CAP 746, paragraph 4.116, rounding in airport reports"
+      }
+    ],
+    "announcement": {
+      "key": "ronaldsway-whole-degrees-29dec",
+      "startsAt": "2026-12-29T13:20:00Z",
+      "endsAt": "2026-12-29T19:00:00Z",
+      "maxPlays": 1
+    },
+    "evidenceCheckedAt": "2026-12-29T13:06:01Z"
+  },
+  {
     "headline": "Camlork · Why does the register list three fields when the paper talks about two?",
     "publisher": "Isle of Man Today",
     "url": "https://www.iomtoday.co.im/news/dandara-launches-bid-to-build-on-greenbelt-1788987",
