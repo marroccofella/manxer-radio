@@ -413,6 +413,11 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 29 Dec 2026, review 30 Dec. Index only. Manx.News at 09:00 duplicates
+    # the retained 11:30 Isle of Man Today headline on Tynwald question W-202631-0111.
+    'https://www.manx.news/thomas-quizzed-on-tv-licence-changes/',
+    # 29 Dec 2026, review 30 Dec. Single-source OFT nomination subject to Tynwald approval.
+    'https://www.manx.news/new-member-lined-up-for-office-of-fair-trading-board/',
     # 29 Dec 2026. Index only: partnership feature, unconfirmed Round 3 update,
     # and repeats of the 20 Dec schools award and 28 Dec match. Review 30 Dec.
     'https://www.iomtoday.co.im/news/business/topcare-training-isle-of-man-health-social-care-1337730',

@@ -4,6 +4,21 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_december_29_duplicate_question_and_pending_nomination(self):
+        held = [
+            'https://www.manx.news/thomas-quizzed-on-tv-licence-changes/',
+            'https://www.manx.news/new-member-lined-up-for-office-of-fair-trading-board/',
+        ]
+        other = dict(url='https://www.manxradio.com/news/isle-of-man-news/new-council-meeting/',
+                     title='New council meeting')
+        self.assertTrue(set(held) <= s.SPOKEN_FEED_HOLDS)
+        held += [u.replace('www.manx.news', 'WWW.MANX.NEWS') for u in held]
+        for slash in ('', '/'):
+            for suffix in ('', '?utm_source=rss', '#top', '?utm_source=rss#top'):
+                with self.subTest(slash=slash, suffix=suffix):
+                    rows = [dict(url=url.rstrip('/')+slash+suffix, title='Feed report') for url in held] + [other]
+                    self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [other]))
+
     def test_december_29_partnership_unverified_update_and_repeats(self):
         held = [
             'https://www.iomtoday.co.im/news/business/topcare-training-isle-of-man-health-social-care-1337730',
