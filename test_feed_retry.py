@@ -34,6 +34,39 @@ class FeedRecovery(unittest.TestCase):
             items, _ = s.news(s.sitemap_timestamp("2026-12-29T02:00:00Z"))
             self.assertEqual([a["url"] for a in items], [other])
 
+    def test_december_sitemap_refresh_uses_article_time_for_order_and_expiry(self):
+        # Original publication times confirmed by the bylines and datePublished.
+        cases = [
+            ("https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685",
+             "2026-12-28T10:10:00Z"),
+            ("https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724",
+             "2026-12-28T11:20:41Z"),
+            ("https://www.iomtoday.co.im/news/business/public-health-isle-of-man-wins-national-research-award-1754109",
+             "2026-12-28T14:47:02Z"),
+            ("https://www.iomtoday.co.im/news/freedom-of-information-victory-over-isle-of-man-school-report-1083928",
+             "2026-12-29T05:00:30Z"),
+        ]
+        control = "https://www.iomtoday.co.im/news/new-park-1234567"
+        refreshed = "2026-12-29T11:00:00Z"
+        titles = ["Restaurant closes its doors in Douglas", "Football team names first squad",
+                  "Research award for public health staff", "School report released after review",
+                  "Community park opens this week"]
+        rows = "".join(
+            f"<url><loc>{url}</loc><news:news><news:title>{titles[i]}</news:title>"
+            f"<news:publication_date>{refreshed}</news:publication_date></news:news></url>"
+            for i, url in enumerate([url for url, _ in cases] + [control]))
+        raw = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+               'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">'
+               + rows + "</urlset>").encode()
+        feeds = {"Isle of Man Today": s.FEEDS["Isle of Man Today"]}
+        with patch.object(s, "FEEDS", feeds), patch.object(s, "read_feed", return_value=raw):
+            items, _ = s.news(s.sitemap_timestamp("2026-12-29T12:00:00Z"))
+            expected = [(control, refreshed), *reversed(cases)]
+            self.assertEqual([(a["url"], a["date"], a["stamp"]) for a in items],
+                             [(u, d[:10], s.sitemap_timestamp(d)) for u, d in expected])
+            items, _ = s.news(s.sitemap_timestamp("2026-12-30T04:00:00Z"))
+            self.assertEqual([a["url"] for a in items], [control, cases[-1][0]])
+
     def test_once(self):
         for exc in (TimeoutError(), URLError(ConnectionResetError()), IncompleteRead(b""),
                     HTTPError(self.url, 503, "busy", {}, None),

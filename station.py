@@ -1268,6 +1268,14 @@ NEWS_NS='{http://www.google.com/schemas/sitemap-news/0.9}'
 # Article datelines checked against the visible byline and datePublished.
 # A later sitemap refresh must not make these reports new again.
 SITEMAP_DATELINES = {
+    'https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685':
+        '2026-12-28T10:10:00Z',
+    'https://www.iomtoday.co.im/sport/football/new-fa-womens-manager-names-first-squad-1743724':
+        '2026-12-28T11:20:41Z',
+    'https://www.iomtoday.co.im/news/business/public-health-isle-of-man-wins-national-research-award-1754109':
+        '2026-12-28T14:47:02Z',
+    'https://www.iomtoday.co.im/news/freedom-of-information-victory-over-isle-of-man-school-report-1083928':
+        '2026-12-29T05:00:30Z',
     'https://www.iomtoday.co.im/sport/motor-sport/jack-keenan-wins-west-kimmeragh-boxing-day-enduro-for-second-year-1667775':
         '2026-12-27T12:49:25Z',
 }
