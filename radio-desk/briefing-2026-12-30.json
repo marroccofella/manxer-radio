@@ -1,5 +1,33 @@
 [
   {
+    "headline": "Ballakermeen · What counts as temporary space?",
+    "publisher": "Department of Education, Sport and Culture",
+    "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2FBusinessHansardIndex2126%2FW-202631-0098.pdf",
+    "summary": "What links a school planning file from twenty twelve with a Tynwald answer published on Christmas Day this year? Here’s a clue. Both mention a hall at Ballakermeen in Douglas.\n\nLet me guess. The Balladome?\n\nThat’s it. The old application was about moving an existing building. It includes a drawing for the Balladome. In the new answer, the education department lists the hall as temporary accommodation.\n\nManx News picked up the figures this morning. When it says six per cent is temporary, what does that actually measure?\n\nIndoor floor space. The hall and the mobile classrooms together account for eleven hundred and sixty square metres. That’s roughly six per cent of the school’s total. Across both sites at Saint Ninian’s, it’s a little over one per cent. We calculated both shares from the department’s figures.\n\nSo if you’re wondering how much of the week your child spends in a mobile classroom, that’s a different question.\n\nExactly. You’d need the timetable for that. A whole hall goes into the first calculation, even if you only go in there once a week.",
+    "citations": [
+      {
+        "label": "Tynwald · written answer W-202631-0098 · published 25 December 2026",
+        "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2FBusinessHansardIndex2126%2FW-202631-0098.pdf"
+      },
+      {
+        "label": "Manx News · 30 December · Ballakermeen accommodation",
+        "url": "https://www.manx.news/six-per-cent-of-ballakermeen-school-campus-is-temporary/"
+      },
+      {
+        "label": "Planning register · 12/01547/B · 2012 relocation application and drawings, Part 1",
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=documents&keyVal=MDXTFHIP02Z00"
+      }
+    ],
+    "announcement": {
+      "key": "ballakermeen-floor-area-30dec",
+      "startsAt": "2026-12-30T07:40:00Z",
+      "endsAt": "2026-12-30T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T07:31:14Z"
+  },
+  {
     "headline": "Douglas to Heysham tonight · what happens after the ferry docks?",
     "publisher": "Isle of Man Steam Packet Company",
     "url": "https://www.steam-packet.com/sailing-status",
@@ -22,5 +50,65 @@
     },
     "shortRepeats": false,
     "evidenceCheckedAt": "2026-12-30T06:23:26Z"
+  },
+  {
+    "headline": "Thie Clag · One window, a new door and three proposed units",
+    "publisher": "Isle of Man planning register",
+    "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=summary&keyVal=TNCM4XIPH8R00",
+    "summary": "A window could become a door on Westmoreland Road in Douglas. It’s what’s on the other side that caught my eye.\n\nIs this the empty café space at Thie Clag?\n\nYes. Isle of Man Today reports this morning that the space has been hard to let. We checked the planning drawings. The proposal is to divide the ground floor commercial space into three smaller units, with shared facilities.\n\nThree cafés?\n\nThat’s the interesting bit. The application asks for a wider range of uses. The drawing just calls them units one, two and three. It doesn’t tell us who might move in.\n\nI can see the appeal of a smaller place if you’re just starting out. How far along is it?\n\nIt’s still an application. The register gives Thursday the fourteenth of January as the end of the standard consultation. The site notice says a decision can’t come before the fifteenth.",
+    "citations": [
+      {
+        "label": "Planning register · 26/00981/B · application form, proposed drawing TC002 and site notice",
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=documents&keyVal=TNCM4XIPH8R00"
+      },
+      {
+        "label": "Planning register · standard consultation dates",
+        "url": "https://pbc.gov.im/online-applications/applicationDetails.do?activeTab=dates&keyVal=TNCM4XIPH8R00"
+      },
+      {
+        "label": "Isle of Man Today · 30 December · proposed subdivision",
+        "url": "https://www.iomtoday.co.im/news/plans-to-split-empty-thie-clag-cafe-into-three-units-1794358"
+      },
+      {
+        "label": "Cowley Groves · original ground-floor commercial listing",
+        "url": "https://www.cowleygroves.com/property/ground-floor-commercial-space-thie-clag-westmoreland-road-douglas-im1-4aj"
+      }
+    ],
+    "announcement": {
+      "key": "clag-proposal-30dec",
+      "startsAt": "2026-12-30T07:40:00Z",
+      "endsAt": "2026-12-30T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T07:31:14Z"
+  },
+  {
+    "headline": "After Christmas · Free debt counselling on the Island",
+    "publisher": "Manx Radio",
+    "url": "https://www.manxradio.com/news/isle-of-man-news/oft-there-to-support-anyone-whos-got-into-debt-this-christmas/",
+    "summary": "If it’s the bills after Christmas that are worrying you, there’s a free service on the Island you can talk to. The Office of Fair Trading has been reminding people about it on Manx Radio this morning.\n\nDoes that help carry on once Christmas is over?\n\nYes. It’s available throughout the year. Douglas City Council lists the advice as confidential. And we checked the freephone number against the government and Ramsey Town Commissioners’ directories.\n\nIt’s oh eight oh eight, one six two four, oh eight oh. If you’d rather send an email, the Ramsey Town Commissioners link with this story has the address.",
+    "citations": [
+      {
+        "label": "Ramsey Town Commissioners · Debt Counselling Service · 0808 1624 080 · email address on page",
+        "url": "https://www.ramsey.gov.im/services/cost-of-living-support/debt-advice/debt-counselling-isle-of-man-office-of-fair-trading/"
+      },
+      {
+        "label": "Isle of Man Government · homelessness support directory · debt counselling contact",
+        "url": "https://www.gov.im/categories/caring-and-support/homelessness-support"
+      },
+      {
+        "label": "Douglas City Council · free and confidential advice",
+        "url": "https://www.douglas.gov.im/housing-services/help-and-support/"
+      }
+    ],
+    "announcement": {
+      "key": "debt-counselling-30dec",
+      "startsAt": "2026-12-30T07:40:00Z",
+      "endsAt": "2026-12-30T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T07:31:14Z"
   }
 ]
