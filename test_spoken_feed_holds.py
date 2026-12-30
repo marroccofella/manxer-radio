@@ -4,6 +4,15 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_expired_st_johns_entry_reminder_is_index_only(self):
+        url = 'https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938'
+        self.assertIn(url, s.SPOKEN_FEED_HOLDS)
+        reminder = dict(url=url, title='Last chance for New Year’s Day fell race entries', date='2026-12-29')
+        result = dict(url='https://www.iomtoday.co.im/sport/athletics/new-race-result',
+                      title='New Year’s Day fell race results', date='2027-01-01')
+        self.assertEqual(s.feed_lists([reminder, result], set(), lambda _: False),
+                         ([reminder, result], [result]))
+
     def test_hockey_challenge_reprint_is_index_only(self):
         url = 'https://www.iomtoday.co.im/sport/hockey/challenge-matches-deliver-festive-feast-of-hockey-1795553'
         self.assertIn(url, s.SPOKEN_FEED_HOLDS)

@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 30 Dec 2026, review 2 Jan 2027. St John's race entries closed on
+    # 29 Dec per Manx Fell Runners. Keep the expired reminder in the index.
+    'https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938',
     # 29 Dec 2026, review 30 Dec. Association dates the NSC games 27 Dec.
     # The paper repeats its report but gives a conflicting relative date.
     'https://www.iomtoday.co.im/sport/hockey/challenge-matches-deliver-festive-feast-of-hockey-1795553',
