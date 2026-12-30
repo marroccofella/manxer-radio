@@ -2869,6 +2869,12 @@ def merge_briefing(desk,approved):
     sources={item['source'] for item in approved}
     desk=[t for t in desk if not t.get('briefingHash') and t['source'] not in sources]
     covered={url for d in desk+approved for url in [d['source'],*(c['url'] for c in d.get('citations',[]))]}
+    # Government feeds and desk citations sometimes disagree on the final
+    # slash. Match both forms for speech only. Leave the source URLs intact.
+    for url in tuple(covered):
+        if re.fullmatch(r'https://www\.gov\.im/news/[0-9]{4}/[a-z]{3}/[0-9]{1,2}/[^/?#\s]+/?',url):
+            path=url.rstrip('/')
+            covered.update((path,path+'/'))
     for item in approved:
         meta=dict(item)
         script=meta.pop('script')
