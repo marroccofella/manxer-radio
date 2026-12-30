@@ -1,0 +1,26 @@
+[
+  {
+    "headline": "Douglas to Heysham tonight · what happens after the ferry docks?",
+    "publisher": "Isle of Man Steam Packet Company",
+    "url": "https://www.steam-packet.com/sailing-status",
+    "citations": [
+      {
+        "label": "Northern · N7 winter timetable, Morecambe to Lancaster, Monday to Saturday, Heysham Harbour departures",
+        "url": "https://www.northernrailway.co.uk/sites/default/files/templates/N7/2026-12-13-to-2027-05-15-1793358421.pdf#page=11"
+      },
+      {
+        "label": "National Rail · Heysham Port station and onward travel",
+        "url": "https://www.nationalrail.co.uk/stations/heysham-port/"
+      }
+    ],
+    "summary": "Taking the Manxman from Douglas tonight, Wednesday the thirtieth of December? There’s a change to the sailing time. And if you’re going on foot, it’s worth planning your onward journey now.\n\nHow late are we talking?\n\nQuarter to midnight at Heysham. That’s the scheduled arrival in the Steam Packet’s five o’clock update this morning. The company says tidal restrictions at Heysham have moved the departure from Douglas to eight this evening.\n\nSo if someone’s meeting you, give them that arrival time. What if you were counting on a train?\n\nNorthern’s published Monday to Saturday timetable shows no train out of the harbour that late. Sort out a lift or another way on before you sail.\n\nAnd back here in Douglas, there are two check-in times. The Steam Packet says vehicles by quarter past seven this evening. Foot passengers by twenty-five past seven. Check the latest sailing status before you leave home.",
+    "announcement": {
+      "key": "heysham-onward-30dec-am",
+      "startsAt": "2026-12-30T06:25:00Z",
+      "endsAt": "2026-12-30T12:00:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T06:23:26Z"
+  }
+]
