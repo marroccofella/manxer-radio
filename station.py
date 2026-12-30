@@ -518,15 +518,28 @@ def feed_lists(articles,written,duplicate):
     return indexed,programme_copy([a for a in indexed if not duplicate(a)])
 
 
+# Any accident, including one at work, needs human review before automatic
+# reporting or entertainment. Index entries and reviewed reports remain available.
+ACCIDENT_HOLD = re.compile(r'\b(?:accidents?|oil[\s-]*spil(?:t|l(?:s|ed|ing|ages?)?))\b', re.I)
+
+
+def accident_hold(track):
+    fields = (track.get(key) for key in ('title', 'lastHeadline', 'detail'))
+    labels = (c.get('label') for c in track.get('citations') or [] if isinstance(c, dict))
+    return any(isinstance(text, str) and ACCIDENT_HOLD.search(text) for text in (*fields, *labels))
+
+
 def programme_copy(articles):
     expanded=[]
     seen=set()
     for item in articles:
         if _spoken_hold_key(item['url']) in _SPOKEN_HOLD_KEYS:continue
+        if accident_hold(item):continue
         key=(item['url'],item.get('date'),item['title'])
         if key in CONTEXT:
             event,lines,refs=CONTEXT[key]
             if event in seen:continue
+            if any(ACCIDENT_HOLD.search(text) for text in (*lines, *(label for label,_ in refs))):continue
             seen.add(event)
             item=dict(item,exchange=lines,event=event,relatedSources=[dict(label=l,url=u) for l,u in refs])
         elif item.get('detail'):
@@ -2279,6 +2292,7 @@ def discussion_script(lines,direction):
     return turns
 
 def debate_topic(t):
+    if accident_hold(t):return
     if t.get('publisher') in LOCAL_PAGES or t.get('kind')=='feature' or t.get('publisher')=='Manx consultations':return
     if t.get('announcement') or t.get('verification') or t.get('bulletinHash') or not t.get('source'):return
     if t.get('briefingHash'):
@@ -2494,6 +2508,7 @@ def story_cue(t):
     return next((row for row in STORY_CUES if t.get(row[0]) and t['title'].casefold()==row[1]),None)
 
 def cue_topic(t):
+    if accident_hold(t):return
     title=cue_title(t)
     if t.get('bulletinHash'):
         if re.search('care|nurs|health|abuse|medical|hospice|emergency|safety|police|funeral|mental|hospital|prison',title,re.I):return

@@ -12,6 +12,54 @@ class SpokenFeedHolds(unittest.TestCase):
         rows = [recap, update]
         self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update]))
 
+    def test_accident_stays_in_index_without_a_spoken_closure_or_banter(self):
+        title = 'Part of Mountain Road Closed Following Accident'
+        article = dict(url='https://www.manx.news/part-of-mountain-road-closed-following-accident/',
+                       title=title, date='2026-12-30')
+        ordinary = dict(url='https://www.manx.news/road-plans/', title='Changes proposed to bus timetables')
+        rows = [article, ordinary]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [ordinary]))
+        alert = dict(ordinary, detail='The road is closed after an oil spillage.')
+        self.assertEqual(s.feed_lists([alert], set(), lambda _: False), ([alert], []))
+        for heading in (title, 'Two accidents on the coast road', 'Mountain Road closed after oil spill'):
+            with self.subTest(heading=heading):
+                self.assertEqual(s.programme_copy([dict(article, title=heading)]), [])
+                for last in (heading, 'Changes proposed to bus timetables'):
+                    group = dict(kind='headlines', title=last, lastHeadline=last, source=article['url'],
+                                 citations=[dict(label=heading), dict(label=last)])
+                    self.assertIsNone(s.debate_topic(group))
+                    self.assertIsNone(s.cue_topic(group))
+
+    def test_incident_guard_checks_each_field_without_blocking_ordinary_groups(self):
+        ordinary = 'Changes proposed to bus timetables'
+        normal = dict(title=ordinary, lastHeadline=ordinary, source='https://www.manx.news/road-plans/',
+                      citations=[dict(label='Accidental discovery at Laxey')])
+        self.assertFalse(s.accident_hold(normal))
+        self.assertEqual(s.debate_topic(normal), 'transport')
+        self.assertFalse(s.accident_hold(dict(title=None, citations=None)))
+        self.assertFalse(s.accident_hold(dict(title=ordinary, citations=[dict(label=None)])))
+        for field in ('title', 'lastHeadline', 'detail'):
+            self.assertTrue(s.accident_hold(dict(normal, **{field: 'Industrial accident inquiry'})))
+        self.assertTrue(s.accident_hold(dict(normal, citations=[dict(label='Oil-spill clean-up')])))
+
+    def test_spill_language_and_mixed_music_cues(self):
+        hotel = dict(title='Hotel', featureTheme='holiday')
+        self.assertEqual(s.cue_topic(hotel), 'holiday')
+        for title in ('Oil spilled on Mountain Road', 'Oil spilt near quay', 'Oil spilling onto road',
+                      'Oil spills', 'Oil-spill response', 'Oil spillages', 'Oil spillage', 'Road accident'):
+            with self.subTest(title=title):
+                self.assertTrue(s.accident_hold(dict(title=title)))
+                self.assertIsNone(s.cue_topic(dict(hotel, citations=[dict(label=title)])))
+
+    def test_context_cannot_sneak_in_an_incident(self):
+        from unittest.mock import patch
+        row = dict(url='https://www.manx.news/road-plans/', title='Road plans', date='2026-12-30')
+        key = row['url'], row['date'], row['title']
+        for line, label in [('Oil spillage', 'Road plans'), ('Road plans', 'Road accident')]:
+            context = ('test', [line], [(label, row['url'])])
+            with patch.dict(s.CONTEXT, {key: context}):
+                self.assertEqual(s.feed_lists([row], set(), lambda _: False), ([row], []))
+
     def test_coal_tar_recap_is_index_only(self):
         recap = dict(url='https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
                      title='Minister Reveals Where Coal Tar is Affecting Road Works', date='2026-12-30')
