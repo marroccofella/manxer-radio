@@ -4,6 +4,14 @@ import station as s
 
 
 class SpokenFeedHolds(unittest.TestCase):
+    def test_legislative_programme_recap_is_index_only(self):
+        recap = dict(url='https://www.iomtoday.co.im/news/isle-of-man-government-plans-17-new-laws-for-2027-1790766',
+                     title='Isle of Man Government plans 17 new laws for 2027', date='2026-12-30')
+        update = dict(url='https://www.iomtoday.co.im/news/new-bill-tabled-1234567',
+                      title='New bill tabled for consideration')
+        rows = [recap, update]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update]))
+
     def test_expired_st_johns_entry_reminder_is_index_only(self):
         url = 'https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938'
         self.assertIn(url, s.SPOKEN_FEED_HOLDS)

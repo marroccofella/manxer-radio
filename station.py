@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 30 Dec, review 2 Jan 2027. The same proposed bills were covered on
+    # 24 December from GD 2026/0114. No new reading or decision reported.
+    'https://www.iomtoday.co.im/news/isle-of-man-government-plans-17-new-laws-for-2027-1790766',
     # 30 Dec 2026, review 2 Jan 2027. St John's race entries closed on
     # 29 Dec per Manx Fell Runners. Keep the expired reminder in the index.
     'https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938',
