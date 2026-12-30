@@ -86,7 +86,8 @@ class VacancyPaySpeech(unittest.TestCase):
         script = st.vacancy_turns(part['paragraphs'])
         pay = next(text for _, text, _ in script if 'holiday pay' in text)
         self.assertIn('49 pounds and 22 pence an hour, plus 8.33 per cent rolled-up holiday pay', pay)
-        self.assertIn('10 January 2027', pay)
+        self.assertIn('10 January 2027', part['summary'])
+        self.assertIn('the tenth of January 2027', pay)
         self.assertTrue(st.withdrawn_playlist({'tracks': [
             {'id': 'c7de7e5de1de3450ef009496119f5075f0b7dee977e9cdf6513b4bb17e04c8bb'}
         ]}))

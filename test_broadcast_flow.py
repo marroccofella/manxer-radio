@@ -40,6 +40,28 @@ class Cadence(unittest.TestCase):
               for i in range(4)]
         return dict(day=day,jobs=jobs,news=None)
 
+    def test_spoken_closing_dates_leave_the_script_unchanged(self):
+        sheet=self.fixture()
+        for job,day in zip(sheet['jobs'],(4,4,21,31)):
+            job['deadline']=f'2027-01-{day:02d}'
+        for hour in range(24):
+            parts=st.reading(sheet,sheet['day'],hour=hour)['parts']
+            spoken=' '.join(line for part in parts for _,line,_ in st.vacancy_turns(part['paragraphs']))
+            script=' '.join(part['script'] for part in parts)
+            for n,word in [(4,'fourth'),(21,'twenty-first'),(31,'thirty-first')]:
+                self.assertEqual(spoken.count(f'the {word} of January 2027'),1)
+                self.assertNotIn(f'the {word} of January 2027',script)
+                self.assertIn(f'{n} January 2027',script)
+
+    def test_voice_dates_only_change_a_generated_closing_phrase(self):
+        for day in range(1,32):
+            line=f'Role 4 with Employer 4. Applications close on {day} January 2027.'
+            voice=st.vacancy_turns([line])[0][1]
+            self.assertEqual(voice,f'Role 4 with Employer 4. Applications close on the {st.ordinal(day)} of January 2027.')
+        for other in ('Published on 4 January 2027.', 'The deadline is 4 January 2027. See advert.',
+                      'The deadline is 32 January 2027.', 'Another 4 opportunities.'):
+            self.assertEqual(st.vacancy_turns([other])[0][1],other)
+
     def test_credit(self):
         sheet=self.fixture()
         for h in range(24):

@@ -71,6 +71,15 @@ class SpokenFeedHolds(unittest.TestCase):
         rows = [recap, motion, update, selection]
         self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update, selection]))
 
+    def test_recaps_of_census_and_road_answers_remain_searchable(self):
+        census = dict(url='https://www.manx.news/census-callers-had-significant-impact-on-returns/',
+                      title='Census callers had significant impact on returns')
+        roads = dict(url='https://www.iomtoday.co.im/news/planned-roadworks-at-12-douglas-locations-delayed-after-coal-tar-found-1833002',
+                     title='Planned roadworks at 12 Douglas locations delayed after coal tar found')
+        fresh = dict(url='https://www.manx.news/next-census-update/', title='Census update')
+        rows = [census, roads, fresh]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [fresh]))
+
     def test_coal_tar_recap_is_index_only(self):
         recap = dict(url='https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
                      title='Minister Reveals Where Coal Tar is Affecting Road Works', date='2026-12-30')
