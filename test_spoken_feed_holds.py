@@ -60,6 +60,17 @@ class SpokenFeedHolds(unittest.TestCase):
             with patch.dict(s.CONTEXT, {key: context}):
                 self.assertEqual(s.feed_lists([row], set(), lambda _: False), ([row], []))
 
+    def test_december_training_squad_recap_and_unconfirmed_motion_are_index_only(self):
+        recap = dict(url='https://www.manxradio.com/news/isle-of-man-sport/football-wayne-brown-names-first-iom-womens-training-squad/',
+                     title="Football: Wayne Brown names first Isle of Man women's training squad")
+        motion = dict(url='https://www.manx.news/mhk-wants-monthly-treasury-updates-on-fuel-prices/',
+                      title='MHK Wants Monthly Treasury Updates on Fuel Prices')
+        update = dict(url='https://www.manx.news/fuel-prices-decision/', title='Tynwald votes on fuel prices')
+        selection = dict(url='https://www.manxradio.com/news/isle-of-man-sport/final-games-team/',
+                         title='Final team selected for the Island Games')
+        rows = [recap, motion, update, selection]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update, selection]))
+
     def test_coal_tar_recap_is_index_only(self):
         recap = dict(url='https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
                      title='Minister Reveals Where Coal Tar is Affecting Road Works', date='2026-12-30')

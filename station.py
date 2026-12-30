@@ -413,6 +413,12 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 30 Dec 2026. Index only. This training squad was already covered on 28 Dec.
+    # Review if the article changes to a final selection or on 4 January 2027.
+    'https://www.manxradio.com/news/isle-of-man-sport/football-wayne-brown-names-first-iom-womens-training-squad/',
+    # 30 Dec 2026: report says 26.5%, CURA 31/26 says 26.6%. Check the motion
+    # on publication of the January order paper or by 12 Jan 2027. No auto-release.
+    'https://www.manx.news/mhk-wants-monthly-treasury-updates-on-fuel-prices/',
     # 30 Dec 2026, review 2 Jan 2027. Same W-202631-0093 road list as
     # our 26 Dec report. No new works date or decision. Index only.
     'https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
