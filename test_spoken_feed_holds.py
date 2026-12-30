@@ -12,6 +12,15 @@ class SpokenFeedHolds(unittest.TestCase):
         rows = [recap, update]
         self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update]))
 
+    def test_coal_tar_recap_is_index_only(self):
+        recap = dict(url='https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
+                     title='Minister Reveals Where Coal Tar is Affecting Road Works', date='2026-12-30')
+        update = dict(url='https://www.manx.news/douglas-road-schedule/',
+                      title='Douglas road resurfacing timetable published', date='2026-12-30')
+        self.assertIn(recap["url"], s.SPOKEN_FEED_HOLDS)
+        rows = [recap, update]
+        self.assertEqual(s.feed_lists(rows, set(), lambda _: False), (rows, [update]))
+
     def test_expired_st_johns_entry_reminder_is_index_only(self):
         url = 'https://www.iomtoday.co.im/sport/athletics/last-chance-for-new-years-day-fell-race-entries-1789938'
         self.assertIn(url, s.SPOKEN_FEED_HOLDS)

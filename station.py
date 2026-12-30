@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 30 Dec 2026, review 2 Jan 2027. Same W-202631-0093 road list as
+    # our 26 Dec report. No new works date or decision. Index only.
+    'https://www.manx.news/coal-tar-is-affecting-douglas-road-improvements/',
     # 30 Dec, review 2 Jan 2027. The same proposed bills were covered on
     # 24 December from GD 2026/0114. No new reading or decision reported.
     'https://www.iomtoday.co.im/news/isle-of-man-government-plans-17-new-laws-for-2027-1790766',

@@ -1,5 +1,69 @@
 [
   {
+    "headline": "Census doorstep visits · What did the money buy?",
+    "publisher": "Tynwald · Cabinet Office",
+    "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2FBusinessHansardIndex2126%2FW-202631-0101.pdf",
+    "summary": "Nearly fifteen thousand pounds paid to the people knocking on doors for the Island’s census. Manx Radio has picked up the story this morning. I’d like to know how many extra forms that got us.\n\nSo would I. But suppose you knock on a door and nobody answers. You leave a card. Two days later, someone fills in the form. Was it your visit that did it?\n\nPossibly. Could you prove it?\n\nThat’s the gap in the figures. In a written answer published on the twenty-first of December, the Cabinet Office said it couldn’t verify how many extra returns the visits secured in the time covered by the question. The payment figure was for field officers up to that point.\n\nAnd there’s another sort of door. One where nobody lives.\n\nExactly. Part of the job was identifying empty properties. That matters because the early population estimate, published on the seventh of December, takes account of how many homes are thought to be empty.\n\nHere’s what I’d ask next. How many addresses did those visits establish were vacant? That would tell us something a count of completed forms can’t.",
+    "citations": [
+      {
+        "label": "Tynwald · W-202631-0101 · field officer payments and outcomes, 21 December",
+        "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2FBusinessHansardIndex2126%2FW-202631-0101.pdf"
+      },
+      {
+        "label": "Manx Radio · 30 December · coverage of the same written answer",
+        "url": "https://www.manxradio.com/news/isle-of-man-news/almost-15000-spent-on-census-doorstep-visits-with-no-evidence-of-results/"
+      },
+      {
+        "label": "Cabinet Office · 7 December · assumptions behind the population estimate",
+        "url": "https://www.gov.im/news/2026/dec/07/estimate-shows-islands-population-likely-to-have-increased"
+      },
+      {
+        "label": "Manx News · 12 August · why an outstanding address could be empty",
+        "url": "https://www.manx.news/7553-census-addresses-still-outstanding/"
+      }
+    ],
+    "announcement": {
+      "key": "census-visits-30dec",
+      "startsAt": "2026-12-30T08:50:00Z",
+      "endsAt": "2026-12-30T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T08:33:50Z"
+  },
+  {
+    "headline": "Foxdale · Two pairs of rescue cats and a rule about staying together",
+    "publisher": "Manx SPCA",
+    "url": "https://www.manxspca.com/cats/",
+    "summary": "There’s a catch if you’ve fallen for a little grey cat called Misty in Foxdale.\n\nLet me guess. She’s already chosen her flatmate.\n\nThat’s Mabel, the black cat in the pair. Manx Radio’s been talking about cat rehoming this morning, so we had a look through the Manx S P C A’s own profiles. The charity’s December listing says these two need to go together.\n\nAnd there’s another double act. Charlie and Eddie. They’re siblings. The cattery team described them as nervous and said they needed someone who can give them time to settle in, together.\n\nBoth profiles are dated the seventeenth of December. Check with the team at Ard Jerkyll to see who’s still looking for a home.\n\nAnd if you rent, there’s something to get in writing. The charity asks for your landlord’s permission to adopt the animals you’re applying for.",
+    "citations": [
+      {
+        "label": "Manx SPCA · Misty and Mabel · 17 December",
+        "url": "https://www.manxspca.com/adoptions/misty-mabel/"
+      },
+      {
+        "label": "Manx SPCA · Charlie and Eddie · 17 December",
+        "url": "https://www.manxspca.com/adoptions/charlie-eddie/"
+      },
+      {
+        "label": "Manx SPCA · adoption form and permission for rented homes",
+        "url": "https://www.manxspca.com/adoption-forms/"
+      },
+      {
+        "label": "Manx Radio · 30 December · Foxdale rehoming coverage",
+        "url": "https://www.manxradio.com/news/isle-of-man-news/almost-600-felines-rehomed-by-manxspca-in-2026/"
+      }
+    ],
+    "announcement": {
+      "key": "cattery-pairs-30dec",
+      "startsAt": "2026-12-30T08:50:00Z",
+      "endsAt": "2026-12-30T23:55:00Z",
+      "maxPlays": 1
+    },
+    "shortRepeats": false,
+    "evidenceCheckedAt": "2026-12-30T08:33:50Z"
+  },
+  {
     "headline": "Ballakermeen · What counts as temporary space?",
     "publisher": "Department of Education, Sport and Culture",
     "url": "https://tynwald.org.im/spfile?file=%2Fbusiness%2FBusinessHansardIndex2126%2FW-202631-0098.pdf",
