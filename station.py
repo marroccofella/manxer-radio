@@ -413,6 +413,9 @@ CONTEXT = {
 # Remove a hold only after editorial review of a corrected or withdrawn source.
 # Age alone is insufficient: the same URL may return in later feed editions.
 SPOKEN_FEED_HOLDS = frozenset({
+    # 31 Dec. The headline calls all three honourees residents. BBC reports
+    # one now lives in the US. Keep indexed. Review on correction or 4 Jan 2027.
+    'https://www.iomtoday.co.im/news/three-isle-of-man-residents-named-in-kings-new-year-honours-1792522',
     # 30 Dec 2026. Review on correction or 4 Jan 2027. Same written answers as
     # the current census discussion (0101) and the 26 Dec Douglas roads story (0093).
     'https://www.manx.news/census-callers-had-significant-impact-on-returns/',
@@ -515,6 +518,15 @@ _SPOKEN_HOLD_KEYS=frozenset(map(_spoken_hold_key,SPOKEN_FEED_HOLDS))
 # programme, after other filters. Keep both indexed and either usable alone.
 # Recheck these exact paths for corrections or reuse on 4 January 2027.
 _REPEAT_REPORTS={
+    # 30 Dec: one ice warning, one Colden dumping incident, one commendation.
+    # Prefer the dated warning, detailed appliance report and named recipient.
+    # Recheck these exact paths for corrections or reuse on 4 January 2027.
+    _spoken_hold_key('https://www.iomtoday.co.im/news/met-office-issue-16-hour-weather-alert-as-icy-conditions-set-to-arrive-1840422'):
+        _spoken_hold_key('https://www.manxradio.com/news/isle-of-man-news/yellow-warning-for-ice-and-wintry-showers/'),
+    _spoken_hold_key('https://www.manxradio.com/news/isle-of-man-news/washing-machine-and-dishwasher-abandoned-in-colden-plantation/'):
+        _spoken_hold_key('https://www.iomtoday.co.im/news/washer-dryer-and-dishwasher-dumped-at-isle-of-man-beauty-spot-1840973'),
+    _spoken_hold_key('https://www.gov.im/news/2026/dec/30/lieutenant-governors-commendation'):
+        _spoken_hold_key('https://www.iomtoday.co.im/news/woman-honoured-for-more-than-40-years-of-fair-trade-work-on-the-isle-of-man-1793779'),
     _spoken_hold_key('https://www.manx.news/au-revoir-to-douglas-cafe/'):
         _spoken_hold_key('https://www.iomtoday.co.im/news/douglas-eatery-closes-due-to-rising-costs-1739685'),
     _spoken_hold_key('https://www.manx.news/national-womens-football-training-squad-announced/'):
