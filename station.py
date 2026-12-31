@@ -2337,9 +2337,10 @@ def debate_topic(t):
     if SOLEMN.search(title) or HEADLINE_HOLD.search(title) or re.search(
         r'warning|incident|concern|injur|threat|safety|cancel|delay|tariff|redundan|crisis|closure|emergency|health|debt|hospice|bereav|protest|security|victim|court|charity|ambulance',title,re.I):return
     topic=next((key for key,(pattern,_) in DEBATES.items() if re.search(pattern,title,re.I)),None)
-    # All six sport exchanges assume a result. Only the reviewed desk mapping
-    # above can establish that context. A feed headline is not sufficient.
-    return None if topic=='sport' else topic
+    # Sport discussions assume a result, and census discussions assume an
+    # unanswered question. Only an exact reviewed briefing can establish that
+    # context. A topic word in a headline is insufficient.
+    return None if topic in ('sport','census') else topic
 
 def add_discussions(tracks,state,hour):
     history=state.setdefault('discussion',{})

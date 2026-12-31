@@ -54,7 +54,8 @@ class HeadlineTopics(unittest.TestCase):
                       'Football squad retained for cup final', 'Spirits lifted before the cup',
                       'Football squad wins the cup'):
             self.assertIsNone(debate(title))
-        self.assertEqual(debate('New census starts'), 'census')
+        self.assertIsNone(debate('New census starts'))
+        self.assertIsNone(debate('Almost £15,000 spent on Census doorstep visits, with no evidence of results'))
         from unittest.mock import patch
         item = dict(title='Football squad wins the cup', source='https://example.com/report',
                     briefingHash='a'*64, copyDigest='b'*64)
@@ -63,3 +64,35 @@ class HeadlineTopics(unittest.TestCase):
             self.assertEqual(s.debate_topic(item), 'sport')
             self.assertIsNone(s.debate_topic(dict(item, copyDigest='c'*64)))
         self.assertIsNone(debate('Football squad wins despite injury'))
+
+
+class CensusStatus(unittest.TestCase):
+    def test_headline_does_not_imply_unanswered_question(self):
+        from unittest.mock import patch
+        last='Census doorstep visit costs published'
+        source='https://example.org/answer'
+        block=dict(kind='headlines', title='Two headlines', lastHeadline=last,
+                   source=source, citations=[dict(label=last, url=source)])
+        self.assertIsNone(s.debate_topic(block))
+        with patch.object(s,'render',side_effect=AssertionError('unexpected voice request')):
+            s.add_discussions([block],{},500)
+        self.assertNotIn('discussion',block)
+        self.assertEqual(block['lastHeadline'],last)
+
+    def test_only_an_exact_desk_match_can_select_a_census_exchange(self):
+        from unittest.mock import patch
+        item=dict(title='Census question',source='https://example.org/question',
+                  briefingHash='1'*64,copyDigest='2'*64)
+        key=(item['title'],item['source'],item['copyDigest'])
+        with patch.dict(s.BRIEF_DISCUSSIONS,{key:'census'}):
+            self.assertEqual(s.debate_topic(item),'census')
+            self.assertIsNone(s.debate_topic(dict(item,copyDigest='3'*64)))
+            self.assertIsNone(s.debate_topic(dict(item,source='https://example.org/other')))
+
+    def test_held_first_topic_does_not_fall_through_to_unrelated_commentary(self):
+        def topic(title):
+            return s.debate_topic(dict(title=title,source='https://example.org/report'))
+        self.assertIsNone(topic('Census counts Manx language speakers'))
+        self.assertEqual(topic('Manx language speakers'),'language')
+        self.assertIsNone(topic('Football museum opens'))
+        self.assertEqual(topic('Museum opens'),'culture')
