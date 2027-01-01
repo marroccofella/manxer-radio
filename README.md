@@ -13,6 +13,12 @@ Manxer Radio public listener and broadcast delivery: https://marroccofella.githu
 | `.github/workflows/hourly.yml` | Publishes at most hourly. GitHub drops most scheduled runs, so it is offered four chances an hour and skips while the edition on air is under 50 minutes old. |
 | `.github/workflows/checks.yml` | Runs the tests on every push. It does not hold up a broadcast. |
 
+## Google voice usage
+
+Each build reports a `Gemini voice usage` line in its GitHub Actions log, including on failure. It counts requests and returned audio seconds by model, HTTP errors by status, and reused audio. The build restores its cache and sends a speech request only for an uncached script and voice combination. A payment refusal (HTTP 402) stops the build before fallback or retry. The existing edition stays on air as a dated replay until a new edition passes.
+
+Compare successful editions, speech requests and returned audio seconds over the same reporting window. Use [Google AI Studio](https://aistudio.google.com/usage) for the station project’s billed usage, rate limits and balance. The station log counts its own requests and returned audio. Google’s usage report is the source for charges, including any rejected or incomplete output it meters. After a billing error, review the existing project’s billing state before manually rerunning the broadcast.
+
 ## Listener profiles and important announcements
 
 My radio lets listeners save a nickname, an optional area, news types, presenter mood and time checks. The player

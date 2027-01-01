@@ -1,5 +1,6 @@
 """Manxer Radio hosted production. Only public broadcast material enters the Pages artifact."""
 import base64, hashlib, json, logging, os, re, time, wave
+from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
@@ -21,11 +22,17 @@ class NoRedirect(HTTPRedirectHandler):
 def gemini_key():
     return os.environ["STATION_VOICE"]
 
+
+class VoicePaymentRequired(RuntimeError):
+    """Stop the build even when the clip is part of an optional programme."""
+
+
 SAMPLE_RATE = 24_000
 
 MAX_AUDIO = SAMPLE_RATE * 2 * 120
 
 GEMINI_MODEL = 'gemini-3.8-flash-tts'
+VOICE_USAGE = {name: Counter() for name in ('requests', 'httpErrors', 'returnedClips', 'frames', 'reused')}
 
 GEMINI_STYLE = (
     "Accent setting for the entire take: contemporary Isle of Man English (Anglo-Manx). "
@@ -61,8 +68,15 @@ def gemini_voice(script, voice, model=GEMINI_MODEL):
     request = Request('https://generativelanguage.googleapis.com/v1beta/interactions',
                       data=json.dumps(body).encode(), headers={'Content-Type': 'application/json',
                       'x-goog-api-key': gemini_key() or ''})
-    with build_opener(NoRedirect()).open(request, timeout=60) as response:
-        raw = response.read(MAX_AUDIO * 2 + 1)
+    VOICE_USAGE['requests'][model] += 1
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=60) as response:
+            raw = response.read(MAX_AUDIO * 2 + 1)
+    except HTTPError as exc:
+        VOICE_USAGE['httpErrors'][str(exc.code)] += 1
+        if exc.code == 402:
+            raise VoicePaymentRequired('Gemini voice returned HTTP 402 Payment Required') from None
+        raise
     if len(raw) > MAX_AUDIO * 2:
         raise ValueError('Gemini audio response exceeded the segment limit')
     parts = [part for step in json.loads(raw).get('steps', []) if step.get('type') == 'model_output'
@@ -75,7 +89,17 @@ def gemini_voice(script, voice, model=GEMINI_MODEL):
         frames = wav.readframes(wav.getnframes())
         if len(frames) != wav.getnframes() * 2:
             raise ValueError('Incomplete Gemini audio')
+        VOICE_USAGE['returnedClips'][model] += 1
+        VOICE_USAGE['frames'][model] += wav.getnframes()
         return frames
+
+
+def voice_usage():
+    """Operational counters for the Actions log. Google reports the billed usage."""
+    report = {name: dict(values) for name, values in VOICE_USAGE.items() if name != 'frames'}
+    report['returnedAudioSeconds'] = {model: round(frames / SAMPLE_RATE, 3)
+                                      for model, frames in VOICE_USAGE['frames'].items()}
+    return report
 
 HEADLINE_HOLD = re.compile(
     r'\b(?:incidents?|cordons?|evacuat\w*|shelter in place|stay away|(?:asked|urged|advised|told) to avoid|avoid the area)\b|'
@@ -1432,6 +1456,8 @@ def render_topics(meta,script,breaks):
             dst.setparams((1,2,SAMPLE_RATE,0,'NONE','not compressed'))
             dst.writeframes(data)
         tmp.replace(clip)
+    else:
+        VOICE_USAGE['reused']['headlineBlocks'] += 1
     with wave.open(str(clip),'rb') as src:
         duration=src.getnframes()/src.getframerate()
     return dict(meta,id=key,duration=duration)
@@ -1471,12 +1497,15 @@ def edited_take(meta, key):
 def render(meta, script, host='Kit'):
     key = hashlib.sha256(encode([script,host,HOSTS,GEMINI_MODEL,GEMINI_STYLE,HOST_DELIVERY])).hexdigest()
     if key in DESK_EDITS:
-        return edited_take(meta, key)
+        take = edited_take(meta, key)
+        VOICE_USAGE['reused']['deskTakes'] += 1
+        return take
     clip = CACHE / (key+'.wav')
     lite = hashlib.sha256((key+'-lite').encode()).hexdigest()
     if not clip.exists() and (CACHE/(lite+'.wav')).exists():
         key,clip=lite,CACHE/(lite+'.wav')
-    if not clip.exists():
+    cached = clip.exists()
+    if not cached:
         for attempt in range(3):
             try:
                 pcm = gemini_voice(script,HOSTS[host],GEMINI_MODEL if not attempt else 'gemini-3.8-flash-lite-tts')
@@ -1496,6 +1525,8 @@ def render(meta, script, host='Kit'):
     with wave.open(str(clip),'rb') as w:
         duration=w.getnframes()/w.getframerate()
         if not .5<=duration<=120 or len(w.readframes(w.getnframes()))!=w.getnframes()*2: raise ValueError('Audio verification failed')
+    if cached:
+        VOICE_USAGE['reused']['clips'] += 1
     return dict(meta,id=key,duration=duration)
 
 
@@ -3144,4 +3175,7 @@ def main():
     print(day,'feeds',len(feeds),'items',len(articles),'bulletins',len(job_clips),'clock',len(clock),'library',len(library))
 
 if __name__=='__main__':
-    main()
+    try:
+        main()
+    finally:
+        print('Gemini voice usage:', json.dumps(voice_usage(), sort_keys=True), flush=True)
