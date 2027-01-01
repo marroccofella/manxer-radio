@@ -270,7 +270,7 @@ const nextDesk = document.getElementById('next-desk');
 const musicNote = document.getElementById('music-note');
 const companionWrap = document.getElementById('companion-wrap');
 const companion = document.getElementById('companion');
-let context, gain, playback, status, statusTime, listening = false, session = 0, reconnect;
+let context, gain, status, statusTime, listening = false, session = 0, reconnect;
 let musicPlayer;
 function setPlaybackSession(active) {
   // Safari uses this category for media intended to continue under screen lock.
@@ -705,11 +705,189 @@ function bufferFor(track) {
   return buffers.get(key);
 }
 
-function resetMusic() {
+// Native station output. One element owns the audio session across app switches.
+// Encode already checked/edited PCM locally. Topic gaps and a station-music
+// handover belong to the same media resource, even if page timers are frozen.
+let stationClip=null;
+function waveParts(rate,channels,parts){
+  const blocks=[];
+  let size=0;
+  for(const {buffer,seconds,skip=0} of parts){
+    const first=Math.round(skip*rate);
+    const frames=buffer ? Math.max(0,buffer.length-first) : Math.round(seconds*rate);
+    const samples=new Int16Array(frames*channels);
+    if(buffer){
+      if(buffer.sampleRate!==rate)throw Error('Station sample rate changed');
+      for(let c=0;c<channels;c++){
+        const input=buffer.getChannelData(Math.min(c,buffer.numberOfChannels-1));
+        for(let i=0,j=c;i<frames;i++,j+=channels){
+          const x=input[first+i];
+          samples[j]=Math.max(-32768,Math.min(32767,Math.round(x*32768)));
+        }
+      }
+    }
+    size+=samples.byteLength;
+    blocks.push(samples);
+  }
+  const header=new DataView(new ArrayBuffer(44));
+  const word=(i,n)=>header.setUint16(i,n,true),dword=(i,n)=>header.setUint32(i,n,true);
+  const tag=(i,s)=>{for(let j=0;j<s.length;j++)header.setUint8(i+j,s.charCodeAt(j));};
+  tag(0,'RIFF');dword(4,36+size);tag(8,'WAVEfmt ');dword(16,16);
+  word(20,1);word(22,channels);dword(24,rate);dword(28,rate*channels*2);
+  word(32,channels*2);word(34,16);tag(36,'data');dword(40,size);
+  return new Blob([header,...blocks],{type:'audio/wav'});
+}
+function releaseStationClip(){
+  const old=stationClip;
+  if(!old)return;
+  stationClip=null;
+  musicPlayer.onended=musicPlayer.onerror=musicPlayer.ontimeupdate=null;
+  stopStationMeter(old);
+  old.resume?.remove();
+  clearTimeout(old.wake);
+  URL.revokeObjectURL(old.url);
+}
+function checkStationVolume(player,slider){
+  const target=Number(slider.value)/100;
+  try{
+    player.volume=target;
+    if(Math.abs(player.volume-target)<.001)return;
+  }catch{}
+  // System volume is the only working level control on some mobile devices.
+  slider.closest('label').textContent='Use device volume';
+}
+function loadStationBlob(blob){
+  releaseStationClip();
+  const clip=stationClip={url:URL.createObjectURL(blob),token:session};
+  musicPlayer.src=clip.url;
+  if(volume.isConnected)checkStationVolume(musicPlayer,volume);
+  return clip;
+}
+function prepareStationOutput(){
+  // Give this element the actual Listen tap before the first network await.
+  // A single short joining pause, never a looping keep-alive.
+  loadStationBlob(waveParts(16000,1,[{seconds:.18}]));
+  musicPlayer.play().catch(()=>{});
+}
+function stopStationMeter(clip){
+  for(const node of clip.meters || []){
+    try{node.stop();}catch{}
+    node.disconnect();
+  }
+  clip.meters=[];
+}
+function followStationMeter(){
+  const clip=stationClip;
+  if(!clip?.body)return;
+  // Dispose the previous analyser sources before following the media clock.
+  if(clip.meters)stopStationMeter(clip);
+  clip.meters=[];
+  if(document.hidden||musicPlayer.paused||spectrumMotion.matches||context.state!=='running')return;
+  function monitor(buffer,pos){
+    if(pos>=buffer.duration)return;
+    const meter=context.createBufferSource();
+    meter.buffer=buffer;
+    meter.connect(gain);
+    meter.start(context.currentTime+Math.max(0,-pos),Math.max(0,pos));
+    clip.meters.push(meter);
+  }
+  if(clip.voice)monitor(clip.voice,musicPlayer.currentTime-clip.delay+.34+clip.voice.duration);
+  monitor(clip.body,musicPlayer.currentTime-clip.delay+clip.offset);
+}
+function stationOutput(body,delay,offset,ended,handover=null){
+  // The offset must leave at least one decoded frame. Advance an exhausted
+  // slot once, unless Stop or another selection supersedes it first.
+  if(Math.round(offset*body.sampleRate)>=body.length){
+    const token=session;
+    queueMicrotask(()=>{if(listening && token===session)ended?.();});
+    return;
+  }
+  const voice=handover?.buffer;
+  const parts=[{seconds:delay}];
+  if(voice)parts.push({buffer:voice},{seconds:.34});
+  parts.push({buffer:body,skip:offset});
+  const clip=loadStationBlob(waveParts(body.sampleRate,body.numberOfChannels,parts));
+  Object.assign(clip,{body,voice,offset,delay:delay+(voice ? voice.duration+.34 : 0)});
+  const valid=()=>stationClip===clip && session===clip.token && listening;
+  const finishLink=()=>{
+    if(!handover)return;
+    const link=handover;
+    handover=null;
+    link.onended?.();
+  };
+  musicPlayer.ontimeupdate=()=>{
+    if(valid() && handover && musicPlayer.currentTime>=delay+voice.duration)finishLink();
+  };
+  musicPlayer.onended=()=>{
+    if(!valid() || !musicPlayer.ended)return;
+    finishLink();
+    releaseStationClip();
+    ended?.();
+  };
+  function failed(){
+    if(!valid())return;
+    button.click();
+    studioStatus.textContent='Audio was interrupted. Tap Listen live to restart.';
+  }
+  musicPlayer.onerror=()=>{if(musicPlayer.error)failed();};
+  musicPlayer.play().catch(error=>{
+    if(!valid())return;
+    if(error.name==='NotAllowedError' && musicPlayer.paused)showResume();
+    else failed();
+  });
+}
+function showResume(){
+  const clip=stationClip;
+  if(!listening || !clip?.body || clip.token!==session || musicPlayer.ended || !musicPlayer.paused)return;
+  const resume=document.createElement('button');
+  resume.type='button';
+  resume.textContent='Resume audio';
+  resume.onclick=()=>{
+    if(stationClip===clip && listening && clip.token===session)
+      musicPlayer.play().then(()=>resume.remove()).catch(()=>{});
+  };
+  studioStatus.replaceChildren(resume);
+  clip.resume=resume;
+}
+function recoverStationOutput(){
+  if(!listening)return;
+  if(document.hidden){
+    cancelPrime?.();
+    followStationMeter();
+    return;
+  }
+  if(context && context.state!=='running')context.resume().catch(()=>{});
+  const clip=stationClip;
+  if(!clip?.body || clip.token!==session)return;
+  if(musicPlayer.ended){musicPlayer.onended?.();return;}
+  if(musicPlayer.paused){showResume();return;}
+  followStationMeter();
+  // Some browsers return from an interruption with an unpaused but frozen clock.
+  // Respect a real pause, Stop, a seek or a replacement clip.
+  clearTimeout(clip.wake);
+  const at=musicPlayer.currentTime;
+  clip.wake=setTimeout(()=>{
+    if(!listening || document.hidden || stationClip!==clip || session!==clip.token ||
+       musicPlayer.paused || musicPlayer.ended || musicPlayer.seeking ||
+       musicPlayer.readyState<3 || musicPlayer.currentTime!==at)return;
+    musicPlayer.pause();
+    musicPlayer.play().catch(()=>{if(stationClip===clip)showResume();});
+  },1400);
+}
+document.addEventListener('visibilitychange',recoverStationOutput);
+window.addEventListener('pageshow',recoverStationOutput);
+window.addEventListener('focus',recoverStationOutput);
+
+let stagedAudio=[];
+function clearStagedAudio(){
+  for(const track of stagedAudio)releaseBuffer(track);
+  stagedAudio=[];
+}
+function resetMusic(keepStaged=false) {
+  if(!keepStaged)clearStagedAudio();
   if (musicVisibility) document.removeEventListener('visibilitychange',musicVisibility);
   musicVisibility=null;
   masterStartedAt=null;
-  if(switchVoice){switchVoice.onended=null;try{switchVoice.stop();}catch{}switchVoice.disconnect();switchVoice=null;}
   const switchNote=document.getElementById('song-skipped');
   if(switchNote.dataset.alternative){switchNote.hidden=true;switchNote.replaceChildren();delete switchNote.dataset.alternative;}
   clearTimeout(studioTimer);
@@ -726,7 +904,9 @@ function resetMusic() {
   document.getElementById('studio-video').hidden = true;
   canvas.parentElement.hidden = false;
   if (!musicPlayer) return;
+  releaseStationClip();
   musicPlayer.onended = musicPlayer.onerror = null;
+  if(!musicPlayer.hasAttribute("src"))return;
   musicPlayer.pause();
   musicPlayer.removeAttribute('src');
   musicPlayer.load();
@@ -735,7 +915,7 @@ function resetMusic() {
 let studioPlayer, studioTimer, studioStartup, studioSkip, studioAPI, cursor = null, held = false;
 const studioStatus = document.getElementById('studio-status');
 let masterStartedAt=null, musicVisibility=null, retrySession=-1;
-let lastBoundary=null, switchVoice=null;
+let lastBoundary=null;
 function topicDelay(next,offset=0) {
   if(!lastBoundary || offset>.05)return 0;
   const gap=next.bulletinHash && !lastBoundary.jobs ? .48 : next.kind==='link' ? .38 : .85;
@@ -1036,19 +1216,12 @@ async function introduceRecord(d, measured, token) {
     const audio=await bufferFor(intro);
     if(!valid()){ releaseBuffer(intro); return; }
     if(document.hidden){releaseBuffer(intro);start();return;}
-    const node=context.createBufferSource();
-    node.buffer=audio;
-    node.connect(gain);
-    playback=node;
     speechClock={id:song.id,offset:0,time:context.currentTime,scale:0};
     studioStatus.textContent='Kit and Ellie · '+intro.lines.join(' ');
-    node.onended=()=>{
-      node.disconnect();
+    stationOutput(audio,topicDelay(intro),0,()=>{
       releaseBuffer(intro);
-      if(playback===node)playback=null;
       start();
-    };
-    node.start(context.currentTime+topicDelay(intro));
+    });
   } catch {
     if(valid())start();
   }
@@ -1059,6 +1232,11 @@ async function playStudio(d, measured, token) {
   const panel = document.getElementById('studio-video');
   const track = d.current;
   const startUpdate=prepareMusicUpdate(d,token);
+  // Stage the background handover while the tab still has execution time.
+  if(track.alternative && !track.audioUrl){
+    stagedAudio=[track.alternativeLinks?.background,track.alternative].filter(Boolean);
+    for(const asset of stagedAudio)bufferFor(asset).catch(()=>{});
+  }
   const stillHere = () => token === session && listening && status?.current.id === track.id;
   canvas.parentElement.hidden = true;
   panel.hidden = false;
@@ -1085,7 +1263,7 @@ async function playStudio(d, measured, token) {
   async function playFullMaster(position, recording=track, reason='') {
     attemptedMaster=true;
     try {
-      let audio;
+      let audio,linkDelay=0,handover=null;
       if(recording!==track) {
         const link=track.alternativeLinks?.[reason===LOCKED?'background':'unavailable'];
         // Cached editions can predate presenter explanations.
@@ -1111,23 +1289,17 @@ async function playStudio(d, measured, token) {
         musicNote.textContent=recording.reason || '';
         if(navigator.mediaSession && typeof MediaMetadata==='function') navigator.mediaSession.metadata=new MediaMetadata({title:recording.song,artist:recording.artist,album:'Manxer Radio'});
         if(voice) {
-          const handover=context.createBufferSource();
-          handover.buffer=voice;
-          handover.connect(gain);
-          switchVoice=handover;
+          handover={buffer:voice};
           studioStatus.textContent=link.lines.join(' ');
-          // Schedule both sources together. A background tab can delay onended events.
-          const when=context.currentTime+Math.max(.24,topicDelay(link));
+          linkDelay=Math.max(.24,topicDelay(link));
           handover.onended=()=>{
-            handover.disconnect();releaseBuffer(link);
-            if(switchVoice===handover)switchVoice=null;
+            releaseBuffer(link);
             if(stillHere() && !finished){
               studioStatus.textContent='Station music · '+recording.song;
               logSong(recording,'station alternative · '+recording.style);
             }
           };
-          handover.start(when);
-          position=-(when-context.currentTime+voice.duration+.34);
+          position=-(linkDelay+voice.duration+.34);
         } else {
           studioStatus.textContent='Station music · '+recording.song+' · spoken explanation unavailable';
           logSong(recording,'station alternative · spoken explanation unavailable');
@@ -1135,16 +1307,13 @@ async function playStudio(d, measured, token) {
         }
       } else audio=await bufferFor(recording);
       if (!stillHere() || finished) return;
-      const node=context.createBufferSource();
-      node.buffer=audio;
-      node.connect(gain);
-      playback=node;
       held=false;
       panel.hidden=true;
       canvas.parentElement.hidden=false;
       masterStartedAt=context.currentTime-position;
-      node.onended=()=>{masterStartedAt=null;node.disconnect();releaseBuffer(recording);finish(false);};
-      node.start(context.currentTime+Math.max(0,-position),Math.max(0,Math.min(position,audio.duration)));
+      stationOutput(audio,handover ? linkDelay : Math.max(0,-position),Math.max(0,Math.min(position,audio.duration)),()=>{
+        masterStartedAt=null;releaseBuffer(recording);finish(false);
+      },handover);
       if(recording===track)studioStatus.textContent='Playing · '+recording.artist+' — '+recording.song;
     } catch {
       if(stillHere() && !finished) {
@@ -1159,7 +1328,7 @@ async function playStudio(d, measured, token) {
       switched=true;
       const reason=typeof code==='string'?code:'YouTube couldn’t play this video here.';
       logSong(track,'switching to station music · '+(typeof code==='string' ? code : code ? 'YouTube error '+code : 'YouTube unavailable'));
-      resetMusic();
+      resetMusic(true);
       playFullMaster(0,track.alternative,reason);
       return;
     }
@@ -1178,8 +1347,7 @@ async function playStudio(d, measured, token) {
     startUpdate().then(started=>{if(!started && token===session) direct(startOf(d,d.next.id),true);});
   }
   if (track.audioUrl) {
-    // Use the same AudioContext the listener unlocked for the presenters.
-    // Never initialise or wait on a second media player for a station master.
+    // Keep the same native player for this station recording.
     await playFullMaster(d.offset);
     return;
   }
@@ -1268,7 +1436,22 @@ async function playStudio(d, measured, token) {
 }
 
 async function streamMusic(data, measured, token) {
+  // Local station edits use the same native transport and meter as speech.
+  // Keep streaming support for longer recordings that should not be decoded in full.
+  if(data.current.duration<=180){
+    const media=await bufferFor(data.current);
+    if(session!==token||!listening)return;
+    const update=prepareMusicUpdate(data,token);
+    masterStartedAt=context.currentTime-data.offset;
+    stationOutput(media,0,data.offset,async()=>{
+      masterStartedAt=null;
+      releaseBuffer(data.current);
+      if(!await update() && session===token && listening)direct(startOf(data,data.next.id),true);
+    });
+    return;
+  }
   const player = musicPlayer;
+  releaseStationClip();
   player.src = data.current.audioUrl;
   player.currentTime = data.offset + (performance.now() - measured) / 1000;
   const startUpdate=prepareMusicUpdate(data,token);
@@ -1352,7 +1535,7 @@ async function connect(token) {
         recheckAnnouncement(token);return;
       }
       markHeard(data.current);
-      if (data.current.kind !== 'music') refreshDeck(data);
+      if (data.current.kind !== 'music' && !document.hidden) refreshDeck(data);
       if (data.current.video) {
         prefetchAhead(data);
         await introduceRecord(data, measured, token);
@@ -1380,12 +1563,7 @@ async function connect(token) {
       const speech = data.current.kind !== 'music';
       const offset = speech ? clockOffset * media.duration/data.current.duration : clockOffset;
       if (offset >= media.duration - .03) continue;
-      const node = context.createBufferSource();
-      node.buffer = media;
-      node.connect(gain);
-      node.onended = () => {
-        node.disconnect();
-        if(playback===node)playback=null;
+      const onEnd = () => {
         if (data.current.kind === 'music') releaseBuffer(data.current);
         if (token !== session || !listening) return;
         endTopic(data.current);
@@ -1399,15 +1577,14 @@ async function connect(token) {
         // Start the next utterance on its own boundary even if decoding or a tab wake ran late.
         direct(startOf(data,data.next.id),true);
       };
-      playback = node;
       const delay=topicDelay(data.current,clockOffset);
       if (speech) speechClock={id:data.current.id,offset:clockOffset,time:context.currentTime+delay,scale:data.current.duration/media.duration};
-      if (!canHearNotice(data.current,Date.now()+delay*1000)) {node.disconnect();playback=null;recheckAnnouncement(token);return;}
+      if (!canHearNotice(data.current,Date.now()+delay*1000)) {recheckAnnouncement(token);return;}
       if(cursor){
         cursor.position=startOf(data,data.current.id)+clockOffset;
         cursor.started=performance.now();
       }
-      node.start(context.currentTime+delay, offset);
+      stationOutput(media,delay,offset,onEnd);
       prefetchAhead(data);
       return;
     }
@@ -1436,15 +1613,13 @@ button.addEventListener('click', async () => {
     spectrum();
     clearTimeout(reconnect);
     resetMusic();
-    if (playback) { playback.onended = null; playback.stop(); playback.disconnect(); }
-    playback = null;
     show(status);
     return;
   }
   const token = session;
   // Start the YouTube player inside this same tap, before anything asynchronous,
   // so later songs are allowed to play without another tap.
-  const priming = primeDeck();
+  const priming = document.hidden ? null : primeDeck();
   try {
     setPlaybackSession(true);
     if (!context) {
@@ -1457,16 +1632,26 @@ button.addEventListener('click', async () => {
       context.addEventListener('statechange',wakeSpectrum);
       bins = new Uint8Array(analyser.frequencyBinCount);
       gain.connect(analyser);
-      analyser.connect(context.destination);
+      // Spectrum monitoring is independent. Never route the native element
+      // through a context that can be suspended when the page is hidden.
+      const muted=context.createGain();
+      muted.gain.value=0;
+      analyser.connect(muted);
+      muted.connect(context.destination);
       musicPlayer = new Audio();
       musicPlayer.preload = 'metadata';
       musicPlayer.setAttribute('playsinline', '');
-      context.createMediaElementSource(musicPlayer).connect(gain);
+      musicPlayer.setAttribute('aria-label','Manxer Radio');
+      musicPlayer.addEventListener('playing',()=>{stationClip?.resume?.remove();followStationMeter();});
+      musicPlayer.addEventListener('pause',()=>{followStationMeter();showResume();});
+      context.addEventListener('statechange',followStationMeter);
+      document.body.append(musicPlayer);
     }
     listening = true;
+    prepareStationOutput();
     nextHeadlines=Date.now()+HEADLINE_INTERVAL;
     show(status);
-    await context.resume();
+    context.resume().catch(()=>{});
     if (token!==session || !listening)return;
     spectrum();
     // Only a separately configured YouTube ident can delay the news. Silent priming runs alongside it.
@@ -1488,6 +1673,7 @@ button.addEventListener('click', async () => {
   } catch {
     if (token === session) {
       listening = false;
+      resetMusic();
       setPlaybackSession(false);
       show(status, 'This browser could not start audio.');
     }
@@ -1521,11 +1707,12 @@ if (navigator.mediaSession) {
         return;
       }
       if (listening!==shouldPlay) button.click();
+      else if (shouldPlay && musicPlayer?.paused && musicPlayer.getAttribute('src')) musicPlayer.play().catch(()=>{});
       else if (shouldPlay && context?.state!=='running') context?.resume().catch(()=>{});
     }); } catch {}
   }
 }
-volume.addEventListener('input', () => { if (gain) gain.gain.value = volume.value / 100; studioPlayer?.setVolume?.(Number(volume.value)); });
+volume.addEventListener('input', () => { if (gain) gain.gain.value = volume.value / 100; if(musicPlayer)musicPlayer.volume=Number(volume.value)/100; studioPlayer?.setVolume?.(Number(volume.value)); });
 
 // ---- The listener's own station: news types, ask Kit & Ellie, time checks, no repeats ----
 // Everything here runs in the browser. Choices stay on this device.
@@ -1781,7 +1968,6 @@ function setupSyncedPlayer(){
     else if(listening){
       if(studioPlayer?.getPlayerState?.()===1)location='studio'+studioPlayer.getCurrentTime();
       else if(musicPlayer && !musicPlayer.paused)location='music'+musicPlayer.currentTime;
-      else if(playback && context?.state==='running')location='audio'+context.currentTime;
     }
     const now=performance.now(),moving=!!location && !!last && last!==location;
     if(moving!==active || (moving && now-ping>20000)){
@@ -2219,7 +2405,12 @@ let touching = false, rundownPicked = false;
 let speechClock=null;
 function currentPosition() {
   if (held) return status.offset;
-  if (masterStartedAt!==null) return Math.min(status.current.duration, Math.max(0,context.currentTime-masterStartedAt));
+  if(listening && stationClip?.body){
+    const progress=Math.max(0,musicPlayer.currentTime-stationClip.delay);
+    if(masterStartedAt!==null)return Math.min(status.current.duration,stationClip.offset+progress);
+    if(speechClock?.id===status.current.id)return Math.min(status.current.duration,speechClock.offset+progress*speechClock.scale);
+  }
+  if(listening && !stationClip && musicPlayer && !musicPlayer.paused)return musicPlayer.currentTime;
   if (listening && speechClock?.id===status.current.id) {
     return Math.min(status.current.duration,speechClock.offset+Math.max(0,context.currentTime-speechClock.time)*speechClock.scale);
   }
@@ -2381,7 +2572,6 @@ function direct(position, continuation=false, retryOriginal=false) {
   if(retryOriginal)retrySession=token;
   clearTimeout(reconnect);
   resetMusic();
-  if (playback) {playback.onended=null;try {playback.stop();} catch {} playback.disconnect();playback=null;}
   if (!continuation) {studioStatus.replaceChildren();lastBoundary=null;}
   connect(token);
 }
